@@ -1039,12 +1039,13 @@ button.chip.on { border-color: var(--acc); color: var(--acc); background: #eef7f
 
 /* 右下角微型图：半透明白底面板，pointer-events:none 不挡 hover/点击。
    类名用 .flowmini 而不是 .mini：.mini 与表格里的小按钮 button.mini 撞过车
-   （position:absolute 会把「编辑/删除」按钮吸到右下角），故改名隔离。 */
+   （position:absolute 会把「编辑/删除」按钮吸到右下角），故改名隔离。
+   宽高 = 原来 208×36 的两倍（416 宽、单图 72 高），面板内边距不变。 */
 .flowmini {
   position: absolute;
   right: 10px;
   bottom: 10px;
-  width: 208px;
+  width: 416px;
   display: flex;
   flex-direction: column;
   gap: 4px;

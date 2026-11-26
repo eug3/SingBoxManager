@@ -67,7 +67,7 @@ const MINI_POINTS = 60;
 /** 微型图 WS 断线重连间隔 */
 const MINI_RETRY_MS = 3000;
 /** 微型图高度（px） */
-const MINI_H = 36;
+const MINI_H = 72;
 /** 粒子走完全程的时长 */
 const PARTICLE_MS = 1800;
 /** 同时存在的粒子上限（超出丢最旧的） */
@@ -312,6 +312,8 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   readonly miniUp = signal<number[]>([]);
   readonly miniDown = signal<number[]>([]);
   readonly miniMem = signal<number[]>([]);
+  /** 微型图单图高度（模板绑定；宽度由 .flowmini 的 416px 决定） */
+  readonly miniH = MINI_H;
   /** 全屏态：铺满整个 web 页面（Esc / ✕ / ⛶ 退出） */
   readonly fs = signal(false);
   /**

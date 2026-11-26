@@ -355,14 +355,14 @@
         <span class="mininame">速率</span>
         <span class="minival">↓{{ rateLabel().down }} ↑{{ rateLabel().up }}</span>
       </div>
-      <app-area-chart [series]="rateSeries()" [height]="36" [mirror]="true" />
+      <app-area-chart [series]="rateSeries()" [height]="miniH" [mirror]="true" />
     </div>
     <div class="minibox">
       <div class="minihd">
         <span class="mininame">内存</span>
         <span class="minival">{{ memLabel() }}</span>
       </div>
-      <app-area-chart [series]="memSeries()" [height]="36" />
+      <app-area-chart [series]="memSeries()" [height]="miniH" />
     </div>
   </div>
 </div>
