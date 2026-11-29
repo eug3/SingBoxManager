@@ -1,21 +1,20 @@
 ---
 type: architecture
-title: Angular Console Architecture
-description: How the Angular 22 management console (web/console) is structured — standalone components with signals and zoneless change detection, a two-layer tab shell, the root-provided Injectable service layer, pure-function modules, the dialog family, and the dedup conventions that keep components thin.
+title: Angular Console Frontend
+description: How the Angular 22 zoneless management console (web/console) is built — the signal-driven app shell and two-layer tabs, the per-backend pane with its seven sub-tabs, the root-provided service layer (backends/clash/vault/router/config-draft/live-stat/share-health), pure-function modules (config-ops, flow-model, connections-model, node-form, share-link), and the localStorage persistence contracts.
 tags: [angular, console, frontend, signals, zoneless, standalone, architecture]
 verified:
   - by: openwiki/0.9.0
     at: 2026-11-28T02:27:04.334Z
 ---
 
-# Angular Console Architecture
+# Angular Console Frontend
 
 The console lives in `web/console/` and is one of the three independently
 releasable units (see [System Overview](overview.md)). It is an Angular 22
 application built with **standalone components + signals + zoneless change
 detection**, and it deliberately wires **no Angular Router**: the main tabs and
-per-backend sub-tabs are plain signal switches (`app.config.ts`, `main.ts`,
-`docs/architecture.md` §3).
+per-backend sub-tabs are plain signal switches (`app.config.ts`, `main.ts`).
 
 The code base is organised in four layers, and the layering rule is strict:
 
@@ -32,13 +31,15 @@ flowchart TD
     App["app.ts root shell: storage status dot, main tabs, footer"] --> BP["backend-pane.ts per-router panel"]
     App --> RE["rule-editor.ts rule editor main tab"]
     App --> SP["shared-panel.ts shared pool tab"]
+    App --> VP["version-pane.ts sing-box version tab"]
     BP --> SUB["sub-tabs: overview, groups, connections, flow, logs, rules, config"]
     BP --> DIA["dialog family: rule-set, group, node-create, regroup, ssh-cred, save-progress"]
     BP --> SVC
     RE --> SVC
     SP --> SVC
+    VP --> SVC
     DIA --> SVC
-    SVC["service layer: backends, clash, vault, router, config-draft, live-stat, share-health, confirm, toast, shared-pool — all providedIn root"] --> PURE["pure-function modules: config-ops, connections-model, flow-model, line-diff, node-form, rule-model, group-board-model, share-link, util"]
+    SVC["service layer: backends, clash, vault, router, config-draft, live-stat, share-health, rule-apply-batch, version — all providedIn root"] --> PURE["pure-function modules: config-ops, connections-model, flow-model, line-diff, node-form, rule-model, group-board-model, share-link, util"]
     SVC --> NET["HTTP: clash_api REST + WebSocket, 99 service /router/*, /publish, /share/*"]
     DIA --> PURE
 ```
@@ -51,9 +52,13 @@ boundaries, and all structured-logic lives in pure-function modules.*
 `App` is the fixed 100dvh shell; scrolling only happens inside panels. It owns:
 
 - **Main tab state** in the `active` signal: `'b<n>'` selects the n-th backend
-  panel, `'edit'` the rule editor, `'pool'` the shared-pool panel. The
-  `activeIndex` computed parses `/^b(\d+)$/` and clamps to the backend list, so
-  a removed backend falls back cleanly (first backend, or `edit` when none).
+  panel, `'edit'` the rule editor, `'pool'` the shared-pool panel, `'ver'` the
+  sing-box version-management panel. The `activeIndex` computed parses
+  `/^b(\d+)$/` and returns `null` when the index is out of range, so a removed
+  backend falls back cleanly (`onRemoved()` switches to the first backend, or
+  `edit` when none). A companion `lastBackendIdx` signal + `activeBackend`
+  computed remember the most recent backend so the shared-pool tab can preselect
+  a default source even when it was opened from an editing tab.
 - **Per-backend sub-tab memory**: the private `panes` signal maps backend index
   → `PaneTab`; `BackendPane` receives it as `initialTab` and reports changes
   back via the `tabChange` output, so switching away and back does not reset to
@@ -83,8 +88,7 @@ materialises the active index as a one-element `@for` array
 (`@for (ai of [activeIndex()])`) with an explicit `ai !== null` guard (index 0
 is falsy, so the guard must compare against `null`, not rely on truthiness) —
 the in-template comment records why: iterating all backends with a nested
-`@if` created the pane twice on every tab switch. The component header carries engine version, active-connection
-count and traffic from the shared live snapshot, 401 / load-error banners, and
+`@if` created the pane twice on every tab switch. The component header carries engine version, active-connection count and traffic from the shared live snapshot, 401 / load-error banners, and
 the ⚙ backend config form (`linkedSignal` fields for name/api/key).
 
 The seven sub-tabs (`PaneTab`) are:
@@ -110,6 +114,10 @@ failing step with an actionable hint), and a missing-credential outcome flips
 to `needCreds`, opens `SshCredDialog`, and auto-retries the save after
 credentials are stored.
 
+An effect on `backend` + `globalKey` re-acquires everything when the route or
+its key changes: it closes stale edit dialogs, re-subscribes `LiveStatService`,
+re-runs `load()` (version + proxies) and re-loads the config draft base.
+
 ## Service layer (Injectable, all `providedIn: 'root'`)
 
 | Service | Owns | Notes |
@@ -121,6 +129,8 @@ credentials are stored.
 | `ConfigDraftService` | Flow-page config draft | `load` → `originalText/originalSha/baseDoc`; `stage(doc)`; `save` = credential pre-check → `serializeConfig` → `apply(expectSha)` → re-read base (3 retries degrade to a warn, never a false "save failed") |
 | `LiveStatService` | Sole `/connections` poller | see below |
 | `ShareHealthService` | `/share/health` + storage config client | periodic probe, `configGet/configSave/probeWith/importToLocal`, and the public-rules preview/apply used by the storage dialog |
+| `RuleApplyBatchService` | Multi-router apply orchestration | plan → per-router read/apply/check → sequential run, skip-unchanged, no cross-router abort |
+| `VersionService` | sing-box version management | `/router/versions*` client: list/available/download/deploy/remove with `X-Vault-Key` |
 | `ConfirmService` | Confirm dialog state machine | `ask({...}) → Promise<boolean>`, queue-serialised |
 | `ToastService` | Toast state machine | `show/ok/error`, auto-dismiss stack |
 | `SharedPoolService` | Cross-backend node/rule pool | localStorage `sbm.sharedPool.v2`; `nodeFingerprint` = tag-stripped stable JSON |
@@ -151,6 +161,19 @@ flowchart TD
 
 *One shared polling chain feeds the header bar, the connections table and the
 flow animation.*
+
+### Browser-direct clash_api integration
+
+Monitoring traffic never touches the 99 service: the browser opens each
+router's clash_api on `:9090` **directly** (overview WebSockets `/traffic`
+`/memory` `/connections`, log WebSocket `/logs`, REST proxies/connections/rules).
+This creates the console's central CORS constraint — each router's
+`access_control_allow_origin` must list the **exact** page origins
+(`PAGE_ORIGINS`), and the same list is duplicated in `service/config.go`
+`allowOrigins`. Changing an entry point means editing all three places (see
+[Auth and CORS](../concepts/auth-and-cors.md)). REST calls authenticate with
+`Authorization: Bearer <keyFor(backend)>`; WebSocket upgrades put the key in
+`?token=` because sing-box only reads the query parameter.
 
 ## Pure-function modules
 
@@ -214,6 +237,22 @@ of re-formatting the whole file. Both staging paths use it —
 `ConfigPane.enterReview` and `ConfigDraftService.save` — and the residual diff
 noise is limited to hand-tightened lines being normalised.
 
+## Two staging pipelines: single-route and multi-router
+
+Every structural edit lands on one of two pipelines that share the same
+config-ops functions and the same `serializeConfig` invariant:
+
+- **Single-route draft** (`ConfigDraftService`): flow-page dialogs and the
+  shared-panel's per-router「套用到本路由」both load the base, stage a new
+  `ConfigDoc`, and let the pending bar's「保存并重启」drive the save.
+- **Multi-router batch** (`RuleApplyBatchService`): shared-pool rule
+  application to *all* routers. `plan()` reads each router's config and probes
+  the result with `structuredClone` (skipping already-consistent or
+  inapplicable routers), then `run()` executes each pending router fully —
+  read → `applyGroupRefs`/`detachGroupRefs` → remote `sing-box check` →
+  `apply(expectSha)` — with no cross-router abort; one failure rolls back on
+  the 99 side without affecting the others.
+
 ## Dialog family
 
 Two kinds of dialogs exist, and they follow different rules.
@@ -231,12 +270,14 @@ host's staging chain). The host decides the staging chain:
   「应用并重启」.
 
 `node-create-dialog` is shared verbatim by the flow page's ⑤ column and the
-config page, with two entry tabs: the structured form (`node-form.ts`) and
-batch share-link import (`share-link.ts`), both with group-membership
-checkboxes. `rule-set-create-dialog` writes definition **and** reference in one
-step (`config-ops.addRuleSet` + `addRuleSetRefs`) but intentionally does not
-create NAS bucket files — it looks the buckets up via `/rule-set/index` and
-tells the user to create and publish them in the rule editor first.
+config page, with three entry tabs: the structured form (`node-form.ts`), batch
+share-link import (`share-link.ts`), and shared-pool import (`importInto`
+clones the pooled outbound verbatim, retagging with a source prefix on
+conflict) — all with group-membership checkboxes.
+`rule-set-create-dialog` writes definition **and** reference in one step
+(`config-ops.addRuleSet` + `addRuleSetRefs`) but intentionally does not create
+NAS bucket files — it looks the buckets up via `/rule-set/index` and tells the
+user to create and publish them in the rule editor first.
 
 **Global interaction dialogs** replace the natives:
 
@@ -296,10 +337,33 @@ router: the file tree is the live `/rule-set/index` listing (only buckets with
 a `.json` source are shown; `.srs`-only compile artifacts are hidden), names
 must match `^(rs-[a-z0-9-]+|bard-domains)$`, and Monaco (language json,
 strict JSON diagnostics, no comments) is the editor. Publishing posts to
-`/publish`; the server validates, compiles `.srs`, writes both files back to
-the bucket, and the routers pull the remote rule-set on their ~60 s cycle with
-zero restart. The bucket switch confirms discarding unpublished edits;
-create/rename/delete confirm through the same confirm dialog.
+`/publish`; the client-side pre-publish checks mirror the server: front-end
+`validate()` plus an explicit refusal to publish an empty `rules` array (an
+empty bucket saves only `.json` and cannot compile `.srs`). The server
+validates, compiles `.srs`, writes both files back to the bucket, and the
+routers pull the remote rule-set on their ~60 s cycle with zero restart. The
+bucket switch confirms discarding unpublished edits; create/rename/delete
+confirm through the same confirm dialog.
+
+## Shared pool and version tabs
+
+Two further main tabs round out the shell:
+
+- **⇄ 共享编辑** (`shared-panel.ts` + `SharedPoolService`) — the cross-backend
+  pool. **Nodes**: drag a node from router A into the pool; router B imports it
+  through `node-create-dialog`'s pool tab (`importInto` clones the object and
+  retags on conflict). **Rules**: a「组名 → 整套 rule_set 引用」entry is pooled
+  without origin; `groupStatus()` compares each router's actual refs to the
+  pooled refs to label applied / drifted / unknown, and applying either opens
+  `RuleApplyBatchService` (plan preview → per-router execute) or stages the
+  single-route draft. The pool persists in localStorage
+  `sbm.sharedPool.v2` (v1 key migrated and removed), with JSON export/import as
+  the device-transfer fallback.
+- **⤓ 版本管理** (`version-pane.ts` + `VersionService`) — downloads sing-box
+  release packages (per arch **and libc variant**: musl vs glibc, since the
+  default package is glibc-linked and fails on OpenWrt/GL.iNet) onto the 99
+  cache, then deploys to a chosen router through the same backup → check →
+  replace → restart → health → rollback orchestration as config apply.
 
 ## Build & deployment facts
 
@@ -321,6 +385,21 @@ create/rename/delete confirm through the same confirm dialog.
   routers' clash_api CORS whitelist, and `LAT_LOW/LAT_MID` (400/800 ms) are the
   single latency threshold pair consumed by `util.latClass` and `flow-model`.
   Change them in one place, never inline.
+
+## localStorage contracts
+
+Everything the console persists in the browser lives under these keys; drafts
+are deliberately excluded (memory-only):
+
+| Key | Owner | Contents |
+|---|---|---|
+| `vaultKey` | `BackendsService` | global clash key; per-backend overrides live inside `clashBackends` entries |
+| `clashBackends` | `BackendsService` | persisted backend list (name/api/key); `draft: true` backends are filtered out before every write |
+| `vaultBucket` | `rule-editor.ts` | last-opened rule bucket |
+| `connTab`, `connColumns`, `connSort`, `connScopeAll`, `connHideRe`, `connHideOn`, `connAuto`, `connGroupBy`, `connChainDir`, `connFullChain` | `connections.ts` | connection-browser view preferences (per console, not per router) |
+| `sbm.sharedPool.v2` | `SharedPoolService` | pooled nodes + rule sets; the v1 key is read once for migration then deleted |
+| `sbmHist:<host>` | `overview.ts` | per-router chart history (four 1s-sample series + view prefs, written every 2 s; >10 min old data discarded) |
+| `rateBandwidthMib` | `overview.ts` | manually entered line bandwidth for the fixed rate scale |
 
 ## Dedup convergence points
 
@@ -347,21 +426,27 @@ makes it reachable by the ops tests below).
 
 `npm run test:ops` (`test/run-ops-tests.mjs`) bundles `config-ops.ts` and
 `shared-pool.service.ts` to ESM with esbuild, then runs the assertion modules
-in `test/ops/*.mjs` (fingerprint, pool nodes/rules/override, group-apply,
-cond-merge, string-rule-set). Fixture-dependent cases
-(`test/ops/fixtures/router-32.json`, which contains real node secrets and is
-not committed) are skipped when absent. There are no component-level unit
-tests; the acceptance loop for UI behaviour is a real-browser pass through
-gate → read → edit → stage → check → apply → revert after deployment, plus
-`scripts/mock_clash.mjs` for data-shape-heavy pages like the connections
-browser without a real router (see [Verification](../testing/verification.md)).
+in `test/ops/*.mjs` — currently fingerprint, pool-nodes, pool-rules,
+pool-override, rule-applied, group-apply, detach, format-casing, cond-merge and
+string-rule-set. Fixture-dependent cases (`cond-merge`, `string-rule-set`) are
+skipped unless `test/ops/fixtures/router-32.json` exists; those fixtures hold
+real node secrets and are never committed. There are no component-level unit
+tests (schematics are configured with `skipTests: true` and no `.spec.ts`
+files exist); the acceptance loop for UI behaviour is a real-browser pass
+through gate → read → edit → stage → check → apply → revert after deployment,
+plus `scripts/mock_clash.mjs` — a local fake clash_api that also serves the
+built console (env knobs `MOCK_PORT`/`MOCK_CONNS`/`MOCK_DIST`) — for
+data-shape-heavy pages like the connections browser (see
+[Verification](../testing/verification.md)).
 
 ## Related pages
 
 - [Auth and CORS](../concepts/auth-and-cors.md) — how `PAGE_ORIGINS`,
   `X-Vault-Key` and clash secrets gate the console's calls.
-- [Console Data Flow](../workflows/console-data-flow.md) — end-to-end data
-  paths behind the pages described here.
 - [Router Config Apply](../workflows/router-config-apply.md) — the server-side
   orchestration that `/router/apply` triggers.
+- [Rule Bucket Publish Flow](../workflows/publish-rule-bucket.md) — the
+  restart-free write channel behind the rule editor.
+- [Rule-Set Buckets](../concepts/rule-set-buckets.md) — bucket semantics and
+  ordering constraints the editor must respect.
 - [Verification](../testing/verification.md) — test and acceptance procedures.

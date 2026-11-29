@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "runId": "fdce25ad-b3b1-4e2e-8678-3f5e441990dc",
+  "mode": "init",
+  "phase": "planning",
+  "startedAt": "2026-11-28T02:27:04.334Z",
+  "language": "en",
+  "languageChanged": false,
+  "requiredRewritePages": [],
+  "initialPages": [],
+  "sourceFingerprint": "sha256:60d014cedf25616791f541f8bf3f3ad3b9c2f70387e4f4a878460dce901f275c",
+  "targetGitHead": "bf0172b5717a26beaa78b0db4fb5ba169db81d1e",
+  "actor": {
+    "producerActor": "openwiki/0.9.0",
+    "metadataModel": "group/glm-5-3-flash"
+  },
+  "previousLastUpdate": null,
+  "wikiGoal": "A code wiki for this repository.",
+  "beforeContentSnapshot": "632cf2073a36a4ef01dcd33b2a7a2d55b75afc69f961e55e70fa14a5e236f881",
+  "preparedWiki": {
+    "generatedProvenance": []
+  }
+}
