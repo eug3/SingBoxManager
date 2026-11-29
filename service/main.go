@@ -35,6 +35,9 @@ package main
 //   GET  /vps/list                   远程 VPS 台账 + 99 可用包   vps_http.go
 //   POST /vps/save|preview|probe|deploy  VPS 台账 / dry-run / 探测 / 部署 masque  vps_http.go
 //   DELETE /vps?host=                删台账（不卸载远端）        vps_http.go
+//   GET  /ssh/targets                可连的终端目标（路由+VPS）    ssh_console.go
+//   POST /ssh/open|input|resize|close  SSH 会话开/写/调窗口/关    ssh_console.go
+//   GET  /ssh/stream                 SSE 输出流（base64 分块）    ssh_console.go
 //
 // 另有独立只读文件端口（默认 :9098，见 files_server.go）：只挂 /rule-set/ 与 /health。
 //
@@ -68,6 +71,9 @@ func main() {
 
 	// 登录门：读 /etc/vault-edit/login.json（不存在则按默认口令 rvnc1984 创建）
 	loadLogin()
+
+	// SSH 控制台会话回收（空闲/超时）
+	go sshJanitor()
 
 	// 存储配置：读库（无记录则用 env 默认值），并热装到全局
 	applyShareConfig(loadShareConfig())
@@ -174,6 +180,14 @@ func main() {
 	mux.HandleFunc("POST /vps/preview", handleVpsPreview)
 	mux.HandleFunc("POST /vps/probe", handleVpsProbe)
 	mux.HandleFunc("POST /vps/deploy", handleVpsDeploy)
+
+	// 浏览器里的 SSH 控制台：SSE 收输出 + POST 发输入（见 ssh_console.go）
+	mux.HandleFunc("GET /ssh/targets", handleSshTargets)
+	mux.HandleFunc("POST /ssh/open", handleSshOpen)
+	mux.HandleFunc("GET /ssh/stream", handleSshStream)
+	mux.HandleFunc("POST /ssh/input", handleSshInput)
+	mux.HandleFunc("POST /ssh/resize", handleSshResize)
+	mux.HandleFunc("POST /ssh/close", handleSshClose)
 
 	// 兜底 404（也处理跨域预检）
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

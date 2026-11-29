@@ -1,0 +1,32 @@
+<div class="ssh">
+  <div class="ssh-hd">
+    <b>🖥 SSH 控制台</b>
+    <span class="dim small">直连已登记的路由 / 远程 VPS（输出 SSE，输入 POST；会话空闲 15 分钟自动回收）</span>
+    <span class="vp-grow"></span>
+    <select class="ssh-sel" [disabled]="status() === 'open' || status() === 'connecting'"
+            (change)="pick($any($event.target).value)">
+      @for (t of routers(); track t.id) {
+        <option [value]="t.id" [selected]="picked() === t.id">🛰 路由 · {{ t.name || t.host }}</option>
+      }
+      @for (t of vpses(); track t.id) {
+        <option [value]="t.id" [selected]="picked() === t.id">☁ VPS · {{ t.name || t.host }}</option>
+      }
+    </select>
+    <button type="button" class="acc" (click)="connect()"
+            [disabled]="!picked() || status() === 'open' || status() === 'connecting'">连接</button>
+    <button type="button" (click)="disconnect()"
+            [disabled]="status() !== 'open' && status() !== 'connecting'">断开</button>
+    <span class="ssh-st" [class.on]="status() === 'open'" [class.err]="status() === 'error'">{{ statusLabel() }}</span>
+  </div>
+
+  @if (err()) { <div class="vp-msg bad">{{ err() }}</div> }
+  @if (info()) { <div class="vp-msg ok">{{ info() }}</div> }
+  @if (currentName()) { <div class="dim small ssh-cur">{{ currentName() }}</div> }
+
+  <div class="ssh-term" #termHost></div>
+
+  <div class="dim small ssh-hint">
+    这是真 PTY 终端：支持 vim / top / htop 等全屏程序，窗口缩放会自动同步尺寸。
+    能连的只有服务端登记过的机器（路由凭据表 + VPS 台账），不接受任意 host。
+  </div>
+</div>

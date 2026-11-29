@@ -2367,3 +2367,16 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .vp-kv b.bad { color: var(--bad); }
 .vp-pre { font-family: var(--mono); font-size: 10px; line-height: 1.5; background: #f8fafd; border: 1px solid #eef2f8; padding: 8px; margin: 4px 0 8px; max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
 .vp-pre.tall { max-height: 420px; }
+
+/* ── SSH 控制台（app-ssh-console）── */
+.ssh { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 10px 12px; }
+.ssh-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ssh-hd b { font-size: 13px; }
+.ssh-sel { font-size: 11px; padding: 4px 6px; border: 1px solid #e6edf6; background: #fff; font-family: var(--mono); max-width: 300px; }
+.ssh-st { font-size: 10px; padding: 1px 8px; border: 1px solid #d9e3ef; border-radius: 2px; color: var(--dim); }
+.ssh-st.on { color: #0d7a4f; border-color: #b7e3cd; background: #eafaf1; }
+.ssh-st.err { color: var(--bad); border-color: #efb7c0; background: #fff5f6; }
+.ssh-cur { font-family: var(--mono); }
+.ssh-term { flex: 1; min-height: 420px; background: #0b1220; border: 1px solid #1e2c44; padding: 6px; overflow: hidden; }
+.ssh-term .xterm { height: 100%; }
+.ssh-hint { line-height: 1.7; }
