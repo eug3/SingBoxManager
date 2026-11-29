@@ -6,7 +6,7 @@ globalThis.localStorage = {
   removeItem: (k) => store.delete(k),
 };
 // Angular 的 Injectable/signal 在 node 里可跑（signal 是纯函数式实现）
-const { SharedPoolService } = await import('/tmp/pool.mjs?' );
+const { SharedPoolService } = await import('../../.test-build/shared-pool.mjs');
 const m = await import('../../.test-build/config-ops.mjs');
 
 const out = []; const ok = (n, c, x = '') => out.push([n, !!c, x]);

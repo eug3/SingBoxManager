@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { Backend } from './models';
-import { RouterCredInfo, RouterService } from './router.service';
+import { RouterCredInfo, RouterDnsStatus, RouterService } from './router.service';
 import { BackendsService } from './backends.service';
 import { MonacoEditorComponent } from './monaco-editor';
 import { RuleSelector } from './rule-selector';
@@ -95,6 +95,11 @@ export class ConfigPane {
   readonly boardOpen = signal(false); // 分组看板面板开关
   readonly tunOpen = signal(false); // TUN 私网排除面板开关
   readonly termOpen = signal(false); // 本路由的 SSH 终端面板开关
+  /** DNS 接管（dnsmasq → sing-box）面板 */
+  readonly dnsOpen = signal(false);
+  readonly dnsStatus = signal<RouterDnsStatus | null>(null);
+  readonly dnsBusy = signal(false);
+  readonly dnsMsg = signal('');
 
   // —— 连接门禁（连不上时像登录页一样要求填凭据）——
   readonly gate = signal(false);      // true=显示连接页，遮住整个子页
@@ -112,6 +117,7 @@ export class ConfigPane {
   private gateAutoTried = false;
   /** 临时性失败（超时/抖动）的静默重试次数 */
   private transientTries = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   // —— 路由 SSH 凭据面板（只提交给 99 落盘，不存浏览器）——
   readonly credsOpen = signal(false);  // 凭据面板开关
@@ -121,6 +127,7 @@ export class ConfigPane {
   readonly credsAllow = signal<string[]>([]);         // 99 允许配置凭据的主机白名单
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.clearRetry());
     // 后端或全局密钥变化时自动重读；没密钥直接进连接页，别停在「读取中」
     effect(() => {
       const b = this.backend();
@@ -143,21 +150,6 @@ export class ConfigPane {
   readonly doc = computed<ConfigDoc | null>(() => {
     try {
       return parseConfig(this.raw());
-    } catch {
-      return null;
-    }
-  });
-
-  /**
-   * 看板/规则面板的基准文档：当前文本的别名（workDoc=doc），暂存后仍可连续拖拽。
-   * 与 origDoc 的区别：workDoc 随暂存文本漂移，origDoc 固定为最近一次读取的原文。
-   */
-  readonly workDoc = computed<ConfigDoc | null>(() => this.doc());
-
-  /** 原始配置（最近一次读取）的结构化文档 — 不随暂存文本漂移的稳定基准 */
-  readonly origDoc = computed<ConfigDoc | null>(() => {
-    try {
-      return parseConfig(this.original());
     } catch {
       return null;
     }
@@ -227,8 +219,16 @@ export class ConfigPane {
 
   // ---------- 读取 / 校验 / 应用 / 重启 ----------
 
+  private clearRetry(): void {
+    if (this.retryTimer !== null) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+  }
+
   /** 从路由重读配置：raw/original/sha 一起重置（放弃暂存），失败按签名弹门禁 */
   async reload(): Promise<void> {
+    this.clearRetry();
     this.busy.set(true);
     this.err.set('');
     try {
@@ -247,7 +247,10 @@ export class ConfigPane {
       if (/超时|timeout|i\/o timeout|temporary|连接中断/i.test(m) && this.transientTries < 2) {
         this.transientTries += 1;
         this.busy.set(false);
-        setTimeout(() => void this.reload(), 700 * this.transientTries);
+        this.retryTimer = setTimeout(() => {
+          this.retryTimer = null;
+          void this.reload();
+        }, 700 * this.transientTries);
         return;
       }
       // 没凭据 / 密钥错 / SSH 失败 / 超时 → 弹连接页（像登录）
@@ -577,6 +580,91 @@ export class ConfigPane {
   /** 面板产出新文档 → 同样进暂存复核（改 TUN 入站参数 = 改 config 结构，需应用并重启） */
   onTunDoc(d: ConfigDoc): void {
     this.enterReview(d);
+  }
+
+  // ---------- DNS 接管（dnsmasq 上游切到 sing-box 的 127.0.0.1#5335）----------
+
+  /** 打开面板并读取现状（只读） */
+  async toggleDns(): Promise<void> {
+    const open = !this.dnsOpen();
+    this.dnsOpen.set(open);
+    if (open) await this.loadDns();
+  }
+
+  async loadDns(): Promise<void> {
+    this.dnsBusy.set(true);
+    this.dnsMsg.set('');
+    try {
+      const r = await this.router.dnsStatus(this.backend());
+      this.dnsStatus.set(r.status ?? null);
+      if (!r.ok) this.dnsMsg.set(r.error || '读取失败');
+    } catch (e) {
+      this.dnsMsg.set(errMsg(e));
+    } finally {
+      this.dnsBusy.set(false);
+    }
+  }
+
+  /** 开启接管：改远端 dnsmasq 配置（会备份，失败自动回滚） */
+  async dnsTakeover(): Promise<void> {
+    const ok = await this.ui.ask({
+      title: '把本路由的 DNS 交给 sing-box？',
+      body:
+        '会修改路由器 dnsmasq 的上游为 127.0.0.1#5335（sing-box 的本地 DNS）并重启 dnsmasq，' +
+        '影响该路由下所有设备的域名解析。改前会备份配置；若改完 DNS 无应答会自动回滚。',
+      okText: '开始接管',
+      danger: true,
+    });
+    if (!ok) return;
+    this.dnsBusy.set(true);
+    this.dnsMsg.set('');
+    try {
+      const r = await this.router.dnsTakeover(this.backend());
+      this.dnsStatus.set(r.status ?? this.dnsStatus());
+      this.dnsMsg.set(r.ok ? '已开启接管：DNS 现在由 sing-box 解析' : r.error || '接管失败');
+    } catch (e) {
+      const body = (e as { error?: { error?: string; status?: RouterDnsStatus } })?.error;
+      if (body && typeof body === 'object') {
+        if (body.status) this.dnsStatus.set(body.status);
+        this.dnsMsg.set(body.error || '接管失败');
+      } else {
+        this.dnsMsg.set(errMsg(e));
+      }
+    } finally {
+      this.dnsBusy.set(false);
+    }
+  }
+
+  /** 恢复原状（用备份整份还原 dnsmasq 配置） */
+  async dnsRelease(): Promise<void> {
+    const ok = await this.ui.ask({
+      title: '恢复原来的 DNS 设置？',
+      body: '会用接管前的备份还原 dnsmasq 配置并重启，之后 DNS 回到运营商下发的上游。',
+      okText: '恢复',
+      danger: true,
+    });
+    if (!ok) return;
+    this.dnsBusy.set(true);
+    this.dnsMsg.set('');
+    try {
+      const r = await this.router.dnsRelease(this.backend());
+      this.dnsStatus.set(r.status ?? this.dnsStatus());
+      this.dnsMsg.set(r.ok ? '已恢复原来的 DNS 设置' : r.error || '恢复失败');
+    } catch (e) {
+      this.dnsMsg.set(errMsg(e));
+    } finally {
+      this.dnsBusy.set(false);
+    }
+  }
+
+  /** 判定文案 */
+  dnsVerdictLabel(v: string | undefined): string {
+    switch (v) {
+      case 'ok': return '解析正常（拿到真实 Google 地址）';
+      case 'poisoned': return '疑似被投毒（拿到的不是 Google 网段地址）';
+      case 'nodata': return 'DNS 无应答';
+      default: return '未知';
+    }
   }
 
   // ---------- 路由 SSH 凭据面板 ----------

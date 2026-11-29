@@ -1,6 +1,6 @@
 import {
   AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed,
-  inject, input, signal, viewChild,
+  effect, inject, input, signal, viewChild,
 } from '@angular/core';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
@@ -64,13 +64,33 @@ export class SshConsole implements AfterViewInit, OnDestroy {
   });
 
   private term?: Terminal;
-  private fit?: FitAddon;
   private es?: EventSource;
   private sid = '';
   /** 断线后是否已手动断开（避免重复 close 请求） */
   private closing = false;
+  private destroyed = false;
+  private connectSeq = 0;
+  private readonly ready = signal(false);
+  private lastAutoTarget = '';
 
-  /** 按 kind 过滤后的可选目标 */
+  constructor() {
+    effect(() => {
+      if (!this.ready()) return;
+      const fixed = this.target();
+      if (!fixed || fixed === this.lastAutoTarget) return;
+      this.lastAutoTarget = fixed;
+      if (this.status() === 'open' || this.status() === 'connecting') this.disconnect();
+      if (!this.visible().length) {
+        this.picked.set('');
+        this.err.set(`服务端没有登记 ${fixed} 这个目标（先去「路由凭据」或「远程 VPS」台账保存）`);
+        return;
+      }
+      this.picked.set(fixed);
+      void this.connect();
+    });
+  }
+
+  /** 按 kind / target 过滤后的目标列表 */
   private readonly visible = computed(() => {
     const k = this.kind();
     const fixed = this.target();
@@ -79,10 +99,6 @@ export class SshConsole implements AfterViewInit, OnDestroy {
       return k === 'all' ? true : t.kind === k;
     });
   });
-  readonly routers = computed(() => this.visible().filter((t) => t.kind === 'router'));
-  readonly vpses = computed(() => this.visible().filter((t) => t.kind === 'vps'));
-  /** 固定目标时不在界面上给下拉框 */
-  readonly selectable = computed(() => !this.target());
 
   ngAfterViewInit(): void {
     const host = this.hostRef();
@@ -112,7 +128,6 @@ export class SshConsole implements AfterViewInit, OnDestroy {
       if (this.sid && this.status() === 'open') void this.svc.resize(this.sid, cols, rows).catch(() => undefined);
     });
     this.term = term;
-    this.fit = fit;
     // 容器尺寸变化时重新 fit（窗口缩放 / 切 tab）
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(() => {
@@ -126,20 +141,14 @@ export class SshConsole implements AfterViewInit, OnDestroy {
       this.ro = ro;
     }
     void this.loadTargets().then(() => {
-      const fixed = this.target();
-      if (!fixed) return;
-      if (!this.visible().length) {
-        this.err.set(`服务端没有登记 ${fixed} 这个目标（先去「路由凭据」或「远程 VPS」台账保存）`);
-        return;
-      }
-      this.picked.set(fixed);
-      void this.connect();
+      if (!this.destroyed) this.ready.set(true);
     });
   }
 
   private ro?: ResizeObserver;
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.disconnect();
     this.ro?.disconnect();
     this.term?.dispose();
@@ -148,24 +157,22 @@ export class SshConsole implements AfterViewInit, OnDestroy {
   async loadTargets(): Promise<void> {
     try {
       const r = await this.svc.targets();
+      if (this.destroyed) return;
       this.targets.set(r.targets ?? []);
       if (!this.picked() && this.visible().length) this.picked.set(this.visible()[0].id);
       this.err.set('');
     } catch (e) {
+      if (this.destroyed) return;
       this.err.set('读取可连接目标失败：' + errMsg(e));
     }
-  }
-
-  pick(id: string): void {
-    if (this.status() === 'open' || this.status() === 'connecting') return;
-    this.picked.set(id);
   }
 
   /** 连接：开 SSH 会话 + 挂 SSE 输出流 */
   async connect(): Promise<void> {
     const target = this.picked();
-    if (!target || !this.term) return;
+    if (!target || !this.term || this.destroyed) return;
     this.disconnect();
+    const seq = ++this.connectSeq;
     this.closing = false;
     this.status.set('connecting');
     this.err.set('');
@@ -173,13 +180,17 @@ export class SshConsole implements AfterViewInit, OnDestroy {
     const { cols, rows } = this.term;
     try {
       const r = await this.svc.open(target, cols, rows);
+      if (this.destroyed || seq !== this.connectSeq) {
+        void this.svc.close(r.id).catch(() => undefined);
+        return;
+      }
       this.sid = r.id;
       this.status.set('open');
       this.term.focus();
       this.term.writeln(`\x1b[32m● 已连接 ${r.target.name || r.target.host}（${r.target.user}@${r.target.host}）\x1b[0m`);
       const es = new EventSource(`/ssh/stream?id=${encodeURIComponent(r.id)}`);
       es.onmessage = (ev) => {
-        if (!ev.data) return;
+        if (this.destroyed || !ev.data) return;
         try {
           this.term?.write(b64decode(ev.data));
         } catch {
@@ -188,6 +199,7 @@ export class SshConsole implements AfterViewInit, OnDestroy {
       };
       es.addEventListener('end', () => {
         es.close();
+        if (this.destroyed) return;
         if (this.status() === 'open') {
           this.status.set('closed');
           this.info.set('会话已结束（远端 shell 退出或超时），可重新连接');
@@ -196,6 +208,7 @@ export class SshConsole implements AfterViewInit, OnDestroy {
       es.onerror = () => {
         // EventSource 默认会自动重连；这里主动关掉，交给用户重新「连接」
         es.close();
+        if (this.destroyed) return;
         if (this.status() === 'open') {
           this.status.set('error');
           this.err.set('输出流断开（网络或服务重启），请重新连接');
@@ -203,6 +216,7 @@ export class SshConsole implements AfterViewInit, OnDestroy {
       };
       this.es = es;
     } catch (e) {
+      if (this.destroyed || seq !== this.connectSeq) return;
       this.status.set('error');
       this.err.set(errMsg(e));
     }
@@ -210,6 +224,8 @@ export class SshConsole implements AfterViewInit, OnDestroy {
 
   /** 主动断开：关 SSE + 通知服务端清会话 */
   disconnect(): void {
+    this.connectSeq += 1;
+    this.pending = [];
     if (this.es) {
       this.es.close();
       this.es = undefined;
@@ -222,7 +238,7 @@ export class SshConsole implements AfterViewInit, OnDestroy {
     }
     if (this.status() === 'open' || this.status() === 'connecting') {
       this.status.set('closed');
-      this.term?.writeln('\r\n\x1b[33m● 已断开\x1b[0m');
+      if (!this.destroyed) this.term?.writeln('\r\n\x1b[33m● 已断开\x1b[0m');
     }
   }
 

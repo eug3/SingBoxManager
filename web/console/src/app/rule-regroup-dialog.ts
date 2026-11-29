@@ -193,6 +193,12 @@ export class RuleRegroupDialog implements OnInit {
     if (d.kind === 'cond' && d.tag) this.moveCondValue(d.tag, d.rowId, target.id);
   }
 
+  onDragEnd(): void {
+    this.drag.set(null);
+    this.dragRow.set(null);
+    this.over.set(null);
+  }
+
   private moveBucket(tag: string, fromId: number, toId: number): void {
     if (fromId === toId) return;
     this.rows.update((list) => {

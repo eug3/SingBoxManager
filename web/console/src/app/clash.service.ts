@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { Backend, ConnectionsResp, ProxiesResp, RulesResp } from './models';
+import { Backend, ClashVersion, ConnectionsResp, ProxiesResp, RulesResp } from './models';
 import { BackendsService } from './backends.service';
 
 /**
@@ -25,8 +25,8 @@ export class ClashService {
   }
 
   /** 引擎版本（/version，也用作连通性/密钥探针） */
-  version(b: Backend): Promise<{ version: string }> {
-    return firstValueFrom(this.http.get<{ version: string }>(`${this.base(b)}/version`, { headers: this.headers(b) }));
+  version(b: Backend): Promise<ClashVersion> {
+    return firstValueFrom(this.http.get<ClashVersion>(`${this.base(b)}/version`, { headers: this.headers(b) }));
   }
 
   /** 全部出站/分组（含 history 测速记录，供延时点） */
@@ -96,7 +96,6 @@ export class ClashService {
 
   /** 日志 WebSocket 地址（token 走 query，sing-box 只认这种方式） */
   logsUrl(b: Backend, level: string): string {
-    const host = new URL(this.base(b)).host;
-    return `ws://${host}/logs?token=${encodeURIComponent(this.backends.keyFor(b))}&level=${encodeURIComponent(level)}`;
+    return this.wsUrl(b, '/logs', { level });
   }
 }

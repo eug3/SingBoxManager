@@ -91,11 +91,6 @@ func loadRoutersFile() (map[string]routerCred, error) {
 	return m, nil
 }
 
-// saveRouters 写凭据表（SQLite，事务内整表 upsert）
-func saveRouters(m map[string]routerCred) error {
-	return routersToDB(m)
-}
-
 // pickRouter 取一台路由的凭据；host 允许带端口（取主机名部分）。
 // 错误文案里的「未配置路由凭据」是前端连接门禁的触发关键字，勿随意改动。
 func pickRouter(host string) (routerCred, string, error) {
@@ -163,10 +158,6 @@ func handleRouterCredentialsSet(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "用户名与口令都不能为空")
 		return
 	}
-	all, _ := loadRouters()
-	if all == nil {
-		all = map[string]routerCred{}
-	}
 	if req.Port == 0 {
 		req.Port = 22
 	}
@@ -174,8 +165,8 @@ func handleRouterCredentialsSet(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = req.Host
 	}
-	all[req.Host] = routerCred{Name: name, User: strings.TrimSpace(req.User), Password: req.Password, Port: req.Port}
-	if err := saveRouters(all); err != nil {
+	cred := routerCred{Name: name, User: strings.TrimSpace(req.User), Password: req.Password, Port: req.Port}
+	if err := routerUpsertDB(req.Host, cred); err != nil {
 		fail(w, 500, "写凭据失败: "+err.Error())
 		return
 	}
@@ -202,7 +193,6 @@ func handleRouterCredentialsDelete(w http.ResponseWriter, r *http.Request) {
 		fail(w, 404, "该 host 没有配置")
 		return
 	}
-	delete(all, host)
 	if err := routerDeleteDB(host); err != nil {
 		fail(w, 500, "写凭据失败: "+err.Error())
 		return

@@ -20,7 +20,6 @@ package main
 
 import (
 	"crypto/hmac"
-	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
@@ -123,25 +122,10 @@ func writeLoginFile(path string, c loginCfg) error {
 	return os.WriteFile(path, append(b, '\n'), 0o600)
 }
 
-// randomToken 生成 n 字节的十六进制随机串
-func randomToken(n int) string {
-	b := make([]byte, n)
-	if _, err := rand.Read(b); err != nil {
-		return fmt.Sprintf("%d", time.Now().UnixNano())
-	}
-	return hex.EncodeToString(b)
-}
-
-// loginPWHash 口令哈希（只进 HMAC，不落日志）
-func loginPWHash(pw string) string {
-	sum := sha256.Sum256([]byte(pw))
-	return hex.EncodeToString(sum[:])
-}
-
 // signSession 生成会话 Cookie 值
 func signSession(exp int64) string {
 	mac := hmac.New(sha256.New, []byte(currentLogin.SessionSecret))
-	mac.Write([]byte(strconv.FormatInt(exp, 10) + "|" + loginPWHash(currentLogin.Password)))
+	mac.Write([]byte(strconv.FormatInt(exp, 10) + "|" + sha256Hex(currentLogin.Password)))
 	return fmt.Sprintf("v1.%d.%s", exp, hex.EncodeToString(mac.Sum(nil)))
 }
 
@@ -167,11 +151,7 @@ func hasSession(r *http.Request) bool {
 
 // hasVaultKeyHeader 脚本通道：带正确 X-Vault-Key 直接放行
 func hasVaultKeyHeader(r *http.Request) bool {
-	k := r.Header.Get("X-Vault-Key")
-	if k == "" {
-		return false
-	}
-	return subtle.ConstantTimeCompare([]byte(k), []byte(vaultKey)) == 1
+	return vaultKeyEqual(r.Header.Get("X-Vault-Key"))
 }
 
 // loginPublic 无需登录即可访问的路径
@@ -253,7 +233,7 @@ func handleLoginSubmit(w http.ResponseWriter, r *http.Request) {
 		renderLogin(w, http.StatusBadRequest, "请输入密码")
 		return
 	}
-	if subtle.ConstantTimeCompare([]byte(loginPWHash(pw)), []byte(loginPWHash(currentLogin.Password))) != 1 {
+	if subtle.ConstantTimeCompare([]byte(sha256Hex(pw)), []byte(sha256Hex(currentLogin.Password))) != 1 {
 		time.Sleep(300 * time.Millisecond) // 轻微延迟，压一压暴力猜
 		log.Printf("登录失败：来源 %s", r.RemoteAddr)
 		renderLogin(w, http.StatusUnauthorized, "密码不正确")

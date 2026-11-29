@@ -17,10 +17,7 @@ func env(key, def string) string {
 }
 
 var (
-	listen = env("LISTEN", ":9099") // 监听地址（只应绑内网）
-	// SHARE_DIR 仅在 SHARE_MODE=local 时使用（等价于旧的 cifs 挂载路径）；
-	// 默认 SHARE_MODE=smb，直接走纯 Go SMB2 客户端，不需要任何挂载。
-	shareDir  = env("SHARE_DIR", "/mnt/hdd/WebEdit/rule-set")
+	listen    = env("LISTEN", ":9099")                                  // 监听地址（只应绑内网）
 	pageDir   = env("PAGE_DIR", "/usr/local/share/vault-edit/edit")     // Angular 管理台产物目录
 	staticDir = env("STATIC_DIR", "/usr/local/share/vault-edit/static") // Monaco 等静态资源目录
 	singBox   = env("SINGBOX", "/usr/local/bin/sing-box")               // 99 本机的 sing-box（编译 rule-set 用）

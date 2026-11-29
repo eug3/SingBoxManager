@@ -11,8 +11,6 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -121,16 +119,6 @@ func publishAllowedOrigin(r *http.Request) bool {
 	return false
 }
 
-// originAllowed 是否在管理台页面白名单（allowOrigins）里
-func originAllowed(origin string) bool {
-	for _, o := range allowOrigins {
-		if o == origin {
-			return true
-		}
-	}
-	return false
-}
-
 // handlePublish 发布一个规则桶（.json + .srs 成对写回，编译失败不落盘）。
 // 错误语义：401=密钥错；400=body/桶名/规则结构不合法；503=共享不可用；500=编译或写回失败。
 func handlePublish(w http.ResponseWriter, r *http.Request) {
@@ -141,7 +129,7 @@ func handlePublish(w http.ResponseWriter, r *http.Request) {
 	//  · 页面同源调用（Origin 或 Referer 在管理台白名单里）：页面本身已能打开 = 有操作权，直接放行；
 	//  · 脚本/无浏览器场景：仍用 X-Vault-Key（= VAULT_KEY）。
 	// 这样「规则编辑」不再要求用户手填 clash 密钥（那本来就不该是它的前提）。
-	if !publishAllowedOrigin(r) && r.Header.Get("X-Vault-Key") != vaultKey {
+	if !publishAllowedOrigin(r) && !vaultKeyEqual(r.Header.Get("X-Vault-Key")) {
 		fail(w, 401, "bad key")
 		return
 	}
@@ -182,13 +170,13 @@ func handlePublish(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "write srs: "+err.Error())
 		return
 	}
-	sum := sha256.Sum256(srs)
-	log.Printf("published %s: json=%dB srs=%dB sha=%s", req.Bucket, len(jtxt), len(srs), hex.EncodeToString(sum[:])[:16])
-	logPublish(req.Bucket, len(jtxt), len(srs), hex.EncodeToString(sum[:])[:16]) // 落 SQLite 留痕
+	sha := sha256BytesHex(srs)[:16]
+	log.Printf("published %s: json=%dB srs=%dB sha=%s", req.Bucket, len(jtxt), len(srs), sha)
+	logPublish(req.Bucket, len(jtxt), len(srs), sha) // 落 SQLite 留痕
 	writeJSON(w, 200, map[string]any{
 		"ok": true, "bucket": req.Bucket,
 		"json": len(jtxt), "srs": len(srs),
-		"sha256": hex.EncodeToString(sum[:])[:16],
+		"sha256": sha,
 		"hint":   "两台路由约 60s 内自动刷新",
 	})
 }

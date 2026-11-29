@@ -45,6 +45,7 @@ export class LiveStatService {
   /** 订阅表：id → 该消费者用的后端与期望间隔 */
   private readonly subs = new Map<number, { backend: Backend; interval: number }>();
   private seq = 0;
+  private epoch = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private busy = false;
 
@@ -63,11 +64,13 @@ export class LiveStatService {
    */
   subscribe(backend: Backend, intervalMs = DEFAULT_MS): () => void {
     const id = ++this.seq;
+    this.epoch += 1;
     this.subs.set(id, { backend, interval: intervalMs });
     this.schedule();
     void this.tick(); // 立刻给一发，别让消费者等首个间隔
     return () => {
       this.subs.delete(id);
+      this.epoch += 1;
       this.schedule();
       if (!this.subs.size) this.snap.set(null); // 没人看了就清掉，免得留下上一后端的数
     };
@@ -97,22 +100,27 @@ export class LiveStatService {
     }
     const sub = [...this.subs.values()].at(-1);
     const b = sub?.backend;
+    const gen = this.epoch;
     if (b?.api && !this.busy && (force || document.visibilityState === 'visible')) {
       this.busy = true;
       try {
         const resp = await this.clash.connections(b);
-        const conns = resp?.connections ?? [];
-        let down = 0;
-        let up = 0;
-        for (const c of conns) {
-          down += c.download ?? 0;
-          up += c.upload ?? 0;
+        if (gen === this.epoch) {
+          const conns = resp?.connections ?? [];
+          let down = 0;
+          let up = 0;
+          for (const c of conns) {
+            down += c.download ?? 0;
+            up += c.upload ?? 0;
+          }
+          this.snap.set({ api: b.api, at: Date.now(), conns, count: conns.length, down, up });
+          this.err.set('');
         }
-        this.snap.set({ api: b.api, at: Date.now(), conns, count: conns.length, down, up });
-        this.err.set('');
       } catch (e) {
-        const x = e as { status?: number };
-        this.err.set(x?.status === 401 ? '密钥未填或错误（401）' : errMsg(e));
+        if (gen === this.epoch) {
+          const x = e as { status?: number };
+          this.err.set(x?.status === 401 ? '密钥未填或错误（401）' : errMsg(e));
+        }
       } finally {
         this.busy = false;
       }

@@ -17,7 +17,7 @@
       } @else if (plan()) {
         <!-- 计划 / 进度 / 结果 共用一张表 -->
         <div class="rab-list">
-          @for (s of steps(); track s.backend.api; let i = $index) {
+          @for (s of steps(); track s.backend.api) {
             @if (phase() === 'confirm') {
               <div class="rab-row" [class.pending]="s.state === 'pending'">
                 <span class="rab-ic">{{ icon(s) }}</span>
@@ -92,7 +92,7 @@
       } @else if (phase() === 'done') {
         <button class="acc" (click)="close()">关闭</button>
       } @else {
-        <button (click)="close()" [disabled]="phase() === 'running'">取消</button>
+        <button (click)="close()">取消</button>
       }
     </div>
   </div>

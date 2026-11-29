@@ -51,13 +51,12 @@ interface VmessJson {
   alpn?: string;
 }
 
-/** 解析结果：outbound 对象 + 建议 tag + 原始协议名 */
+/** 解析结果：outbound 对象 + 错误 */
 export interface ParsedNode {
   ok: boolean;
   node?: AnyObj;
   error?: string;
   link: string;
-  warnings: string[];
 }
 
 /** 链接里的 type=ws/grpc/http → sing-box transport 对象（tcp 返回 undefined） */
@@ -91,7 +90,7 @@ function tlsOf(security: string | null, sni: string | null, insecure: string | n
  */
 export function parseShareLink(raw: string): ParsedNode {
   const link = raw.trim();
-  const out: ParsedNode = { ok: false, link, warnings: [] };
+  const out: ParsedNode = { ok: false, link };
   if (!link) {
     out.error = '空链接';
     return out;

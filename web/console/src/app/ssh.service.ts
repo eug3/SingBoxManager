@@ -29,11 +29,7 @@ export class SshService {
   private readonly backends = inject(BackendsService);
 
   private headers(): HttpHeaders {
-    const list = this.backends.backends();
-    const key = this.backends.globalKey() || (list.length ? this.backends.keyFor(list[0]) : '');
-    return key
-      ? new HttpHeaders({ 'X-Vault-Key': key, 'Content-Type': 'application/json' })
-      : new HttpHeaders({ 'Content-Type': 'application/json' });
+    return this.backends.vaultHeaders(undefined, { 'Content-Type': 'application/json' });
   }
 
   targets(): Promise<{ ok: boolean; targets: SshTarget[] }> {

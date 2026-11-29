@@ -1,49 +1,26 @@
 import { Injectable, signal } from '@angular/core';
-import { AnyObj, ConfigDoc, endpoints, outbounds, routeRules } from './config-ops';
+import { AnyObj, ConfigDoc, endpoints, outbounds } from './config-ops';
+import { storageGet, storageRemove, storageSet } from './util';
+import {
+  PoolKind,
+  PoolNode,
+  PoolRules,
+  newPoolId,
+  nodeFingerprint,
+  sameRefSet,
+} from './shared-pool-model';
 
-/** 节点所在的顶层数组：普通出站 or endpoints（masque-client 等） */
-export type PoolKind = 'outbound' | 'endpoint';
-
-/** 共享池里的一个节点条目 */
-export interface PoolNode {
-  /** 池内唯一 id（随机） */
-  id: string;
-  /** 来源后端 api（同一后端重复加入会覆盖同 tag 的旧条目） */
-  sourceApi: string;
-  /** 来源后端的显示名（列表里标注「来自 32」） */
-  sourceName: string;
-  /** 原始 tag（导入到别的路由时可能被加上来源前缀） */
-  tag: string;
-  /** 来自 outbounds 还是 endpoints（导入时原样放回同名数组；老数据默认 outbound） */
-  kind: PoolKind;
-  /** 完整出站对象（保留 server/密钥/tls/transport 等全部字段） */
-  node: AnyObj;
-  /** 加入时间（ms） */
-  addedAt: number;
-}
-
-/**
- * 共享规则池的一条：某个「组名（出站 tag）」下挂的整套 rule_set 引用。
- *
- * 规则池**不关心这条来自谁**——只认「组名 → 同一套规则集」。
- * 每条有自己的状态：
- *   · applied（已应用）= 所有路由器的该组名都已采用这套规则集；
- *   · 未 applied（未应用）= 各路由仍各自独立管理这一组。
- */
-export interface PoolRules {
-  id: string;
-  /** 组名 / 出站 tag（如 🚀 节点选择）；目标路由只要有同名出口即可套用 */
-  group: string;
-  /** 这套组名用到的 rule_set 引用（顺序保留；去重后的并集） */
-  refs: string[];
-  /** 是否已应用到所有路由器（true = 已应用；false/缺省 = 未应用） */
-  applied?: boolean;
-  /** 最近一次确认/应用成功的时间（ms） */
-  appliedAt?: number;
-  /** 建立时的来源（仅作日志留痕，界面不再展示「来自 X」） */
-  originName?: string;
-  addedAt: number;
-}
+export type { GroupStatusPerRouter, PoolKind, PoolNode, PoolRules } from './shared-pool-model';
+export {
+  driftedRouters,
+  groupStatus,
+  isAppliedEverywhere,
+  nodeFingerprint,
+  replaceSameNameNode,
+  routerGroupRefs,
+  sameRefSet,
+  unknownRouters,
+} from './shared-pool-model';
 
 interface PoolState {
   version: 2;
@@ -51,41 +28,12 @@ interface PoolState {
   rules: PoolRules[];
 }
 
-/** 稳定序列化（键排序），用于判断「同配置」 */
-function stableJson(v: unknown): string {
-  if (v === null || typeof v !== 'object') return JSON.stringify(v);
-  if (Array.isArray(v)) return '[' + v.map(stableJson).join(',') + ']';
-  const o = v as Record<string, unknown>;
-  return (
-    '{' +
-    Object.keys(o)
-      .sort()
-      .map((k) => JSON.stringify(k) + ':' + stableJson(o[k]))
-      .join(',') +
-    '}'
-  );
-}
-
-/**
- * 节点「配置指纹」：去掉 tag 后的稳定 JSON。
- * 池子里已有同指纹的节点 = 这台路由上这个节点的配置已经在共享池里了 → 列表里打 share 标记、禁止再拖。
- */
-export function nodeFingerprint(node: AnyObj, kind: PoolKind = 'outbound'): string {
-  const { tag: _tag, ...rest } = node as Record<string, unknown>;
-  return kind + '|' + stableJson(rest);
-}
-
 const KEY = 'sbm.sharedPool.v2';
 const KEY_V1 = 'sbm.sharedPool.v1';
 
 /**
  * 共享池 — 跨后端的「可复用配置元素」仓库。
- *
- * 现在只放**节点（出站）**：把 A 路由的节点拖进池子，切到 B 路由「新增节点 → 共享池」
- * 就能一键导入（tag 冲突自动加来源前缀），不必两台路由各配一遍。
- *
- * 存储：浏览器 localStorage（同一浏览器里两个后端共用）。服务端（NAS/99）落盘需要改 Go 服务，
- * 先给导出/导入 JSON 兜底，换设备时手动搬一次即可。
+ * 注意：故意不用 Angular inject()，以便 Node 单测直接 `new SharedPoolService()`。
  */
 @Injectable({ providedIn: 'root' })
 export class SharedPoolService {
@@ -101,7 +49,7 @@ export class SharedPoolService {
   private load(): { nodes: PoolNode[]; rules: PoolRules[] } {
     const empty = { nodes: [] as PoolNode[], rules: [] as PoolRules[] };
     try {
-      const raw = localStorage.getItem(KEY) ?? localStorage.getItem(KEY_V1);
+      const raw = storageGet(KEY) ?? storageGet(KEY_V1);
       if (!raw) return empty;
       const st = JSON.parse(raw) as Partial<PoolState> & { version?: number };
       const nodes = Array.isArray(st.nodes)
@@ -113,7 +61,7 @@ export class SharedPoolService {
         ? (st.rules as Partial<PoolRules>[])
             .filter((r) => r && typeof r.group === 'string' && Array.isArray(r.refs))
             .map((r) => ({
-              id: r.id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+              id: r.id || newPoolId(),
               group: r.group as string,
               refs: r.refs as string[],
               applied: r.applied === true,
@@ -133,12 +81,8 @@ export class SharedPoolService {
     const rules = next.rules ?? this.rules();
     this.nodes.set(nodes);
     this.rules.set(rules);
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ version: 2, nodes, rules } satisfies PoolState));
-      localStorage.removeItem(KEY_V1);
-    } catch {
-      /* 隐私模式写不进去：内存里仍有，本会话可用 */
-    }
+    storageSet(KEY, JSON.stringify({ version: 2, nodes, rules } satisfies PoolState));
+    storageRemove(KEY_V1);
   }
 
   /** 加入池子：同一来源 + 同 tag 视为同一条（覆盖旧内容）；返回是否新加入 */
@@ -156,7 +100,7 @@ export class SharedPoolService {
     const list = this.nodes();
     const same = list.find((n) => n.sourceApi === source.api && n.tag === tag);
     const entry: PoolNode = {
-      id: same?.id ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      id: same?.id ?? newPoolId(),
       sourceApi: source.api,
       sourceName: source.name || source.api,
       tag,
@@ -187,6 +131,11 @@ export class SharedPoolService {
     this.save({ nodes: this.nodes().filter((n) => n.id !== id) });
   }
 
+  /** 只清空共享节点（不动共享规则池） */
+  clearNodes(): void {
+    this.save({ nodes: [] });
+  }
+
   clear(): void {
     this.save({ nodes: [], rules: [] });
   }
@@ -213,7 +162,7 @@ export class SharedPoolService {
     const list = this.rules();
     const same = list.find((r) => r.group === g);
     const entry: PoolRules = {
-      id: same?.id ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      id: same?.id ?? newPoolId(),
       group: g,
       refs: [...new Set(refs)],
       applied: false,
@@ -335,7 +284,6 @@ export class SharedPoolService {
       const incomingRules = incomingRulesRaw.filter(
         (r) => r && typeof r.group === 'string' && Array.isArray(r.refs),
       );
-      // 允许只带 rules（或只带 nodes）导入
       if (!valid.length && !incomingRules.length) {
         return { ok: false, added: 0, error: '没有可导入的节点或规则池条目（结构不符）' };
       }
@@ -343,7 +291,7 @@ export class SharedPoolService {
       let added = 0;
       for (const n of valid) {
         const entry: PoolNode = {
-          id: n.id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+          id: n.id || newPoolId(),
           sourceApi: n.sourceApi,
           sourceName: n.sourceName || n.sourceApi,
           tag: n.tag,
@@ -362,7 +310,7 @@ export class SharedPoolService {
       for (const r of incomingRules) {
         if (!r || typeof r.group !== 'string' || !Array.isArray(r.refs)) continue;
         const entry: PoolRules = {
-          id: r.id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+          id: r.id || newPoolId(),
           group: r.group,
           refs: [...new Set(r.refs.map((x) => String(x)))],
           applied: r.applied === true,
@@ -383,145 +331,4 @@ export class SharedPoolService {
       return { ok: false, added: 0, error: (e as Error)?.message ?? 'JSON 解析失败' };
     }
   }
-}
-
-/**
- * 把池里的节点**覆盖**到文档里的同名节点上（同名才允许）：
- *   · 目标必须存在同名 outbound / endpoint，且与池条目同类型（出站↔出站、endpoint↔endpoint）；
- *   · 用池里的配置整体替换（tag 沿用目标的同名 tag，位置不变）；
- *   · 不同名一律拒绝 —— 不会新增节点、不会改 tag、不动分组/规则引用。
- */
-export function replaceSameNameNode(
-  doc: ConfigDoc,
-  poolNode: { tag: string; node: AnyObj; kind: PoolKind },
-  targetTag: string,
-): { ok: boolean; reason?: string; kind?: PoolKind } {
-  if (poolNode.tag !== targetTag) {
-    return { ok: false, reason: `只有同名节点可以覆盖：拖的是「${poolNode.tag}」，目标是「${targetTag}」` };
-  }
-  const groupsWhere = (key: 'outbounds' | 'endpoints'): AnyObj[] =>
-    Array.isArray(doc.root[key]) ? (doc.root[key] as AnyObj[]) : [];
-  const findIn = (key: 'outbounds' | 'endpoints'): { list: AnyObj[]; idx: number } | null => {
-    const list = groupsWhere(key);
-    const idx = list.findIndex((o) => String(o['tag'] ?? '') === targetTag);
-    return idx >= 0 ? { list, idx } : null;
-  };
-  const inOb = findIn('outbounds');
-  const inEp = findIn('endpoints');
-  const hit = inOb ?? inEp;
-  if (!hit) return { ok: false, reason: `目标路由上没有叫「${targetTag}」的节点` };
-  const targetKind: PoolKind = inEp && !inOb ? 'endpoint' : 'outbound';
-  if (targetKind !== poolNode.kind) {
-    return {
-      ok: false,
-      reason: `类型不同不能覆盖：池里这条是 ${poolNode.kind === 'endpoint' ? 'endpoints' : '普通出站'}，路由上的是 ${targetKind === 'endpoint' ? 'endpoints' : '普通出站'}`,
-    };
-  }
-  hit.list[hit.idx] = { ...structuredClone(poolNode.node), tag: targetTag };
-  return { ok: true, kind: targetKind };
-}
-
-/** 一台路由上某个组名的状态 */
-export interface GroupStatusPerRouter {
-  tag: string;
-  name: string;
-  /** 读配置失败的原因（非空 = 这台路由的情况未知） */
-  err?: string;
-  /** 这台路由有没有同名出口（组/节点/内置 direct…） */
-  hasOutbound: boolean;
-  /** 这台路由该组名的规则集引用（并集） */
-  refs: string[];
-  /** 目标缺的 / 目标多的 */
-  missing: string[];
-  extra: string[];
-  /** 是否已经「采用同一套规则集」 */
-  same: boolean;
-}
-
-/** 同一套规则集 = 集合相等（顺序不影响语义） */
-export function sameRefSet(a: string[], b: string[]): boolean {
-  if (a.length !== b.length) return false;
-  const sa = [...a].sort();
-  const sb = [...b].sort();
-  return sa.every((x, i) => x === sb[i]);
-}
-
-/** 某台路由上「组名 → 规则集并集」（直接收一份 doc，便于测试） */
-export function routerGroupRefs(doc: ConfigDoc | null, group: string): { hasOutbound: boolean; refs: string[] } {
-  if (!doc) return { hasOutbound: false, refs: [] };
-  const tags = new Set([...outbounds(doc), ...endpoints(doc)].map((o) => String(o['tag'] ?? '')));
-  tags.add('direct');
-  tags.add('block');
-  tags.add('dns');
-  const refs: string[] = [];
-  for (const r of routeRules(doc)) {
-    if (String(r['outbound'] ?? '') !== group) continue;
-    const v = r['rule_set'];
-    const list = typeof v === 'string' ? [v] : Array.isArray(v) ? v.map(String) : [];
-    for (const x of list) if (!refs.includes(x)) refs.push(x);
-  }
-  return { hasOutbound: tags.has(group), refs };
-}
-
-/**
- * 判断某条共享规则在各路由器上的采用情况 —— 规则池「已应用 / 未应用」的判定依据：
- *   · 只算**有同名出口**的路由（没有同名出口说明它根本不用这一组，不算未应用）；
- *   · 每台这类路由，该组名的规则集并集必须与池里的 refs 完全一致；
- *   · 有一台读不到配置 → 结论未知（err 非空）。
- */
-export function groupStatus(
-  poolRefs: string[],
-  group: string,
-  routers: { tag: string; name: string; doc: ConfigDoc | null; err?: string }[],
-): GroupStatusPerRouter[] {
-  return routers.map((r) => {
-    if (r.err || !r.doc) {
-      return {
-        tag: r.tag,
-        name: r.name,
-        err: r.err || '读不到配置',
-        hasOutbound: true,
-        refs: [],
-        missing: poolRefs,
-        extra: [],
-        same: false,
-      };
-    }
-    const { hasOutbound, refs } = routerGroupRefs(r.doc, group);
-    const missing = poolRefs.filter((x) => !refs.includes(x));
-    const extra = refs.filter((x) => !poolRefs.includes(x));
-    return {
-      tag: r.tag,
-      name: r.name,
-      hasOutbound,
-      refs,
-      missing,
-      extra,
-      same: hasOutbound && missing.length === 0 && extra.length === 0,
-    };
-  });
-}
-
-/** 一条规则在某台路由上的归属（启动核对用） */
-export type RouterFit = 'same' | 'drift' | 'na' | 'unknown';
-
-/**
- * 启动核对：这条规则在哪几台「读到了配置、有同名出口、却与共享规则不一致」
- * （池里标了已应用、路由实际没跟上）。
- * **读不到配置的不算漂移**（那是 unknown，要单独提示「没核对到」），否则网络抖动会被误报成规则不一致。
- */
-export function driftedRouters(status: GroupStatusPerRouter[]): GroupStatusPerRouter[] {
-  return status.filter((s) => !s.err && s.hasOutbound && !s.same);
-}
-
-/** 没核对到的路由（读配置失败）：既不能算一致，也不能算漂移 */
-export function unknownRouters(status: GroupStatusPerRouter[]): GroupStatusPerRouter[] {
-  return status.filter((s) => !!s.err);
-}
-
-/** 汇总：全部有同名出口的路由都一致 → 已应用 */
-export function isAppliedEverywhere(status: GroupStatusPerRouter[]): boolean {
-  const used = status.filter((s) => s.hasOutbound || !!s.err);
-  if (!used.length) return false;
-  return used.every((s) => s.same);
 }

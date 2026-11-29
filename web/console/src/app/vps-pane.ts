@@ -330,6 +330,8 @@ export class VpsPane implements OnInit {
     }
   }
 
+  readonly cacheVersions = computed(() => [...new Set(this.cache().map((c) => c.version))]);
+
   /** 从 99 缓存里挑出给这台机器用的候选包（按表单版本过滤） */
   readonly cacheHint = computed(() => {
     const list = this.cache();

@@ -97,16 +97,28 @@ R "chmod 600 /tmp/console-deploy.pw && sudo -S -p '' sh /tmp/console-install.sh 
 
 echo "== 6/6 校验"
 fail=0
-chk() { local label="$1" url="$2" want="$3"
-  got=$(curl -s -m 8 -o /dev/null -w '%{http_code}' "$url" || echo 000)
+chk() { local label="$1" url="$2" want="$3" hdr="${4:-}"
+  if [ -n "$hdr" ]; then
+    got=$(curl -s -m 8 -H "$hdr" -o /dev/null -w '%{http_code}' "$url" || echo 000)
+  else
+    got=$(curl -s -m 8 -o /dev/null -w '%{http_code}' "$url" || echo 000)
+  fi
   [ "$got" = "$want" ] && echo "   ✓ $label → $got" || { echo "   ✗ $label → $got（期望 $want）"; fail=1; }
 }
-chk "/edit/ 页面"        "http://192.168.31.99:9099/edit/" 200
-chk "/static/loader.js"  "http://192.168.31.99:9099/static/monaco/vs/loader.js" 200
-chk "/rule-set/json"     "http://192.168.31.99:9099/rule-set/rs-tg.json" 200
-chk "/publish 无 key"    "http://192.168.31.99:9099/publish" 401
-ASSET=$(curl -s -m 8 "http://192.168.31.99:9099/edit/" | grep -o 'main-[A-Z0-9]*\.js' | head -1 || true)
-if [ -n "$ASSET" ]; then chk "首页引用的 /edit/$ASSET" "http://192.168.31.99:9099/edit/$ASSET" 200; else echo "   ✗ 首页没找到 main-*.js 引用"; fail=1; fi
+chk "/health"              "http://192.168.31.99:9099/health" 200
+chk "/login"               "http://192.168.31.99:9099/login" 200
+chk "未登录 /edit/ 跳登录" "http://192.168.31.99:9099/edit/" 302
+chk "/publish 无 key"      "http://192.168.31.99:9099/publish" 401
+if [ -n "${VAULT_KEY:-}" ]; then
+  chk "/edit/ 页面（带 key）"       "http://192.168.31.99:9099/edit/" 200 "X-Vault-Key: $VAULT_KEY"
+  chk "/static/loader.js（带 key）" "http://192.168.31.99:9099/static/monaco/vs/loader.js" 200 "X-Vault-Key: $VAULT_KEY"
+  chk "/rule-set/json（带 key）"    "http://192.168.31.99:9099/rule-set/rs-tg.json" 200 "X-Vault-Key: $VAULT_KEY"
+  ASSET=$(curl -s -m 8 -H "X-Vault-Key: $VAULT_KEY" "http://192.168.31.99:9099/edit/" | grep -o 'main-[A-Z0-9]*\.js' | head -1 || true)
+  if [ -n "$ASSET" ]; then chk "首页引用的 /edit/$ASSET" "http://192.168.31.99:9099/edit/$ASSET" 200 "X-Vault-Key: $VAULT_KEY"; else echo "   ✗ 首页没找到 main-*.js 引用"; fail=1; fi
+else
+  chk "/static/loader.js（未登录）" "http://192.168.31.99:9099/static/monaco/vs/loader.js" 302
+  echo "   ℹ 未传 VAULT_KEY，已跳过带鉴权的 /edit/、/rule-set/ 与 main-*.js 检查（可传 VAULT_KEY=... 启用）"
+fi
 echo -n "   /health: "; curl -s -m 6 http://192.168.31.99:9099/health; echo
 [ "$fail" = 0 ] || { echo "部署完成但校验有失败项"; exit 1; }
 echo "== 前端部署成功：http://192.168.31.99:9099/edit/"

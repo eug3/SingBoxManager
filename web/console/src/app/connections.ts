@@ -54,9 +54,10 @@ import {
   srcOf,
   sumStat,
 } from './connections-model';
-import { ageClass, ageText, errMsg, fmtBytes, fmtRate } from './util';
+import { ageClass, ageText, clockText, copyText, errMsg, fmtBytes, fmtRate, runPool, storageGetJson, storageSetJson } from './util';
 import { ConfirmService } from './confirm.service';
 import { LiveStatService, LiveSnapshot } from './live-stat.service';
+import { ToastService } from './toast.service';
 
 /** 年龄 / 空转的走秒间隔 */
 const TICK_MS = 1000;
@@ -74,25 +75,6 @@ const K = {
   chainDir: 'connChainDir',
   fullChain: 'connFullChain',
 };
-
-/** 读一个 JSON 化的本地偏好（坏数据/无痕模式一律回退） */
-function loadPref<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
-  } catch {
-    return fallback;
-  }
-}
-
-/** 写本地偏好（配额满/无痕模式静默失败） */
-function savePref(key: string, v: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(v));
-  } catch {
-    /* 存不下就算了，不影响本页功能 */
-  }
-}
 
 /** 详情抽屉里的一个小节：标题 + 若干「标签 / 值」行 */
 interface DetailSection {
@@ -132,12 +114,13 @@ export class Connections implements OnInit, OnDestroy {
   private readonly ui = inject(ConfirmService);
   /** 全站唯一的连接快照轮询服务（本组件按快照做差更新列表） */
   private readonly live = inject(LiveStatService);
+  private readonly toast = inject(ToastService);
 
   /** 快照追踪器（速率 / 空转 / 已关闭的差分状态） */
   private readonly tracker = new ConnTracker();
 
   /** 三档视图 */
-  readonly tab = signal<'active' | 'closed' | 'all'>(loadPref(K.tab, 'active'));
+  readonly tab = signal<'active' | 'closed' | 'all'>(storageGetJson(K.tab, 'active'));
   /** 当前时刻（每秒推进，驱动存活/空转与速率衰减） */
   readonly now = signal(Date.now());
   /** 全部行（活跃 + 已关闭），每次快照整体替换 */
@@ -146,11 +129,11 @@ export class Connections implements OnInit, OnDestroy {
   /** 搜索词（空格 = 多个正则 AND） */
   readonly q = signal('');
   /** 搜索范围：false = 只看可见列，true = 全部字段 */
-  readonly scopeAll = signal(loadPref(K.scope, false));
+  readonly scopeAll = signal(storageGetJson(K.scope, false));
   /** 快速隐藏正则原文 */
-  readonly hideRe = signal(loadPref(K.hide, 'direct|dns-out'));
+  readonly hideRe = signal(storageGetJson(K.hide, 'direct|dns-out'));
   /** 快速隐藏开关 */
-  readonly hideOn = signal(loadPref(K.hideOn, false));
+  readonly hideOn = signal(storageGetJson(K.hideOn, false));
   /** 源 IP 多选 */
   readonly srcSel = signal<ReadonlySet<string>>(new Set());
   /** 网络过滤 */
@@ -162,20 +145,20 @@ export class Connections implements OnInit, OnDestroy {
   /** 只看空转 ≥60s */
   readonly idleOnly = signal(false);
   /** 分组字段（'' = 不分组） */
-  readonly groupBy = signal<'' | GroupKey>(loadPref(K.group, ''));
+  readonly groupBy = signal<'' | GroupKey>(storageGetJson(K.group, ''));
   /** 排序（null = 保持快照顺序） */
-  readonly sort = signal<SortState | null>(loadPref(K.sort, null));
+  readonly sort = signal<SortState | null>(storageGetJson(K.sort, null));
   /** 显示列（顺序即表格顺序） */
   readonly cols = signal<ConnCol[]>(loadCols());
   /** 链方向：out = 出口 → 分组（sing-box 原始顺序），in = 分组 → 出口 */
-  readonly chainDir = signal<'out' | 'in'>(loadPref(K.chainDir, 'out'));
+  readonly chainDir = signal<'out' | 'in'>(storageGetJson(K.chainDir, 'out'));
   /** 是否显示完整链（>2 段时是否折叠成「出口 › … › 分组」） */
-  readonly fullChain = signal(loadPref(K.fullChain, true));
+  readonly fullChain = signal(storageGetJson(K.fullChain, true));
   /** 收起的分组（存 group key） */
   readonly collapsed = signal<ReadonlySet<string>>(new Set());
 
   /** 自动刷新（false = 暂停，停轮询，列表冻结便于查看） */
-  readonly auto = signal(loadPref(K.auto, true));
+  readonly auto = signal(storageGetJson(K.auto, true));
   /** 最近一次成功拉取的时刻 */
   readonly lastAt = signal(0);
   /** 拉取中（工具条上的刷新按钮 spinner） */
@@ -187,8 +170,6 @@ export class Connections implements OnInit, OnDestroy {
   readonly pop = signal<'cols' | 'src' | null>(null);
   /** 详情抽屉里的连接（null = 关闭） */
   readonly detail = signal<ConnRow | null>(null);
-  /** 轻提示（复制成功 / 断开结果），1.6s 自动消失 */
-  readonly toast = signal('');
 
   /** 全部列（列设置里的「未显示」池） */
   readonly allCols = COLS;
@@ -196,9 +177,8 @@ export class Connections implements OnInit, OnDestroy {
   readonly groupKeys = GROUP_KEYS;
   readonly groupLabels = GROUP_LABELS;
 
-  /** 走秒定时器 / 轻提示定时器 */
+  /** 走秒定时器 */
   private tickTimer: ReturnType<typeof setInterval> | null = null;
-  private toastTimer: ReturnType<typeof setTimeout> | null = null;
   /** 上一次的 api|key 指纹：地址或密钥变了就清空重拉 */
   private lastKey = '';
   /** 已应用快照的时间戳（同一份快照只做一次差分） */
@@ -211,16 +191,16 @@ export class Connections implements OnInit, OnDestroy {
   constructor() {
     // 视图偏好落盘：任何一个持久化信号变化就整体写一遍（键少，开销可忽略）
     effect(() => {
-      savePref(K.tab, this.tab());
-      savePref(K.cols, this.cols());
-      savePref(K.sort, this.sort());
-      savePref(K.scope, this.scopeAll());
-      savePref(K.hide, this.hideRe());
-      savePref(K.hideOn, this.hideOn());
-      savePref(K.auto, this.auto());
-      savePref(K.group, this.groupBy());
-      savePref(K.chainDir, this.chainDir());
-      savePref(K.fullChain, this.fullChain());
+      storageSetJson(K.tab, this.tab());
+      storageSetJson(K.cols, this.cols());
+      storageSetJson(K.sort, this.sort());
+      storageSetJson(K.scope, this.scopeAll());
+      storageSetJson(K.hide, this.hideRe());
+      storageSetJson(K.hideOn, this.hideOn());
+      storageSetJson(K.auto, this.auto());
+      storageSetJson(K.group, this.groupBy());
+      storageSetJson(K.chainDir, this.chainDir());
+      storageSetJson(K.fullChain, this.fullChain());
     });
 
     // 抽屉跟着快照刷新：同一条连接在下一轮快照里换成新对象后，抽屉里也换成新读数
@@ -231,7 +211,7 @@ export class Connections implements OnInit, OnDestroy {
       if (fresh && fresh !== d) this.detail.set(fresh);
     });
 
-    // 后端（地址 / 密钥）变化：丢掉上一个后端的连接与差分基线，等下一份快照重建
+    // 后端（地址 / 密钥）变化：丢掉上一个后端的连接与差分基线，重订 LiveStatService 等新快照
     effect(() => {
       const b = this.backend();
       const key = `${b.api}|${this.bsvc.keyFor(b)}`;
@@ -244,6 +224,8 @@ export class Connections implements OnInit, OnDestroy {
       this.outSel.set('');
       this.lastApplied = 0;
       this.force = true;
+      this.unsubLive?.();
+      this.unsubLive = b.api ? this.live.subscribe(b) : null;
     });
 
     // 全站共享的连接快照：新快照就做一次差分（「暂停」只停应用新快照，不影响头部统计条）
@@ -259,7 +241,6 @@ export class Connections implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.unsubLive = this.live.subscribe(this.backend());
     this.tickTimer = setInterval(() => {
       if (document.hidden) return;
       this.now.set(Date.now()); // 存活 / 空转的读数与速率衰减
@@ -270,9 +251,7 @@ export class Connections implements OnInit, OnDestroy {
     this.unsubLive?.();
     this.unsubLive = null;
     if (this.tickTimer) clearInterval(this.tickTimer);
-    if (this.toastTimer) clearTimeout(this.toastTimer);
     this.tickTimer = null;
-    this.toastTimer = null;
   }
 
   /* ── 数据 ── */
@@ -404,7 +383,7 @@ export class Connections implements OnInit, OnDestroy {
         rows: [
           ['ID', r.c.id],
           ['状态', r.closed ? '已关闭' : '活跃'],
-          ['开始', clock(r.c.start)],
+          ['开始', clockText(r.c.start)],
           ['存活', ageText(ageSec(r, now))],
           ['空转', r.closed ? '—' : ageText(idleSec(r, now))],
         ],
@@ -605,9 +584,9 @@ export class Connections implements OnInit, OnDestroy {
       await this.clash.kill(this.backend(), row.c.id);
       this.drop([row.c.id]);
       this.detail.set(null);
-      this.flash('已断开 1 条');
+      this.toast.ok('已断开 1 条');
     } catch (e) {
-      this.flash('断开失败：' + errMsg(e));
+      this.toast.error('断开失败：' + errMsg(e));
     }
   }
 
@@ -633,21 +612,22 @@ export class Connections implements OnInit, OnDestroy {
       danger: true,
     });
     if (!ok) return;
+    const b = this.backend();
     const ids = new Set<string>();
-    for (const r of targets) {
+    await runPool(targets, 6, async (r) => {
       try {
-        await this.clash.kill(this.backend(), r.c.id);
+        await this.clash.kill(b, r.c.id);
         ids.add(r.c.id);
       } catch {
         /* 连接可能已自行关闭 */
       }
-    }
+    });
     await this.killAnimate([...ids]);
-    this.flash(
-      ids.size
-        ? `已断开 ${ids.size} 条${ids.size < targets.length ? `（失败 ${targets.length - ids.size} 条）` : ''}`
-        : '没有断开任何连接（可能已自行关闭）',
-    );
+    if (ids.size) {
+      this.toast.ok(`已断开 ${ids.size} 条${ids.size < targets.length ? `（失败 ${targets.length - ids.size} 条）` : ''}`);
+    } else {
+      this.toast.show('没有断开任何连接（可能已自行关闭）', 'info');
+    }
   }
 
   /**
@@ -674,21 +654,16 @@ export class Connections implements OnInit, OnDestroy {
       await this.pullNow();
       const after = this.rows().filter((r) => !r.closed).length;
       // 断开后仍有余量 = 已经涌入新连接；把两个数字都说清楚
-      this.flash(
+      this.toast.show(
         after === 0
           ? `已断开全部 ${before} 条`
           : `已断开 ${before} 条；设备正在重连（当前 ${after} 条为新连接）`,
+        'ok',
+        after === 0 ? 2600 : 4200,
       );
-      this.flashLong(after === 0 ? 2600 : 4200); // 有重连说明时多留一会儿，够读完
     } catch (e) {
-      this.flash('断开失败：' + errMsg(e));
+      this.toast.error('断开失败：' + errMsg(e));
     }
-  }
-
-  /** 同 flash，但指定停留时长（毫秒） */
-  private flashLong(ms: number): void {
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toast.set(''), ms);
   }
 
   /** 从当前列表里移除已断开的行（下一轮快照会把它们记成已关闭） */
@@ -700,24 +675,9 @@ export class Connections implements OnInit, OnDestroy {
   /** 复制单元格 / 详情里的值（右键或按钮） */
   async copy(text: string, label = ''): Promise<void> {
     if (!text || text === '—') return;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // 非 https / 无剪切板权限时的兜底：临时 textarea + execCommand
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-      } catch {
-        this.flash('复制失败（浏览器不允许）');
-      }
-      ta.remove();
-    }
-    this.flash(label ? `已复制 ${label}` : '已复制');
+    const ok = await copyText(text);
+    if (ok) this.toast.show(label ? `已复制 ${label}` : '已复制', 'ok', 1600);
+    else this.toast.error('复制失败（浏览器不允许）');
   }
 
   /** 右键单元格：复制该格文案（链按当前方向与折叠后的样子复制） */
@@ -748,13 +708,6 @@ export class Connections implements OnInit, OnDestroy {
     await new Promise((r) => setTimeout(r, 480));
     this.drop(ids);
     this.killing.set(new Set());
-  }
-
-  /** 轻提示：1.6s 后自动消失 */
-  flash(msg: string): void {
-    this.toast.set(msg);
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toast.set(''), 1600);
   }
 
   /** 分组是否全部收起 */
@@ -815,7 +768,7 @@ export class Connections implements OnInit, OnDestroy {
   /** 最后更新时间（本地 HH:MM:SS） */
   lastText(): string {
     const t = this.lastAt();
-    return t ? clock(new Date(t).toISOString()) : '尚未更新';
+    return t ? clockText(t) : '尚未更新';
   }
 
   /** 分组是否收起 */
@@ -826,7 +779,7 @@ export class Connections implements OnInit, OnDestroy {
 
 /** 显示列：过滤掉未知/重复 key，空则回退默认列 */
 function loadCols(): ConnCol[] {
-  const raw = loadPref<unknown>(K.cols, null);
+  const raw = storageGetJson<unknown>(K.cols, null);
   if (!Array.isArray(raw)) return [...DEFAULT_COLS];
   const out: ConnCol[] = [];
   for (const k of raw) {
@@ -835,13 +788,4 @@ function loadCols(): ConnCol[] {
     }
   }
   return out.length ? out : [...DEFAULT_COLS];
-}
-
-/** HH:MM:SS（本地时区） */
-function clock(iso: string): string {
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return '—';
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }

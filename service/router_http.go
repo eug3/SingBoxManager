@@ -10,8 +10,7 @@ package main
 // 是前端连接门禁的触发条件之一，保持这个先后关系。
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -44,7 +43,7 @@ func routerKeyValid(host, key string) bool {
 	if key == "" {
 		return false
 	}
-	if key == vaultKey {
+	if vaultKeyEqual(key) {
 		return true
 	}
 	if host == "" {
@@ -60,7 +59,8 @@ func routerKeyValid(host, key string) bool {
 	if err != nil {
 		return false
 	}
-	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	resp.Body.Close()
 	return resp.StatusCode == http.StatusOK
 }
 
@@ -85,18 +85,27 @@ func routerAuth(w http.ResponseWriter, r *http.Request, host string) bool {
 	return false
 }
 
+// requireRouter 组合 preflight 后的公共前置校验：先 pickRouter（保持「未配置路由凭据」400 文案），再 routerAuth
+func requireRouter(w http.ResponseWriter, r *http.Request, rawHost string) (routerCred, string, bool) {
+	cred, host, err := pickRouter(rawHost)
+	if err != nil {
+		fail(w, 400, err.Error())
+		return routerCred{}, "", false
+	}
+	if !routerAuth(w, r, host) {
+		return routerCred{}, "", false
+	}
+	return cred, host, true
+}
+
 // handleRouterConfig GET /router/config?host= —— 读整份 config.json（含 sha256，供乐观锁）。
 // 错误语义：400=缺 host/未配置凭据；401=密钥错；502=SSH 读取失败。
 func handleRouterConfig(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	cred, host, err := pickRouter(r.URL.Query().Get("host"))
-	if err != nil {
-		fail(w, 400, err.Error())
-		return
-	}
-	if !routerAuth(w, r, host) {
+	cred, host, ok := requireRouter(w, r, r.URL.Query().Get("host"))
+	if !ok {
 		return
 	}
 	t0 := time.Now()
@@ -105,11 +114,10 @@ func handleRouterConfig(w http.ResponseWriter, r *http.Request) {
 		fail(w, 502, "读取失败: "+err.Error()+" "+cleanLine(out))
 		return
 	}
-	sum := sha256.Sum256([]byte(out))
 	writeJSON(w, 200, map[string]any{
 		"ok": true, "host": host, "name": cred.Name,
 		"config": out, "size": len(out),
-		"sha256": hex.EncodeToString(sum[:]),
+		"sha256": sha256Hex(out),
 		"ms":     time.Since(t0).Milliseconds(),
 	})
 }
@@ -124,12 +132,8 @@ func handleRouterRestart(w http.ResponseWriter, r *http.Request) {
 	// body 可省略（只带 host 也行）：解析失败不在这里报，缺 host 由 pickRouter 给出明确错误。
 	// 用 lenient 版避免「先写 400 再被后面的应答覆盖」的双写。
 	_ = readJSONLenient(w, r, &req)
-	cred, host, err := pickRouter(req.Host)
-	if err != nil {
-		fail(w, 400, err.Error())
-		return
-	}
-	if !routerAuth(w, r, host) {
+	cred, host, ok := requireRouter(w, r, req.Host)
+	if !ok {
 		return
 	}
 	t0 := time.Now()
@@ -153,20 +157,16 @@ func handleRouterCheck(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	cred, host, err := pickRouter(req.Host)
-	if err != nil {
-		fail(w, 400, err.Error())
-		return
-	}
-	if !routerAuth(w, r, host) {
+	cred, host, ok := requireRouter(w, r, req.Host)
+	if !ok {
 		return
 	}
 	if strings.TrimSpace(req.Config) == "" {
 		fail(w, 400, "config 为空")
 		return
 	}
-	ok, out := remoteCheckConfig(host, cred, req.Config)
-	writeJSON(w, 200, map[string]any{"ok": ok, "host": host, "output": cleanLine(out)})
+	passed, out := remoteCheckConfig(host, cred, req.Config)
+	writeJSON(w, 200, map[string]any{"ok": passed, "host": host, "output": cleanLine(out)})
 }
 
 // handleRouterApply POST /router/apply {"host","config","expectSha"}
@@ -185,12 +185,8 @@ func handleRouterApply(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "config 为空")
 		return
 	}
-	cred, host, err := pickRouter(req.Host)
-	if err != nil {
-		fail(w, 400, err.Error())
-		return
-	}
-	if !routerAuth(w, r, host) {
+	cred, host, ok := requireRouter(w, r, req.Host)
+	if !ok {
 		return
 	}
 	t0 := time.Now()
@@ -208,7 +204,7 @@ func handleRouterApply(w http.ResponseWriter, r *http.Request) {
 		fail(w, code, msg)
 		return
 	}
-	logApplyWrap(host, res.Changed, req.ExpectSha, "", res.Log, time.Since(t0).Milliseconds())
+	logApplyWrap(host, res.Changed, req.ExpectSha, sha256Hex(req.Config), res.Log, time.Since(t0).Milliseconds())
 	writeJSON(w, 200, map[string]any{
 		"ok": true, "changed": res.Changed, "host": host, "log": res.Log,
 		"ms": time.Since(t0).Milliseconds(),

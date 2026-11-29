@@ -657,6 +657,7 @@ button.win.on { color: var(--acc); border-color: var(--acc); background: #eefaf4
 /* 速率卡控制行：单独一行，避免与图例挤在一起 */
 .ovctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; row-gap: 6px; }
 .ovctl button.win, .ovctl .bw, .ovleg .lg { white-space: nowrap; flex: 0 0 auto; }
+.ovctl .wsep { width: 1px; height: 14px; background: var(--line); margin: 0 2px; }
 .ovleg { flex-wrap: wrap; row-gap: 4px; }
 
 /* 配置子页 */
@@ -770,7 +771,7 @@ button.chip.on { border-color: var(--acc); color: var(--acc); background: #eef7f
 /* 通用弹窗（存储配置用） */
 .modal-mask {
   position: fixed; inset: 0; background: rgba(20, 32, 48, .35);
-  display: flex; align-items: center; justify-content: center; z-index: 50;
+  display: flex; align-items: center; justify-content: center; z-index: 100;
 }
 .modal {
   width: min(720px, calc(100vw - 40px)); max-height: calc(100vh - 60px); overflow: auto;
@@ -1447,6 +1448,7 @@ button.chip.on { border-color: var(--acc); color: var(--acc); background: #eef7f
   font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 10.5px;
   color: #7a2230; white-space: pre-wrap; word-break: break-all;
 }
+.sp-warn { padding: 7px 9px; font-size: 11px; line-height: 1.5; background: #fff8e6; border: 1px solid #efd89b; color: #8a6100; }
 @media (prefers-reduced-motion: reduce) {
   .sp-spin { animation: none; border-top-color: var(--acc); }
 }
@@ -1503,7 +1505,6 @@ button.chip.on { border-color: var(--acc); color: var(--acc); background: #eef7f
   font-size: 11px; color: var(--bad);
   border: 1px solid #f2cfd5; background: #fdf1f3; padding: 6px 8px;
 }
-.ssh-portnote { color: var(--warn); }
 
 /* ==========================================================================
    连接子页（app-connections）：浏览方式对齐 zashboard /ui/#/connections
@@ -1675,9 +1676,6 @@ button.chip.on { border-color: var(--acc); color: var(--acc); background: #eef7f
 .cn-dfoot { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-top: 1px solid var(--line); }
 .cn-dfoot .spacer { flex: 1 1 auto; }
 
-/* 轻提示（复制成功 / 断开结果） */
-.cn-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 70; background: #22303f; color: #fff; font-size: 11.5px; padding: 7px 14px; box-shadow: 0 6px 18px rgba(16, 30, 48, .25); }
-
 /* ==========================================================================
    页内确认框 + 提示条（取代原生 confirm() / alert()）
    确认框用原生 <dialog> 承载（自动进顶层、焦点约束、ESC 取消），外观复用 .modal 体系
@@ -1701,7 +1699,7 @@ dialog.cfm-dialog::backdrop { background: rgba(20, 32, 48, .35); }
 
 /* 右下角提示条：成功 / 失败 / 普通，点一下立即关掉 */
 .toast-stack {
-  position: fixed; right: 16px; bottom: 16px; z-index: 80;
+  position: fixed; right: 16px; bottom: 16px; z-index: 120;
   display: flex; flex-direction: column; gap: 8px;
   max-width: min(440px, calc(100vw - 32px));
 }
@@ -1844,7 +1842,8 @@ app-config-pane {
   overflow: hidden;
 }
 .cfg-ro > app-rule-selector,
-.cfg-ro > app-group-board { flex: 0 1 auto; max-height: 42vh; overflow: auto; }
+.cfg-ro > app-group-board,
+.cfg-ro > app-tun-exclude-panel { flex: 0 1 auto; max-height: 42vh; overflow: auto; }
 .cfg-ro > .cfgnodes {
   display: flex;
   flex-direction: column;
@@ -2332,47 +2331,49 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .tune-dirty b { color: #8a6100; }
 
 /* ── 远程 VPS 面板（app-vps-pane）── */
-.vp { padding: 10px 12px; }
-.vp-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-.vp-hd b { font-size: 13px; }
-.vp-grow { flex: 1; }
-.vp-msg { font-size: 11px; line-height: 1.6; padding: 6px 8px; margin: 8px 0; border-left: 2px solid #b7e3cd; background: #f2fbf6; color: #0d7a4f; }
-.vp-msg.bad { border-left-color: #efb7c0; background: #fff5f6; color: var(--bad); }
-.vp-cols { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 12px; align-items: start; }
-@media (max-width: 900px) { .vp-cols { grid-template-columns: 1fr; } }
-.vp-list { border: 1px solid var(--line); background: var(--panel); }
-.vp-listhd { font-size: 11px; color: var(--dim); padding: 6px 8px; border-bottom: 1px solid var(--line); }
-.vp-empty { font-size: 11px; color: var(--dim); padding: 10px; line-height: 1.7; }
-.vp-row { padding: 7px 8px; border-bottom: 1px solid #eef2f8; cursor: pointer; }
-.vp-row:last-child { border-bottom: none; }
-.vp-row:hover { background: #f6f9fd; }
-.vp-row.on { background: #eef7ff; box-shadow: inset 2px 0 0 var(--acc); }
-.vp-rowhd { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-.vp-state { font-size: 10px; padding: 0 6px; border: 1px solid #d9e3ef; border-radius: 2px; color: var(--dim); }
-.vp-state.ok { color: #0d7a4f; border-color: #b7e3cd; background: #eafaf1; }
-.vp-state.bad { color: var(--bad); border-color: #efb7c0; background: #fff5f6; }
-.vp-del { margin-left: auto; font-size: 10px; padding: 1px 6px; }
-.vp-rowerr { font-size: 10px; color: var(--bad); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vp-form { display: flex; flex-direction: column; gap: 10px; }
-.vp-fieldset { border: 1px solid var(--line); background: var(--panel); padding: 8px 10px; }
-.vp-t { font-size: 11px; color: var(--dim); margin: 4px 0 6px; }
-.vp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.vp-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--dim); }
-.vp-grid input, .vp-grid select { font-size: 11px; padding: 4px 6px; border: 1px solid #e6edf6; background: #fff; font-family: var(--mono); }
-.vp-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.vp-box { border: 1px solid var(--line); background: var(--panel); padding: 8px 10px; }
-.vp-box.badbox { border-color: #efb7c0; }
-.vp-kv { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--dim); }
-.vp-kv b { color: #1f2d3d; font-family: var(--mono); }
-.vp-kv b.bad { color: var(--bad); }
-.vp-pre { font-family: var(--mono); font-size: 10px; line-height: 1.5; background: #f8fafd; border: 1px solid #eef2f8; padding: 8px; margin: 4px 0 8px; max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
-.vp-pre.tall { max-height: 420px; }
+.vps { padding: 10px 12px; }
+.vps-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.vps-hd b { font-size: 13px; }
+.vps-grow { flex: 1; }
+.vps-msg { font-size: 11px; line-height: 1.6; padding: 6px 8px; margin: 8px 0; border-left: 2px solid #b7e3cd; background: #f2fbf6; color: #0d7a4f; }
+.vps-msg.bad { border-left-color: #efb7c0; background: #fff5f6; color: var(--bad); }
+.vps-cols { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 12px; align-items: start; }
+@media (max-width: 900px) { .vps-cols { grid-template-columns: 1fr; } }
+.vps-list { border: 1px solid var(--line); background: var(--panel); }
+.vps-listhd { font-size: 11px; color: var(--dim); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.vps-empty { font-size: 11px; color: var(--dim); padding: 10px; line-height: 1.7; }
+.vps-row { padding: 7px 8px; border-bottom: 1px solid #eef2f8; cursor: pointer; }
+.vps-row:last-child { border-bottom: none; }
+.vps-row:hover { background: #f6f9fd; }
+.vps-row.on { background: #eef7ff; box-shadow: inset 2px 0 0 var(--acc); }
+.vps-rowhd { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.vps-state { font-size: 10px; padding: 0 6px; border: 1px solid #d9e3ef; border-radius: 2px; color: var(--dim); }
+.vps-state.ok { color: #0d7a4f; border-color: #b7e3cd; background: #eafaf1; }
+.vps-state.bad { color: var(--bad); border-color: #efb7c0; background: #fff5f6; }
+.vps-del { margin-left: auto; font-size: 10px; padding: 1px 6px; }
+.vps-rowerr { font-size: 10px; color: var(--bad); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vps-form { display: flex; flex-direction: column; gap: 10px; }
+.vps-fieldset { border: 1px solid var(--line); background: var(--panel); padding: 8px 10px; }
+.vps-t { font-size: 11px; color: var(--dim); margin: 4px 0 6px; }
+.vps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.vps-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--dim); }
+.vps-grid input, .vps-grid select { font-size: 11px; padding: 4px 6px; border: 1px solid #e6edf6; background: #fff; font-family: var(--mono); }
+.vps-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vps-box { border: 1px solid var(--line); background: var(--panel); padding: 8px 10px; }
+.vps-box.badbox { border-color: #efb7c0; }
+.vps-kv { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--dim); }
+.vps-kv b { color: #1f2d3d; font-family: var(--mono); }
+.vps-kv b.bad { color: var(--bad); }
+.vps-pre { font-family: var(--mono); font-size: 10px; line-height: 1.5; background: #f8fafd; border: 1px solid #eef2f8; padding: 8px; margin: 4px 0 8px; max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+.vps-pre.tall { max-height: 420px; }
 
 /* ── SSH 控制台（app-ssh-console）── */
 .ssh { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 10px 12px; }
 .ssh-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ssh-hd b { font-size: 13px; }
-.ssh-sel { font-size: 11px; padding: 4px 6px; border: 1px solid #e6edf6; background: #fff; font-family: var(--mono); max-width: 300px; }
+.ssh-grow { flex: 1; }
+.ssh-msg { font-size: 11px; line-height: 1.6; padding: 6px 8px; margin: 8px 0; border-left: 2px solid #b7e3cd; background: #f2fbf6; color: #0d7a4f; }
+.ssh-msg.bad { border-left-color: #efb7c0; background: #fff5f6; color: var(--bad); }
 .ssh-st { font-size: 10px; padding: 1px 8px; border: 1px solid #d9e3ef; border-radius: 2px; color: var(--dim); }
 .ssh-st.on { color: #0d7a4f; border-color: #b7e3cd; background: #eafaf1; }
 .ssh-st.err { color: var(--bad); border-color: #efb7c0; background: #fff5f6; }
@@ -2387,6 +2388,20 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .cfgterm-hd b { font-size: 12px; }
 .ssh-hint.hide { display: none; }
 /* 台账行内的 ssh 链接 */
-.vp-ssh { margin-left: auto; font-size: 10px; padding: 1px 7px; font-family: var(--mono); color: var(--acc); border-color: #b7e3cd; background: #eafaf1; }
-.vp-ssh:hover { background: #d8f5e6; }
-.vp-rowhd .vp-del { margin-left: 4px; }
+.vps-ssh { margin-left: auto; font-size: 10px; padding: 1px 7px; font-family: var(--mono); color: var(--acc); border-color: #b7e3cd; background: #eafaf1; }
+.vps-ssh:hover { background: #d8f5e6; }
+.vps-rowhd .vps-del { margin-left: 4px; }
+/* ── DNS 接管面板（配置页）── */
+.csdns { border: 1px solid var(--line); background: var(--panel); margin: 10px 0 4px; padding: 8px 10px; }
+.csdns-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.csdns-hd b { font-size: 12px; }
+.csdns-badge { font-size: 10px; padding: 1px 8px; border: 1px solid #d9e3ef; border-radius: 2px; color: var(--dim); }
+.csdns-badge.on { color: #0d7a4f; border-color: #b7e3cd; background: #eafaf1; }
+.csdns-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; margin: 6px 0; }
+.csdns-kv { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--dim); }
+.csdns-kv b { color: #1f2d3d; font-family: var(--mono); font-size: 11px; word-break: break-all; }
+.csdns-kv b.bad { color: var(--bad); }
+.csdns-det { margin: 6px 0; }
+.csdns-note { line-height: 1.7; padding: 6px 8px; border-left: 2px solid #d9e3ef; background: #f8fafd; }
+.csdns-note code { font-family: var(--mono); background: #eef3fa; padding: 0 3px; }
+.csdns-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }

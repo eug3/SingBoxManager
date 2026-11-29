@@ -7,18 +7,7 @@
         （输出 SSE，输入 POST；会话空闲 15 分钟自动回收）
       </span>
     }
-    <span class="vp-grow"></span>
-    @if (selectable()) {
-      <select class="ssh-sel" [disabled]="status() === 'open' || status() === 'connecting'"
-              (change)="pick($any($event.target).value)">
-        @for (t of routers(); track t.id) {
-          <option [value]="t.id" [selected]="picked() === t.id">🛰 路由 · {{ t.name || t.host }}</option>
-        }
-        @for (t of vpses(); track t.id) {
-          <option [value]="t.id" [selected]="picked() === t.id">☁ VPS · {{ t.name || t.host }}</option>
-        }
-      </select>
-    }
+    <span class="ssh-grow"></span>
     <button type="button" class="acc" (click)="connect()"
             [disabled]="!picked() || status() === 'open' || status() === 'connecting'">连接</button>
     <button type="button" (click)="disconnect()"
@@ -26,8 +15,8 @@
     <span class="ssh-st" [class.on]="status() === 'open'" [class.err]="status() === 'error'">{{ statusLabel() }}</span>
   </div>
 
-  @if (err()) { <div class="vp-msg bad">{{ err() }}</div> }
-  @if (info()) { <div class="vp-msg ok">{{ info() }}</div> }
+  @if (err()) { <div class="ssh-msg bad">{{ err() }}</div> }
+  @if (info()) { <div class="ssh-msg ok">{{ info() }}</div> }
   @if (currentName()) { <div class="dim small ssh-cur">{{ currentName() }}</div> }
 
   <div class="ssh-term" [style]="termStyle()" #termHost></div>

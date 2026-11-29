@@ -50,9 +50,6 @@
           placeholder="22"
         />
       </div>
-      @if (portNote()) {
-        <div class="hint ssh-portnote">⚠ {{ portNote() }}</div>
-      }
       @if (err()) {
         <div class="ssh-err">✗ {{ err() }}</div>
       }

@@ -11,6 +11,7 @@ package main
 // 表：
 //   kv(key, value, updated_at)                     —— 存储配置等键值
 //   routers(host, name, user, password, port, ...) —— 路由 SSH 凭据
+//   vps(host, name, user, password, ...)           —— 远程 VPS 台账
 //   publish_log(id, bucket, json_bytes, srs_bytes, sha256, actor, ts)
 //   apply_log(id, host, changed, sha_from, sha_to, backup, ms, actor, ts)
 
@@ -115,6 +116,26 @@ CREATE TABLE IF NOT EXISTS apply_log (
   actor      TEXT NOT NULL DEFAULT '',
   ts         TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS vps (
+  host           TEXT PRIMARY KEY,
+  name           TEXT NOT NULL DEFAULT '',
+  user           TEXT NOT NULL DEFAULT 'root',
+  password       TEXT NOT NULL DEFAULT '',
+  port           INTEGER NOT NULL DEFAULT 22,
+  sni            TEXT NOT NULL DEFAULT '',
+  listen_port    INTEGER NOT NULL DEFAULT 443,
+  addr_pool      TEXT NOT NULL DEFAULT '',
+  cert_mode      TEXT NOT NULL DEFAULT 'self',
+  cert_path      TEXT NOT NULL DEFAULT '',
+  key_path       TEXT NOT NULL DEFAULT '',
+  version        TEXT NOT NULL DEFAULT '',
+  state          TEXT NOT NULL DEFAULT 'new',
+  last_deploy_at TEXT NOT NULL DEFAULT '',
+  last_error     TEXT NOT NULL DEFAULT '',
+  last_log       TEXT NOT NULL DEFAULT '',
+  node_json      TEXT NOT NULL DEFAULT '',
+  updated_at     TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_publish_ts ON publish_log(ts);
 CREATE INDEX IF NOT EXISTS idx_apply_ts   ON apply_log(ts);
 `
@@ -217,6 +238,21 @@ func routersToDBRaw(conn *sql.DB, m map[string]routerCred) error {
 	return tx.Commit()
 }
 
+// routerUpsertDB 单台 upsert 路由凭据
+func routerUpsertDB(host string, c routerCred) error {
+	conn, err := db()
+	if err != nil {
+		return err
+	}
+	_, err = conn.Exec(
+		`INSERT INTO routers(host,name,user,password,port,updated_at) VALUES(?,?,?,?,?,?)
+		 ON CONFLICT(host) DO UPDATE SET name=excluded.name, user=excluded.user,
+		   password=excluded.password, port=excluded.port, updated_at=excluded.updated_at`,
+		host, c.Name, c.User, c.Password, c.Port, nowStr(),
+	)
+	return err
+}
+
 // routerDeleteDB 删除一台路由的凭据；host 不存在时不报错（DELETE 幂等）
 func routerDeleteDB(host string) error {
 	conn, err := db()
@@ -224,6 +260,92 @@ func routerDeleteDB(host string) error {
 		return err
 	}
 	_, err = conn.Exec(`DELETE FROM routers WHERE host=?`, host)
+	return err
+}
+
+// ---- vps ----
+
+// loadVpsList 读全部 VPS（密码保留在内存里供部署用；对外输出前要 maskVps）
+func loadVpsList() ([]vpsRec, error) {
+	conn, err := db()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := conn.Query(`SELECT host,name,user,password,port,sni,listen_port,addr_pool,
+		cert_mode,cert_path,key_path,version,state,last_deploy_at,last_error,last_log,node_json,updated_at
+		FROM vps ORDER BY name, host`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []vpsRec{}
+	for rows.Next() {
+		var v vpsRec
+		if err := rows.Scan(&v.Host, &v.Name, &v.User, &v.Password, &v.Port, &v.SNI, &v.ListenPort,
+			&v.AddrPool, &v.CertMode, &v.CertPath, &v.KeyPath, &v.Version, &v.State,
+			&v.LastDeployAt, &v.LastError, &v.LastLog, &v.NodeJSON, &v.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+// getVps 按 host 单行查询一台 VPS 台账
+func getVps(host string) (vpsRec, bool) {
+	conn, err := db()
+	if err != nil {
+		return vpsRec{}, false
+	}
+	var v vpsRec
+	err = conn.QueryRow(`SELECT host,name,user,password,port,sni,listen_port,addr_pool,
+		cert_mode,cert_path,key_path,version,state,last_deploy_at,last_error,last_log,node_json,updated_at
+		FROM vps WHERE host=?`, host).Scan(
+		&v.Host, &v.Name, &v.User, &v.Password, &v.Port, &v.SNI, &v.ListenPort,
+		&v.AddrPool, &v.CertMode, &v.CertPath, &v.KeyPath, &v.Version, &v.State,
+		&v.LastDeployAt, &v.LastError, &v.LastLog, &v.NodeJSON, &v.UpdatedAt,
+	)
+	if err != nil {
+		return vpsRec{}, false
+	}
+	return v, true
+}
+
+// saveVps 新增/更新 VPS 台账
+func saveVps(v vpsRec) error {
+	conn, err := db()
+	if err != nil {
+		return err
+	}
+	if v.UpdatedAt == "" {
+		v.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	_, err = conn.Exec(`INSERT INTO vps(host,name,user,password,port,sni,listen_port,addr_pool,cert_mode,
+		cert_path,key_path,version,state,last_deploy_at,last_error,last_log,node_json,updated_at)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+		ON CONFLICT(host) DO UPDATE SET name=excluded.name,user=excluded.user,password=excluded.password,
+		port=excluded.port,sni=excluded.sni,listen_port=excluded.listen_port,addr_pool=excluded.addr_pool,
+		cert_mode=excluded.cert_mode,cert_path=excluded.cert_path,key_path=excluded.key_path,
+		version=excluded.version,state=excluded.state,last_deploy_at=excluded.last_deploy_at,
+		last_error=excluded.last_error,last_log=excluded.last_log,node_json=excluded.node_json,
+		updated_at=excluded.updated_at`,
+		v.Host, v.Name, v.User, v.Password, v.Port, v.SNI, v.ListenPort, v.AddrPool, v.CertMode,
+		v.CertPath, v.KeyPath, v.Version, v.State, v.LastDeployAt, v.LastError, v.LastLog,
+		v.NodeJSON, v.UpdatedAt)
+	if err != nil {
+		return err
+	}
+	log.Printf("VPS 台账已保存：%s（%s）", v.Host, v.State)
+	return nil
+}
+
+// deleteVps 只删台账，不动远端
+func deleteVps(host string) error {
+	conn, err := db()
+	if err != nil {
+		return err
+	}
+	_, err = conn.Exec(`DELETE FROM vps WHERE host=?`, host)
 	return err
 }
 
@@ -277,7 +399,7 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// dbStats 给 /db/info 与页面用：库文件路径、四张表行数、最近发布/应用时间。
+// dbStats 给 /db/info 与页面用：库文件路径、五张表行数、最近发布/应用时间。
 // 库不可用或任一计数查询失败返回 error；最近时间查询失败则留空串。
 func dbStats() (map[string]any, error) {
 	conn, err := db()
@@ -285,7 +407,7 @@ func dbStats() (map[string]any, error) {
 		return nil, err
 	}
 	out := map[string]any{"file": dbFile()}
-	for _, t := range []string{"kv", "routers", "publish_log", "apply_log"} {
+	for _, t := range []string{"kv", "routers", "vps", "publish_log", "apply_log"} {
 		var n int
 		if err := conn.QueryRow(`SELECT COUNT(*) FROM ` + t).Scan(&n); err != nil {
 			return nil, err

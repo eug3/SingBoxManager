@@ -23,21 +23,12 @@ func vpsCred(v vpsRec) routerCred {
 	return routerCred{Name: v.Name, User: v.User, Password: v.Password, Port: v.Port}
 }
 
-// vpsAuth 鉴权：与 /router/* 一致（带正确 X-Vault-Key，或已登录会话）
-func vpsAuth(w http.ResponseWriter, r *http.Request) bool {
-	if hasVaultKeyHeader(r) || hasSession(r) {
-		return true
-	}
-	fail(w, 401, "未登录或密钥不正确")
-	return false
-}
-
 // handleVpsList GET /vps/list
 func handleVpsList(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !vpsAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	list, err := loadVpsList()
@@ -71,7 +62,7 @@ func handleVpsSave(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !vpsAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	var req vpsReq
@@ -86,16 +77,6 @@ func handleVpsSave(w http.ResponseWriter, r *http.Request) {
 	if rec.State == "" {
 		rec.State = "new"
 	}
-	// 保存时不改「已部署」状态与既有 nodeJson（重装要显式 deploy）
-	if old, ok := getVps(rec.Host); ok {
-		if rec.State == "" || rec.State == "new" {
-			rec.State = old.State
-		}
-		rec.NodeJSON = old.NodeJSON
-		rec.LastDeployAt = old.LastDeployAt
-		rec.LastError = old.LastError
-		rec.LastLog = old.LastLog
-	}
 	rec.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 	if err := saveVps(rec); err != nil {
 		fail(w, 500, "保存失败："+err.Error())
@@ -109,7 +90,7 @@ func handleVpsDelete(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !vpsAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	host := strings.TrimSpace(r.URL.Query().Get("host"))
@@ -130,7 +111,7 @@ func handleVpsPreview(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !vpsAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	var req vpsReq
@@ -222,7 +203,7 @@ func handleVpsProbe(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !vpsAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	var req vpsReq
@@ -275,9 +256,8 @@ func readRemoteConfigRaw(rec vpsRec) (string, bool) {
 // readRemoteMasqueConfig 读远端 /etc/sing-box-masque/config.json 并解析 masque-server 字段。
 // 只读；解析不出来就当没接管（返回 false），部署继续走新生成参数。
 func readRemoteMasqueConfig(rec vpsRec) (adoptedVpsCfg, bool) {
-	out, err := sshExec(rec.Host, vpsCred(rec),
-		"cat "+vpsRemoteDir+"/config.json 2>/dev/null", nil, 20*time.Second)
-	if err != nil {
+	out, ok := readRemoteConfigRaw(rec)
+	if !ok {
 		return adoptedVpsCfg{}, false
 	}
 	return parseMasqueServerConfig(out)
@@ -385,7 +365,12 @@ func pickCachedBinary(arch, libc, wantVersion string) (cachedVersion, bool) {
 	if len(cands) == 0 {
 		return cachedVersion{}, false
 	}
-	sort.Slice(cands, func(i, j int) bool { return compareVersion(cands[i].Version, cands[j].Version) > 0 })
+	sort.Slice(cands, func(i, j int) bool {
+		if c := compareVersion(cands[i].Version, cands[j].Version); c != 0 {
+			return c > 0
+		}
+		return cands[i].Variant < cands[j].Variant
+	})
 	return cands[0], true
 }
 
@@ -394,7 +379,7 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !vpsAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	var req vpsReq
@@ -417,42 +402,56 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 		_ = saveVps(rec)
 		resp["error"] = "探测失败：" + err.Error()
 		resp["probe"] = probe
-		failJSON(w, 502, resp)
+		writeJSON(w, 502, resp)
 		return
 	}
 	resp["probe"] = probe
 	if !probe.HasSystemd {
 		resp["error"] = "目标没有 systemd，本功能只支持 systemd 的 Linux（Debian/Ubuntu 等）"
-		failJSON(w, 400, resp)
+		writeJSON(w, 400, resp)
 		return
 	}
 	if !probe.Root {
 		resp["error"] = "SSH 用户不是 root，部署需要 root 权限"
-		failJSON(w, 400, resp)
+		writeJSON(w, 400, resp)
 		return
 	}
 	if probe.PortInUse && probe.PortOwner != "ours" {
 		resp["error"] = fmt.Sprintf("UDP %d 被其它进程占用（%s），换个端口或先腾出；我只接管自己装的 sing-box-masque",
 			plan.ListenPort, strings.TrimPrefix(probe.PortOwner, "other:"))
-		failJSON(w, 409, resp)
+		writeJSON(w, 409, resp)
 		return
 	}
 
-	// 接管已有部署：沿用现网密码（否则路由端节点会认证失败），证书/端口/地址池在用户没显式指定时也沿用
+	// 接管已有部署：一次读取同时拿合并底配置与 masque-server 现值，并将沿用值同步回台账记录
 	var adopted map[string]any
 	baseRaw := ""
 	if probe.Existing {
 		if raw, ok := readRemoteConfigRaw(rec); ok {
 			baseRaw = raw // 作为合并底：保留远端 outbounds/route/dns 等定制
+			if a, ok := parseMasqueServerConfig(raw); ok {
+				adopted = mergeAdopt(&plan, a,
+					req.CertMode == "existing" || strings.TrimSpace(req.CertPath) != "",
+					req.ListenPort > 0,
+					strings.TrimSpace(req.AddrPool) != "")
+				rec.SNI = plan.SNI
+				rec.ListenPort = plan.ListenPort
+				rec.AddrPool = plan.AddrPool
+				rec.CertMode = plan.CertMode
+				rec.CertPath = plan.CertPath
+				rec.KeyPath = plan.KeyPath
+				resp["adopted"] = adopted
+				log.Printf("VPS %s 接管已有部署：%v", rec.Host, adopted)
+			}
 		}
-		if a, ok := readRemoteMasqueConfig(rec); ok {
-			adopted = mergeAdopt(&plan, a,
-				req.CertMode == "existing" || strings.TrimSpace(req.CertPath) != "",
-				req.ListenPort > 0,
-				strings.TrimSpace(req.AddrPool) != "")
-			resp["adopted"] = adopted
-			log.Printf("VPS %s 接管已有部署：%v", rec.Host, adopted)
-		}
+	}
+
+	// 先构建/校验目标配置，避免配置本身报错还白传几十 MB 二进制
+	cfg, err := buildMasqueConfig(plan, baseRaw)
+	if err != nil {
+		resp["error"] = err.Error()
+		writeJSON(w, 400, resp)
+		return
 	}
 
 	// ② 选包（99 缓存）→ 解出二进制
@@ -460,7 +459,7 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		resp["error"] = fmt.Sprintf("99 缓存里没有匹配 %s/%s 的 sing-box 包，先去「版本管理」下载",
 			unameArch(probe.Arch), libcLabel(probe.Libc))
-		failJSON(w, 400, resp)
+		writeJSON(w, 400, resp)
 		return
 	}
 	rec.Version = pkg.Version
@@ -475,12 +474,7 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 	size, err := extractBinaryFromTarGz(archive, binPath)
 	if err != nil {
 		resp["error"] = "解包失败：" + err.Error()
-		failJSON(w, 500, resp)
-		return
-	}
-	data, err := os.ReadFile(binPath)
-	if err != nil {
-		fail(w, 500, "读临时文件失败："+err.Error())
+		writeJSON(w, 500, resp)
 		return
 	}
 	resp["binary"] = map[string]any{
@@ -488,21 +482,14 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 		"sizeMB": size / (1 << 20),
 	}
 
-	// ③ 上传（到 /tmp，装完脚本自己清理）
-	if upOut, upErr := sshExecOnce(rec.Host, vpsCred(rec),
-		"umask 077; cat > "+vpsUploadPath, data, 10*time.Minute); upErr != nil {
-		resp["error"] = "上传二进制失败：" + cleanLine(upErr.Error()+" "+upOut)
-		failJSON(w, 502, resp)
+	// ③ 流式上传二进制（到 /tmp，装完脚本自己清理）
+	if upErr := sshUploadFile(rec.Host, vpsCred(rec), vpsUploadPath, "077", binPath, 10*time.Minute); upErr != nil {
+		resp["error"] = "上传二进制失败：" + cleanLine(upErr.Error())
+		writeJSON(w, 502, resp)
 		return
 	}
 
-	// ④ 生成配置 + 脚本并执行
-	cfg, err := buildMasqueConfig(plan, baseRaw)
-	if err != nil {
-		resp["error"] = err.Error()
-		failJSON(w, 400, resp)
-		return
-	}
+	// ④ 生成脚本并执行
 	script := vpsDeployScript(plan, cfg)
 	out, scriptErr := sshExec(rec.Host, vpsCred(rec), script+`; rc=$?; rm -f `+vpsUploadPath+`; exit $rc`, nil, 5*time.Minute)
 	resp["log"] = strings.TrimSpace(truncOut(cleanANSI(out), 4000))
@@ -514,7 +501,7 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 		rec.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 		_ = saveVps(rec)
 		resp["error"] = deployFailReason(out) + errSuffix(scriptErr)
-		failJSON(w, 502, resp)
+		writeJSON(w, 502, resp)
 		return
 	}
 
@@ -547,6 +534,8 @@ func deployFailReason(out string) string {
 	switch {
 	case strings.Contains(out, "MISSING_UPLOAD"):
 		return "上传的二进制不见了（可能 /tmp 不可写或被清理）"
+	case strings.Contains(out, "MKDIR_FAILED"):
+		return "创建目标目录失败（权限或磁盘只读）"
 	case strings.Contains(out, "NOT_ROOT"):
 		return "SSH 不是 root"
 	case strings.Contains(out, "NO_SYSTEMD"):
@@ -565,6 +554,8 @@ func deployFailReason(out string) string {
 		return "systemd 启动失败"
 	case strings.Contains(out, "NOT_ACTIVE"):
 		return "服务启动后不是 active 状态"
+	case strings.Contains(out, "STALE_SERVICE"):
+		return "systemd 重启后进程启动时间未更新（可能未成功加载新二进制）"
 	default:
 		return "部署失败"
 	}

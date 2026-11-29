@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import {
   AnyObj,
   ConfigDoc,
-  applyGroupRefs,
-  detachGroupRefs,
   endpoints,
   groups,
   groupsWithRuleRefs,
@@ -13,7 +11,9 @@ import {
 } from './config-ops';
 import { Backend } from './models';
 import { BackendsService } from './backends.service';
+import { BucketPicker } from './bucket-picker';
 import { ConfigDraftService } from './config-draft.service';
+import { ConfirmService } from './confirm.service';
 import { RouterService } from './router.service';
 import { RuleApplyBatchDialog } from './rule-apply-batch-dialog';
 import { RuleApplyBatchService } from './rule-apply-batch.service';
@@ -31,7 +31,7 @@ import {
   nodeFingerprint,
   replaceSameNameNode,
 } from './shared-pool.service';
-import { errMsg } from './util';
+import { copyText, errMsg } from './util';
 
 /** 左栏「当前路由节点」行 */
 interface SourceNode {
@@ -66,7 +66,7 @@ interface RouterView {
 @Component({
   selector: 'app-shared-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RuleApplyBatchDialog],
+  imports: [RuleApplyBatchDialog, BucketPicker],
   templateUrl: './shared-panel.html',
 })
 export class SharedPanel implements OnInit {
@@ -75,6 +75,8 @@ export class SharedPanel implements OnInit {
 
   private readonly router = inject(RouterService);
   private readonly bsvc = inject(BackendsService);
+  /** 页内确认框 */
+  private readonly ui = inject(ConfirmService);
   /** 共享规则池的套用落到这个草稿服务（待保存条 / 应用并重启链路与流向图一致） */
   readonly draftSvc = inject(ConfigDraftService);
   /** 批量编排（预演/逐台执行/汇总） */
@@ -160,8 +162,7 @@ export class SharedPanel implements OnInit {
   /** 配置缓存：同一台路由只拉一次（两个子页共用，切页签不重复请求） */
   private readonly docs = new Map<string, ConfigDoc>();
   private readonly loads = new Map<string, Promise<ConfigDoc | null>>();
-  readonly nodeLoading = signal(false);
-  readonly ruleLoading = signal(false);
+  readonly refreshing = signal(false);
 
   /** 节点池：当前路由的可共享节点（树展开某台路由 = 选中它；这里从视图 Map 取） */
   readonly src = computed(() => this.viewOf(this.nodeBackend()?.api ?? '').nodes);
@@ -178,7 +179,6 @@ export class SharedPanel implements OnInit {
   /** 规则池里每条规则在各路由上的实际状态 */
   readonly ruleStatus = computed(() => {
     const docs = this.allDocs();
-    const loaded = Object.keys(docs).length > 0;
     const map: Record<string, { per: GroupStatusPerRouter[]; applied: boolean }> = {};
     for (const r of this.pool.rules()) {
       const per = groupStatus(
@@ -286,19 +286,22 @@ export class SharedPanel implements OnInit {
     return JSON.stringify(row.raw, null, 2);
   }
 
-  toggleView(row: SourceNode, ev: MouseEvent): void {
-    ev.preventDefault();
-    ev.stopPropagation();
-    this.viewTag.set(this.viewTag() === row.tag ? null : row.tag);
+  viewKey(api: string, tag: string): string {
+    return `${api}::${tag}`;
   }
 
-  copyView(row: SourceNode, ev: MouseEvent): void {
+  toggleView(b: Backend, row: SourceNode, ev: MouseEvent): void {
     ev.preventDefault();
     ev.stopPropagation();
-    void navigator.clipboard?.writeText(this.viewJson(row)).then(
-      () => this.note.set(`已复制「${row.tag}」的配置 JSON`),
-      () => this.note.set('复制失败：浏览器不允许剪贴板，手动选中复制即可'),
-    );
+    const key = this.viewKey(b.api, row.tag);
+    this.viewTag.set(this.viewTag() === key ? null : key);
+  }
+
+  async copyView(row: SourceNode, ev: MouseEvent): Promise<void> {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const ok = await copyText(this.viewJson(row));
+    this.note.set(ok ? `已复制「${row.tag}」的配置 JSON` : '复制失败：浏览器不允许剪贴板，手动选中复制即可');
   }
   readonly rulesNote = signal('');
   /** 批量弹窗：对哪条规则开着（null = 关）；mode 决定是「应用到全部」还是「解除应用」 */
@@ -307,19 +310,11 @@ export class SharedPanel implements OnInit {
   /** 后端规则桶清单（供「从规则集选」；空 = 还没拉或拉失败） */
   readonly buckets = signal<BucketInfo[]>([]);
   readonly bucketsErr = signal('');
-  readonly bucketQuery = signal('');
   /** 新建共享规则：组名输入 + 正在挑的 refs */
   readonly newRuleOpen = signal(false);
   readonly newRuleGroup = signal('');
   readonly newRuleRefs = signal<string[]>([]);
   readonly newRuleErr = signal('');
-
-  /** 按关键字过滤后的桶清单（不区分大小写） */
-  readonly bucketsFiltered = computed(() => {
-    const q = this.bucketQuery().trim().toLowerCase();
-    const all = this.buckets();
-    return q ? all.filter((b) => b.name.toLowerCase().includes(q)) : all;
-  });
 
   /** 拉一次后端规则桶清单（进规则子页时拉；失败不致命，仍可手填） */
   async loadBuckets(): Promise<void> {
@@ -339,20 +334,13 @@ export class SharedPanel implements OnInit {
       .filter(Boolean);
   }
 
+  readonly editRefs = computed(() => this.editRefsFromText());
+
   /** 编辑器里点一个桶：没在用就加，已在用就移除 */
   toggleBucketInEdit(name: string): void {
     const cur = this.editRefsFromText();
     const next = cur.includes(name) ? cur.filter((x) => x !== name) : [...cur, name];
     this.editRuleText.set(next.join('\n'));
-  }
-
-  bucketInEdit(name: string): boolean {
-    return this.editRefsFromText().includes(name);
-  }
-
-  /** 新建共享规则时某桶是否已选 */
-  bucketInNew(name: string): boolean {
-    return this.newRuleRefs().includes(name);
   }
 
   /** 新建共享规则时点一个桶 */
@@ -465,9 +453,8 @@ export class SharedPanel implements OnInit {
     if (def) {
       this.nodeBackend.set(def);
       this.ruleBackend.set(def);
+      void this.loadCurrentView(def);
     }
-    void this.loadNodes();
-    void this.loadRules();
     void this.refreshAllDocs();
   }
 
@@ -515,29 +502,21 @@ export class SharedPanel implements OnInit {
     return p;
   }
 
-  /** 子页①：当前路由的节点清单（树形后：展开即加载；这里保留给刷新/切路由用） */
-  async loadNodes(): Promise<void> {
-    const b = this.nodeBackend();
+  /** 加载当前子页选中路由的视图，并更新顶部刷新按钮状态 */
+  async loadCurrentView(b = this.section() === 'nodes' ? this.nodeBackend() : this.ruleBackend()): Promise<void> {
     if (!b) return;
-    this.nodeLoading.set(true);
-    await this.loadRouterView(b);
-    this.nodeLoading.set(false);
-  }
-
-  /** 子页②：当前路由的组名清单 */
-  async loadRules(): Promise<void> {
-    const b = this.ruleBackend();
-    if (!b) return;
-    this.ruleLoading.set(true);
-    await this.loadRouterView(b);
-    this.ruleLoading.set(false);
+    this.refreshing.set(true);
+    try {
+      await this.loadRouterView(b);
+    } finally {
+      this.refreshing.set(false);
+    }
   }
 
   reload(): void {
     const b = this.section() === 'nodes' ? this.nodeBackend() : this.ruleBackend();
     if (b) this.docs.delete(b.api);
-    if (this.section() === 'nodes') void this.loadNodes();
-    else void this.loadRules();
+    void this.loadCurrentView(b);
   }
 
   /* ── ① 共享节点池 ── */
@@ -727,9 +706,16 @@ export class SharedPanel implements OnInit {
     this.note.set('已从共享池移除');
   }
 
-  clearAll(): void {
-    this.pool.clear();
-    this.note.set('共享池已清空');
+  async clearAll(): Promise<void> {
+    const ok = await this.ui.ask({
+      title: '清空共享节点池？',
+      body: `确定清空共享节点池里的全部 ${this.total()} 个节点？规则池不受影响。`,
+      okText: '清空',
+      danger: true,
+    });
+    if (!ok) return;
+    this.pool.clearNodes();
+    this.note.set('共享节点池已清空');
   }
 
   openExport(): void {
@@ -743,11 +729,9 @@ export class SharedPanel implements OnInit {
     this.exportOpen.set(false);
   }
 
-  doExport(): void {
-    void navigator.clipboard?.writeText(this.pool.exportJson()).then(
-      () => this.note.set('已复制到剪贴板（也可以直接复制下面的文本）'),
-      () => this.note.set('复制失败，请手动全选复制下面的文本'),
-    );
+  async doExport(): Promise<void> {
+    const ok = await copyText(this.pool.exportJson());
+    this.note.set(ok ? '已复制到剪贴板（也可以直接复制下面的文本）' : '复制失败，请手动全选复制下面的文本');
   }
 
   doImport(): void {
@@ -880,7 +864,7 @@ export class SharedPanel implements OnInit {
       this.draftTarget.set(null);
       this.docs.delete(b.api);
       this.allDocs.update((m) => ({ ...m, [b.api]: null }));
-      await this.loadRules();
+      await this.loadCurrentView(this.ruleBackend());
       await this.refreshAllDocs(true);
     }
   }

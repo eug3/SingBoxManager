@@ -5,7 +5,7 @@ import { RuleCheck, VaultService } from './vault.service';
 import type { BucketInfo } from './vault.service';
 import { PublishResp } from './models';
 import { ConfirmService } from './confirm.service';
-import { fmtBytes } from './util';
+import { clockText, errMsg, fmtBytes, storageGet, storageSet } from './util';
 
 /** localStorage：上次选的桶 */
 const BUCKET_KEY = 'vaultBucket';
@@ -40,19 +40,6 @@ function hasJsonSource(b: BucketInfo): boolean {
   return b.jsonSize !== undefined || b.jsonTime !== undefined;
 }
 
-/** HTTP 错误 → 可读文案（服务端 fail() 形如 {error: "..."}） */
-function httpErr(e: unknown): string {
-  const x = e as { error?: { error?: string; message?: string }; message?: string };
-  return x?.error?.error || x?.error?.message || x?.message || String(e);
-}
-
-/** 本地时间 HH:MM:SS（结果条上标「已发布于…」） */
-function clockText(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} 已发布`;
-}
-
 /**
  * 「规则编辑」主 tab — NAS 规则桶的读取 / 校验 / 格式化 / 发布。
  * 发布走 99 的 /publish（编译 .srs 后成对写回 NAS），路由约 60s 自动拉取。
@@ -73,7 +60,7 @@ export class RuleEditor implements OnInit {
   readonly buckets = signal<BucketOption[]>([]);
   /** 清单来源：nas=服务端实时列目录；error=接口没取到（树为空，模板提示原因） */
   readonly bucketSource = signal<'nas' | 'error'>('error');
-  readonly bucket = signal<string>(localStorage.getItem(BUCKET_KEY) ?? 'rs-tg');
+  readonly bucket = signal<string>(storageGet(BUCKET_KEY) ?? 'rs-tg');
   /** 根节点折叠（文件多时可收起） */
   readonly folded = signal(false);
   /** 新建桶：表单开关、输入名、进行中、错误文案 */
@@ -133,7 +120,7 @@ export class RuleEditor implements OnInit {
   /** 只改选中并记住（不重拉，初始化用） */
   private applyBucket(name: string): void {
     this.bucket.set(name);
-    localStorage.setItem(BUCKET_KEY, name);
+    storageSet(BUCKET_KEY, name);
   }
 
   /** 点文件树：有未发布改动先确认；确认后切换并重拉 */
@@ -188,7 +175,7 @@ export class RuleEditor implements OnInit {
       this.applyBucket(name);
       void this.load();
     } catch (e) {
-      this.opErr.set('新建失败：' + httpErr(e));
+      this.opErr.set('新建失败：' + errMsg(e));
     } finally {
       this.acting.set(false);
     }
@@ -227,7 +214,7 @@ export class RuleEditor implements OnInit {
         this.result.set(null);
       }
     } catch (e) {
-      this.opErr.set('删除失败：' + httpErr(e));
+      this.opErr.set('删除失败：' + errMsg(e));
     } finally {
       this.acting.set(false);
     }
@@ -298,7 +285,7 @@ export class RuleEditor implements OnInit {
         void this.load();
       }
     } catch (e) {
-      this.opErr.set('重命名失败：' + httpErr(e));
+      this.opErr.set('重命名失败：' + errMsg(e));
     } finally {
       this.acting.set(false);
     }
@@ -402,7 +389,7 @@ export class RuleEditor implements OnInit {
       if (pubBucket !== this.bucket()) return; // 发布期间切了桶：结果不属于当前桶，不覆盖显示
       this.result.set(r);
       if (r?.ok) {
-        this.publishedAt.set(clockText());
+        this.publishedAt.set(`${clockText(Date.now())} 已发布`);
         this.baseline.set(pubText); // 发布成功即成为新基线（用发布时的文本，不是当前的 source）
         this.head.set(await this.vault.head(pubBucket));
         void this.initBuckets(); // 文件树的大小/时间跟着刷新
@@ -458,6 +445,6 @@ export class RuleEditor implements OnInit {
   /** HEAD 的 Content-Length 字符串→人类可读 */
   fmtBytes(size: string | undefined): string {
     const n = Number(size);
-    return Number.isFinite(n) ? this.vault.formatBytes(n) : (size ?? '?');
+    return Number.isFinite(n) ? fmtBytes(n) : (size ?? '?');
   }
 }

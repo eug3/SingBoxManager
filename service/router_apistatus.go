@@ -91,12 +91,13 @@ func parseKV(out string) map[string]string {
 // apiCLI 拼一条 `sing-box api <sub> --url --secret` 命令（secret 走 argv，仅在本机 SSH 会话内可见）
 func apiCLI(secret string, args ...string) string {
 	var b strings.Builder
-	b.WriteString("/opt/sing-box/sing-box api ")
+	b.WriteString(shq(routerBin()))
+	b.WriteString(" api ")
 	b.WriteString(strings.Join(args, " "))
 	b.WriteString(" --url=http://127.0.0.1:9092")
 	if secret != "" {
 		b.WriteString(" --secret=")
-		b.WriteString(secret)
+		b.WriteString(shq(secret))
 	}
 	return b.String()
 }
@@ -116,24 +117,20 @@ func handleRouterAPIStatus(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	cred, host, err := pickRouter(r.URL.Query().Get("host"))
-	if err != nil {
-		fail(w, 400, err.Error())
-		return
-	}
-	if !routerAuth(w, r, host) {
+	cred, host, ok := requireRouter(w, r, r.URL.Query().Get("host"))
+	if !ok {
 		return
 	}
 	resp := apiStatusResp{Host: host}
 	secret := remoteAPISecret(host, cred)
 
 	// 一次 SSH 会话跑完全部 5 条命令：分 5 次连会多付 4 次握手（实测乙路由 4.6s → 这里压到 1s 量级）。
-	// 每条之间打哨兵 `###<n>`，任一条失败只影响它自己那一段。
-	script := apiCLI(secret, "status") + "; echo  \"###1\"; " +
-		apiCLI(secret, "version") + "; echo \"###2\"; " +
-		apiCLI(secret, "mode") + "; echo \"###3\"; " +
-		apiCLI(secret, "outbounds") + "; echo \"###4\"; " +
-		apiCLI(secret, "group", "list")
+	// 每条之间打哨兵 `###<n>`，任一条失败只影响它自己那一段；末尾 `; true` 保证前几段输出不因末尾退出码丢失。
+	script := apiCLI(secret, "status") + `; echo "###1"; ` +
+		apiCLI(secret, "version") + `; echo "###2"; ` +
+		apiCLI(secret, "mode") + `; echo "###3"; ` +
+		apiCLI(secret, "outbounds") + `; echo "###4"; ` +
+		apiCLI(secret, "group", "list") + `; true`
 	out, err := sshExec(host, cred, script, nil, 30*time.Second)
 	if err != nil {
 		resp.Err = "API 服务不可用（路由未启用 service/api 或端口不通）"
@@ -239,20 +236,6 @@ func firstLine(s string) string {
 		s = s[:i]
 	}
 	return strings.TrimSpace(s)
-}
-
-// parseIntPrefix 取字符串开头的整数（"94 MB" → 94，"136" → 136）
-func parseIntPrefix(s string) int64 {
-	s = strings.TrimSpace(s)
-	end := 0
-	for end < len(s) && s[end] >= '0' && s[end] <= '9' {
-		end++
-	}
-	if end == 0 {
-		return 0
-	}
-	v, _ := strconv.ParseInt(s[:end], 10, 64)
-	return v
 }
 
 // splitRateTotal 拆 "237 B/s (12 MB total)" → ("237 B/s", "12 MB")

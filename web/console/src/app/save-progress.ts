@@ -1,7 +1,75 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { CRED_ERR } from './config-draft.service';
+import { isNetworkErr } from './util';
 
 /** 保存流程的每个阶段 */
 export type SaveStep = 'prep' | 'upload' | 'check' | 'restart' | 'verify';
+
+/** 保存错误分类结果（弹窗标题 / 失败步骤 / 操作建议 / 底部说明） */
+export interface SaveErrorInfo {
+  title: string;
+  step: number;
+  hint: string;
+  foot: string;
+}
+
+/** 按服务端/网络错误原文分类保存失败信息 */
+export function classifySaveError(err: string): SaveErrorInfo {
+  if (isNetworkErr(err)) {
+    return {
+      title: '与 99 服务的连接中断',
+      step: 0,
+      hint: '请求没完整走完（浏览器报 status 0）：多为页面到 99 的链路瞬断、或服务正在重启，不一定代表没写成功。先看路由上「规则」表是否已是新顺序；不是就点「重试」。',
+      foot: '写入结果以路由实际状态为准（规则表 / 分流面板能看出来）',
+    };
+  }
+  if (/STALE/.test(err)) {
+    return {
+      title: '配置已被他人修改',
+      step: 0,
+      hint: '有人在这期间改过路由配置：点「重试」会先拉取最新版本，再重新应用你的改动。',
+      foot: '路由未被改坏时原配置保持不变',
+    };
+  }
+  if (/sing-box check 未通过|CHECK_FAILED/i.test(err)) {
+    return {
+      title: '语法校验未通过',
+      step: 2,
+      hint: '新配置没通过 sing-box 语法检查，路由未被改动。按上面的报错修正后重试。',
+      foot: '路由未被改坏时原配置保持不变',
+    };
+  }
+  if (/自动回滚|ROLLBACK_OK/i.test(err)) {
+    return {
+      title: '新配置不健康，已自动回滚',
+      step: 4,
+      hint: '新配置重启后不健康，系统已自动回滚到原配置，路由仍是可用状态。看上面的日志定位问题。',
+      foot: '已自动回滚到原配置，路由保持可用',
+    };
+  }
+  if (CRED_ERR.test(err)) {
+    return {
+      title: 'SSH 凭据不可用',
+      step: 1,
+      hint: '99 到路由的 SSH 登录失败：点「重试」并核对用户名/口令。',
+      foot: '路由未被改坏时原配置保持不变',
+    };
+  }
+  if (/上传失败/.test(err)) {
+    return {
+      title: '上传配置失败',
+      step: 1,
+      hint: '写临时文件到路由失败：多为路由磁盘满或 /tmp 只读，登录路由查一下空间。',
+      foot: '路由未被改坏时原配置保持不变',
+    };
+  }
+  return {
+    title: '保存失败',
+    step: 2,
+    hint: '按上面的错误原文排查；路由未被改坏时原配置保持不变。',
+    foot: '路由未被改坏时原配置保持不变',
+  };
+}
 
 /** 阶段定义：顺序即执行顺序 */
 export const SAVE_STEPS: { key: SaveStep; label: string; hint: string }[] = [
@@ -160,7 +228,7 @@ export class SaveProgressDialog {
     const cur = this.current();
     if (this.state() === 'fail' && idx === cur) return 'failed';
     if (this.state() === 'ok' || idx < cur) return 'done';
-    if (idx === cur) return 'active';
+    if (this.state() === 'running' && idx === cur) return 'active';
     return 'todo';
   }
 

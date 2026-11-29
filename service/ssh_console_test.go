@@ -135,4 +135,18 @@ func TestSshActiveCountTracksMap(t *testing.T) {
 	if got := sshActiveCount(); got != before {
 		t.Fatalf("关闭后计数应回到 %d，实际 %d", before, got)
 	}
+	// dropSshSession 必须关闭 done 通道且幂等，二次调用不能 panic
+	select {
+	case <-func() chan struct{} {
+		sess := &sshSession{ID: "test-drop-idempotent", out: make(chan []byte, 1), done: make(chan struct{})}
+		sshSessMu.Lock()
+		sshSessions[sess.ID] = sess
+		sshSessMu.Unlock()
+		dropSshSession(sess.ID)
+		dropSshSession(sess.ID)
+		return sess.done
+	}():
+	default:
+		t.Fatal("dropSshSession 未关闭 done 通道")
+	}
 }

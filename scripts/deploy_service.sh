@@ -68,14 +68,20 @@ R "chmod 600 /tmp/vault-edit.pw && sudo -S -p '' sh /tmp/vault-edit-install.sh <
 echo "== 5/5 健康检查"
 sleep 1
 fail=0
-chk() { local label="$1" url="$2" want="$3"
-  got=$(curl -s -m 6 -o /dev/null -w '%{http_code}' "$url" || echo 000)
+chk() { local label="$1" url="$2" want="$3" hdr="${4:-}"
+  if [ -n "$hdr" ]; then
+    got=$(curl -s -m 6 -H "$hdr" -o /dev/null -w '%{http_code}' "$url" || echo 000)
+  else
+    got=$(curl -s -m 6 -o /dev/null -w '%{http_code}' "$url" || echo 000)
+  fi
   [ "$got" = "$want" ] && echo "   ✓ $label → $got" || { echo "   ✗ $label → $got（期望 $want）"; fail=1; }
 }
 chk "/health"                  "http://192.168.31.99:9099/health" 200
-chk "/edit/ 页面"              "http://192.168.31.99:9099/edit/" 200
-chk "/static/monaco"           "http://192.168.31.99:9099/static/monaco/vs/loader.js" 200
-chk "/rule-set/<桶>.json"      "http://192.168.31.99:9099/rule-set/rs-tg.json" 200
+chk "/login"                   "http://192.168.31.99:9099/login" 200
+chk "未登录 /edit/ 跳登录"     "http://192.168.31.99:9099/edit/" 302
+chk "/edit/ 页面（带 key）"    "http://192.168.31.99:9099/edit/" 200 "X-Vault-Key: $VAULT_KEY"
+chk "/static/monaco（带 key）" "http://192.168.31.99:9099/static/monaco/vs/loader.js" 200 "X-Vault-Key: $VAULT_KEY"
+chk "/rule-set/<桶>.json"      "http://192.168.31.99:9099/rule-set/rs-tg.json" 200 "X-Vault-Key: $VAULT_KEY"
 chk "无 key 发布应被拒"        "http://192.168.31.99:9099/publish" 401
 echo -n "   /health 内容: "; curl -s -m 6 http://192.168.31.99:9099/health; echo
 [ "$fail" = 0 ] || { echo "部署完成但检查有失败项"; exit 1; }
