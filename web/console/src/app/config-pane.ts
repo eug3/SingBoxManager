@@ -16,6 +16,7 @@ import { RuleSelector } from './rule-selector';
 import { GroupBoard } from './group-board';
 import { TunExcludePanel } from './tun-exclude-panel';
 import { SshConsole } from './ssh-console';
+import { addDnsInbound, describePlan } from './dns-inbound';
 import { NodeCreateDialog } from './node-create-dialog';
 import {
   ConfigDoc,
@@ -630,6 +631,57 @@ export class ConfigPane {
       } else {
         this.dnsMsg.set(errMsg(e));
       }
+    } finally {
+      this.dnsBusy.set(false);
+    }
+  }
+
+  /**
+   * 一步修复：sing-box 没有 DNS 入站时（如乙 172），先补入站再接管。
+   * 两步都会：sing-box check / 备份 / 写入 / 重启；任一步失败即中止并回报。
+   */
+  async dnsFixAndTakeover(): Promise<void> {
+    this.dnsBusy.set(true);
+    this.dnsMsg.set('');
+    try {
+      const cfg = await this.router.config(this.backend());
+      const plan = addDnsInbound(cfg.config);
+      if (!plan.added) {
+        this.dnsMsg.set(plan.reason);
+        await this.loadDns();
+        return;
+      }
+      const go = await this.ui.ask({
+        title: '修复并开启 DNS 接管？',
+        body:
+          describePlan(plan) +
+          '\n\n步骤：① 写入该入站并重启 sing-box（本路由网络会短暂中断几秒）' +
+          '② 把本机 dnsmasq 的上游改为 127.0.0.1#5335 并重启 dnsmasq。' +
+          '\n两步都会先备份，DNS 无应答时自动回滚。',
+        okText: '开始修复',
+        danger: true,
+      });
+      if (!go) {
+        this.dnsBusy.set(false);
+        return;
+      }
+      const res = await this.router.apply(this.backend(), plan.config, cfg.sha256);
+      if (!res.ok) {
+        this.dnsMsg.set('写入配置失败：' + (res.log || '未知错误'));
+        return;
+      }
+      this.dnsMsg.set('已写入 DNS 入站，等待 sing-box 重启…');
+      await new Promise((r) => setTimeout(r, 2500));
+      await this.loadDns();
+      if (!this.dnsStatus()?.singboxDns) {
+        this.dnsMsg.set('入站已写入，但 5335 端口仍未监听；请检查 sing-box 状态后再点「开启接管」');
+        return;
+      }
+      const tk = await this.router.dnsTakeover(this.backend());
+      this.dnsStatus.set(tk.status ?? this.dnsStatus());
+      this.dnsMsg.set(tk.ok ? '已修复并开启接管：DNS 现在由 sing-box 解析' : tk.error || '接管失败');
+    } catch (e) {
+      this.dnsMsg.set(errMsg(e));
     } finally {
       this.dnsBusy.set(false);
     }
