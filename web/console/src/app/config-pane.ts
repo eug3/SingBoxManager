@@ -16,7 +16,14 @@ import { RuleSelector } from './rule-selector';
 import { GroupBoard } from './group-board';
 import { TunExcludePanel } from './tun-exclude-panel';
 import { SshConsole } from './ssh-console';
-import { addDnsInbound, describePlan } from './dns-inbound';
+import { addDnsInbound, takeoverBlock, DNS_INBOUND_PORT } from './dns-inbound';
+
+/** 取一段说明的第一句，用于弹框标题（标题太长会被截断） */
+function firstSentence(text: string): string {
+  const t = (text || '').trim();
+  const i = t.search(/[。；\n]/);
+  return (i > 0 ? t.slice(0, i) : t).slice(0, 42);
+}
 import { NodeCreateDialog } from './node-create-dialog';
 import {
   ConfigDoc,
@@ -606,85 +613,129 @@ export class ConfigPane {
     }
   }
 
-  /** 开启接管：改远端 dnsmasq 配置（会备份，失败自动回滚） */
+  /**
+   * 「开启接管」：先做前置判定，有问题就弹框说明；用户点确定后**修复并接管**。
+   *
+   * 三种情况：
+   *  · 已接管        → 只提示，不发请求；
+   *  · 缺 DNS 入站   → 弹框「sing-box 缺少 DNS 入站，无法接管」→ 确定后：
+   *                    写 dns-in 入站（sing-box check/备份/重启）→ 再接管（dnsmasq 备份/重启）；
+   *                    若自动修复不可行（如 dns 段没有上游会形成回环），弹框只说明原因；
+   *  · 正常          → 直接确认后接管。
+   */
   async dnsTakeover(): Promise<void> {
-    const ok = await this.ui.ask({
-      title: '把本路由的 DNS 交给 sing-box？',
-      body:
-        '会修改路由器 dnsmasq 的上游为 127.0.0.1#5335（sing-box 的本地 DNS）并重启 dnsmasq，' +
-        '影响该路由下所有设备的域名解析。改前会备份配置；若改完 DNS 无应答会自动回滚。',
-      okText: '开始接管',
-      danger: true,
-    });
-    if (!ok) return;
+    if (this.dnsBusy()) return;
+    const st = this.dnsStatus();
+    if (!st) {
+      this.dnsMsg.set('还没读到路由状态，先点「刷新」');
+      return;
+    }
+    const block = takeoverBlock(st);
+    if (block.code === 'taken') {
+      this.dnsMsg.set(block.title);
+      return;
+    }
     this.dnsBusy.set(true);
     this.dnsMsg.set('');
     try {
-      const r = await this.router.dnsTakeover(this.backend());
-      this.dnsStatus.set(r.status ?? this.dnsStatus());
-      this.dnsMsg.set(r.ok ? '已开启接管：DNS 现在由 sing-box 解析' : r.error || '接管失败');
-    } catch (e) {
-      const body = (e as { error?: { error?: string; status?: RouterDnsStatus } })?.error;
-      if (body && typeof body === 'object') {
-        if (body.status) this.dnsStatus.set(body.status);
-        this.dnsMsg.set(body.error || '接管失败');
-      } else {
-        this.dnsMsg.set(errMsg(e));
+      if (block.code === 'no-inbound') {
+        const cfg = await this.router.config(this.backend());
+        const plan = addDnsInbound(cfg.config);
+        if (!plan.added) {
+          // 自动修复不可行：把真正原因告诉用户，不动任何配置
+          await this.ui.ask({
+            title: '无法接管：' + firstSentence(plan.reason),
+            body:
+              '这台路由的 sing-box 没有在 127.0.0.1:' +
+              DNS_INBOUND_PORT +
+              ' 提供 DNS，而自动补入站被拒绝了：\n\n' +
+              plan.reason +
+              '\n\n请先按上面的提示处理好 sing-box 的 dns 段，再回来点「开启接管」。',
+            okText: '知道了',
+            cancelText: '关闭',
+          });
+          return;
+        }
+        const go = await this.ui.ask({
+          title: block.title,
+          body:
+            '原因：本路由的 sing-box 没有在 127.0.0.1:' +
+            DNS_INBOUND_PORT +
+            ' 提供 DNS（inbounds 里没有 direct / udp 类型、监听该端口的入站），' +
+            'dnsmasq 没有可指向的目标；直接把上游指过去会让整网断解析。\n\n' +
+            '点「确定」我会自动完成：\n' +
+            '① 写入入站 ' +
+            JSON.stringify(plan.inbound) +
+            ' → sing-box check → 备份 → 重启（本路由网络中断约 3 秒）\n' +
+            '② 把 dnsmasq 上游改为 127.0.0.1#' +
+            DNS_INBOUND_PORT +
+            ' → 备份 → 重启\n' +
+            '③ 自检解析，DNS 无应答则自动回滚\n\n' +
+            '继续吗？',
+          okText: '确定（修复后接管）',
+          cancelText: '取消',
+          danger: true,
+        });
+        if (!go) return;
+        await this.runFixAndTakeover(cfg.sha256, plan);
+        return;
       }
+
+      const go = await this.ui.ask({
+        title: '把本路由的 DNS 交给 sing-box？',
+        body:
+          '会修改路由器 dnsmasq 的上游为 127.0.0.1#' +
+          DNS_INBOUND_PORT +
+          '（sing-box 的本地 DNS）并重启 dnsmasq，影响该路由下所有设备的域名解析。' +
+          '改前会备份配置；若改完 DNS 无应答会自动回滚。',
+        okText: '开始接管',
+        cancelText: '取消',
+        danger: true,
+      });
+      if (!go) return;
+      await this.runTakeover();
+    } catch (e) {
+      this.applyDnsError(e);
     } finally {
       this.dnsBusy.set(false);
     }
   }
 
-  /**
-   * 一步修复：sing-box 没有 DNS 入站时（如乙 172），先补入站再接管。
-   * 两步都会：sing-box check / 备份 / 写入 / 重启；任一步失败即中止并回报。
-   */
-  async dnsFixAndTakeover(): Promise<void> {
-    this.dnsBusy.set(true);
-    this.dnsMsg.set('');
-    try {
-      const cfg = await this.router.config(this.backend());
-      const plan = addDnsInbound(cfg.config);
-      if (!plan.added) {
-        this.dnsMsg.set(plan.reason);
-        await this.loadDns();
-        return;
-      }
-      const go = await this.ui.ask({
-        title: '修复并开启 DNS 接管？',
-        body:
-          describePlan(plan) +
-          '\n\n步骤：① 写入该入站并重启 sing-box（本路由网络会短暂中断几秒）' +
-          '② 把本机 dnsmasq 的上游改为 127.0.0.1#5335 并重启 dnsmasq。' +
-          '\n两步都会先备份，DNS 无应答时自动回滚。',
-        okText: '开始修复',
-        danger: true,
-      });
-      if (!go) {
-        this.dnsBusy.set(false);
-        return;
-      }
-      const res = await this.router.apply(this.backend(), plan.config, cfg.sha256);
-      if (!res.ok) {
-        this.dnsMsg.set('写入配置失败：' + (res.log || '未知错误'));
-        return;
-      }
-      this.dnsMsg.set('已写入 DNS 入站，等待 sing-box 重启…');
-      await new Promise((r) => setTimeout(r, 2500));
-      await this.loadDns();
-      if (!this.dnsStatus()?.singboxDns) {
-        this.dnsMsg.set('入站已写入，但 5335 端口仍未监听；请检查 sing-box 状态后再点「开启接管」');
-        return;
-      }
-      const tk = await this.router.dnsTakeover(this.backend());
-      this.dnsStatus.set(tk.status ?? this.dnsStatus());
-      this.dnsMsg.set(tk.ok ? '已修复并开启接管：DNS 现在由 sing-box 解析' : tk.error || '接管失败');
-    } catch (e) {
-      this.dnsMsg.set(errMsg(e));
-    } finally {
-      this.dnsBusy.set(false);
+  /** 只做接管（不含确认框）：dnsmasq 上游 → sing-box */
+  private async runTakeover(): Promise<void> {
+    const r = await this.router.dnsTakeover(this.backend());
+    this.dnsStatus.set(r.status ?? this.dnsStatus());
+    this.dnsMsg.set(r.ok ? '已开启接管：DNS 现在由 sing-box 解析' : r.error || '接管失败');
+  }
+
+  /** 先补 DNS 入站，再接管（不含确认框） */
+  private async runFixAndTakeover(expectSha: string, plan: { config: string; inbound: unknown }): Promise<void> {
+    const res = await this.router.apply(this.backend(), plan.config, expectSha);
+    if (!res.ok) {
+      this.dnsMsg.set('写入配置失败：' + (res.log || '未知错误'));
+      return;
     }
+    this.dnsMsg.set('已写入 DNS 入站，等待 sing-box 重启…');
+    await new Promise((r) => setTimeout(r, 2500));
+    await this.loadDns();
+    if (!this.dnsStatus()?.singboxDns) {
+      this.dnsMsg.set(
+        '入站已写入，但 127.0.0.1:' + DNS_INBOUND_PORT + ' 仍未监听；请检查 sing-box 状态，再点一次「开启接管」',
+      );
+      return;
+    }
+    await this.runTakeover();
+  }
+
+  /** 后端返回结构化错误（含最新状态）时也把状态刷新出来 */
+  private applyDnsError(e: unknown): void {
+    const body = (e as { error?: { error?: string; status?: RouterDnsStatus } })?.error;
+    if (body && typeof body === 'object') {
+      if (body.status) this.dnsStatus.set(body.status);
+      this.dnsMsg.set(body.error || '操作失败');
+      return;
+    }
+    this.dnsMsg.set(errMsg(e));
   }
 
   /** 恢复原状（用备份整份还原 dnsmasq 配置） */
