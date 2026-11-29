@@ -2405,3 +2405,6 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .csdns-note { line-height: 1.7; padding: 6px 8px; border-left: 2px solid #d9e3ef; background: #f8fafd; }
 .csdns-note code { font-family: var(--mono); background: #eef3fa; padding: 0 3px; }
 .csdns-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+/* 流向弹层：设置为默认（与 激活/测速 同排） */
+.fpbtn.def { border-color: #cfd8e6; }
+.fpbtn.def:disabled { opacity: 0.55; }

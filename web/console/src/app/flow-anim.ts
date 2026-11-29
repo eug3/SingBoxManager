@@ -18,6 +18,7 @@ import type { Backend, Connection } from './models';
 import { BackendsService } from './backends.service';
 import { ClashService } from './clash.service';
 import { LiveStatService } from './live-stat.service';
+import { setGroupDefault } from './group-default';
 import { RouterService } from './router.service';
 import { ToastService } from './toast.service';
 import { errMsg, fmtBytes, fmtRate } from './util';
@@ -147,13 +148,15 @@ interface PickCard {
   member: string;
   /** 所属组是 Selector → 可以切过去 */
   canAct: boolean;
+  /** 可以把该成员设为所属 selector 组的默认（写进配置 default） */
+  canDefault: boolean;
   /** 已经是该组当前成员 */
   isCurrent: boolean;
   /** 可以单独测速（直连 / 拦截不测） */
   canTest: boolean;
   /** 不能激活时的说明 */
   hint: string;
-  busy: 'act' | 'test' | null;
+  busy: 'act' | 'test' | 'default' | null;
   /** 状态行（测速结果 / 成功 / 失败原文） */
   msg: string;
   /** msg 是失败 */
@@ -318,7 +321,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   /** 弹层锚点（画布内容坐标；100% 模式含滚动偏移，随内容一起滚） */
   private readonly pickAt = signal<{ x: number; y: number }>({ x: 0, y: 0 });
   /** 弹层里正在执行的动作（null = 空闲） */
-  readonly pickBusy = signal<'act' | 'test' | null>(null);
+  readonly pickBusy = signal<'act' | 'test' | 'default' | null>(null);
   /** 弹层状态行（测速结果 / 激活成功 / 失败原文） */
   readonly pickMsg = signal('');
   /** 状态行是否是失败 */
@@ -466,6 +469,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
       group: row.group,
       member: row.node,
       canAct,
+      canDefault: canAct,
       isCurrent,
       canTest,
       hint,
@@ -1030,6 +1034,69 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
       this.pickErr.set(true);
       this.pickMsg.set('激活失败：' + msg);
       this.toast.error('激活失败：' + msg);
+    } finally {
+      if (!this.destroyed) this.pickBusy.set(null);
+    }
+  }
+
+  /**
+   * 弹层「设置为默认」：把该成员写进所属 selector 组的 `default`（配置层，重启后保持），
+   * 随后用 clash 的 PUT /proxies 立刻切过去，让运行态与「默认」一致。
+   *
+   * 为什么不走 apply：default 只影响下次启动，重启 sing-box 没必要（会断几秒网）。
+   * 所以用 /router/config/write（check + 备份 + 写盘，不重启）再单独切运行态。
+   */
+  async defaultPick(): Promise<void> {
+    const c = this.pickCard();
+    if (!c || !c.canDefault || this.pickBusy()) return;
+    const b = this.backend();
+    this.pickBusy.set('default');
+    this.pickMsg.set('');
+    this.pickErr.set(false);
+    try {
+      const cfg = await this.router.config(b);
+      const plan = setGroupDefault(cfg.config, c.group, c.member);
+      if (plan.error) {
+        this.pickErr.set(true);
+        this.pickMsg.set(plan.error);
+        this.toast.error(plan.error);
+        return;
+      }
+      if (!plan.changed) {
+        this.pickMsg.set(`「${c.group}」的默认节点本来就是 ${c.member}`);
+        return;
+      }
+      const w = await this.router.writeConfig(b, plan.config, cfg.sha256);
+      if (this.destroyed || this.backend()?.api !== b.api) return;
+      if (!w.ok) {
+        this.pickErr.set(true);
+        this.pickMsg.set('写入配置失败');
+        this.toast.error('写入配置失败');
+        return;
+      }
+      // 立刻生效：切运行态（失败不影响已写盘的默认，只是当前没切过去）
+      let switched = true;
+      try {
+        await this.clash.select(b, c.group, c.member);
+        this.groupRuntime.update((m) => new Map(m).set(c.group, { type: 'Selector', now: c.member }));
+      } catch {
+        switched = false;
+      }
+      if (this.destroyed || this.backend()?.api !== b.api) return;
+      this.pickMsg.set(
+        switched
+          ? `已把「${c.group}」的默认节点设为 ${c.member}（已写盘，重启后仍生效；当前也已切过去）`
+          : `已把「${c.group}」的默认节点设为 ${c.member}（已写盘；但当前切换失败，运行态未变）`,
+      );
+      if (switched) this.toast.ok(`「${c.group}」默认节点 → ${c.member}`);
+      else this.toast.error('默认已写盘，但当前未切换成功');
+      void this.loadDelays(b);
+    } catch (e) {
+      if (this.destroyed || this.backend()?.api !== b.api) return;
+      const msg = errMsg(e);
+      this.pickErr.set(true);
+      this.pickMsg.set('设置默认失败：' + msg);
+      this.toast.error('设置默认失败：' + msg);
     } finally {
       if (!this.destroyed) this.pickBusy.set(null);
     }
