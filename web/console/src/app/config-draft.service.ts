@@ -35,6 +35,8 @@ export class ConfigDraftService {
   readonly draft = signal<ConfigDoc | null>(null);
   /** 有暂存改动（待保存条的开关） */
   readonly dirty = computed(() => this.draft() !== null);
+  /** 基准/草稿属于哪台路由（load 时记录）：草稿是全局单份，据此判断能否继续在同一台路由上叠改 */
+  readonly backend = signal<Backend | null>(null);
 
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -49,6 +51,7 @@ export class ConfigDraftService {
 
   /** 拉一次配置作为编辑基准；顺带清掉旧草稿（后端切换 / 保存成功后都走这里） */
   async load(backend: Backend): Promise<void> {
+    this.backend.set(backend);
     this.loading.set(true);
     this.error.set('');
     this.warn.set('');

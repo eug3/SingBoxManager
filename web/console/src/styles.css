@@ -2481,6 +2481,13 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .shp-row.dropover {
   outline: 2px dashed var(--acc); outline-offset: -2px; background: #eef9f1; border-radius: 3px;
 }
+/* 近似同名（同服务器同端口、tag 不同）：琥珀虚框 = 可落但会先弹确认 */
+.shp-row.dropover-like {
+  outline: 2px dashed #d99a1e; outline-offset: -2px; background: #fff8e6; border-radius: 3px;
+}
+/* 拖池条目时不能落的行：禁止光标 + 收暗，避免拖到哪都「像能放」 */
+.shp-tleaf.nodrop { cursor: no-drop; opacity: .45; }
+.shp-tleaf.nodrop:hover { background: transparent; }
 .shp-prow { cursor: grab; }
 .shp-edit-btn {
   margin-left: auto; border: 1px solid #dce6f1; background: #fff; color: #4a5b6e;

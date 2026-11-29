@@ -74,18 +74,50 @@ export function nodeFingerprint(node: AnyObj, kind: PoolKind = 'outbound'): stri
   return kind + '|' + stableJson(rest);
 }
 
+/** 归一化一个身份字段（小写、去空白） */
+function idPart(v: unknown): string {
+  return String(v ?? '').trim().toLowerCase();
+}
+
 /**
- * 把池里的节点**覆盖**到文档里的同名节点上（同名才允许）：
- *   · 目标必须存在同名 outbound / endpoint，且与池条目同类型（出站↔出站、endpoint↔endpoint）；
- *   · 用池里的配置整体替换（tag 沿用目标的同名 tag，位置不变）；
- *   · 不同名一律拒绝 —— 不会新增节点、不会改 tag、不动分组/规则引用。
+ * 节点「身份」：kind + type + server + server_port（**忽略 tag**）。
+ * 用于识别「改过名但其实是同一个节点」的情况（如池里 ali ↔ 路由上 ali.vmess）。
+ */
+export function nodeIdentity(node: AnyObj, kind: PoolKind = 'outbound'): string {
+  return [kind, idPart(node['type']), idPart(node['server']), idPart(node['server_port'])].join('|');
+}
+
+/**
+ * 池条目与目标节点是否**看起来是同一个节点**：同 kind、同 type、同 server、同 server_port，
+ * 只有 tag 不同。要求四要素都非空 —— 否则 DIRECT / 分组 / 空字段会被误判成「同一个」。
+ */
+export function looksLikeSameNode(
+  poolNode: { tag?: string; node: AnyObj; kind: PoolKind },
+  target: { tag?: string; node: AnyObj; kind: PoolKind },
+): boolean {
+  if (poolNode.kind !== target.kind) return false;
+  const a = poolNode.node ?? {};
+  const b = target.node ?? {};
+  for (const n of [a, b]) {
+    if (!idPart(n['type']) || !idPart(n['server']) || !idPart(n['server_port'])) return false;
+  }
+  return nodeIdentity(a, poolNode.kind) === nodeIdentity(b, target.kind);
+}
+
+/**
+ * 把池里的节点**覆盖**到文档里的目标节点上：
+ *   · 默认只允许同名；`allowDifferentTag: true` 时也允许覆盖「同服务器同端口」的近似名节点
+ *     （调用方必须已经让用户确认过 —— tag 仍沿用目标行，不会改 tag、不会新增节点）；
+ *   · 目标必须存在该 tag 的 outbound / endpoint，且与池条目同类型（出站↔出站、endpoint↔endpoint）；
+ *   · 用池里的配置整体替换（位置不变），不动分组/规则引用。
  */
 export function replaceSameNameNode(
   doc: ConfigDoc,
   poolNode: { tag: string; node: AnyObj; kind: PoolKind },
   targetTag: string,
+  opts: { allowDifferentTag?: boolean } = {},
 ): { ok: boolean; reason?: string; kind?: PoolKind } {
-  if (poolNode.tag !== targetTag) {
+  if (poolNode.tag !== targetTag && !opts.allowDifferentTag) {
     return { ok: false, reason: `只有同名节点可以覆盖：拖的是「${poolNode.tag}」，目标是「${targetTag}」` };
   }
   const groupsWhere = (key: 'outbounds' | 'endpoints'): AnyObj[] =>

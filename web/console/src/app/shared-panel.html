@@ -71,10 +71,16 @@
           <span class="spacer"></span>
           <span class="dim small">展开路由看节点；勾选或拖到右侧共享池</span>
         </div>
-        <div class="shp-tree">
+        <div class="shp-tree" (dragover)="onTreeDragOver($event)" (drop)="onTreeDrop($event)">
           @for (b of backends(); track b.api) {
             <div class="shp-tnode" [class.open]="openRouters().has(b.api)">
-              <button class="shp-trow shp-trouter" (click)="toggleRouter(b)" [title]="b.api">
+              <button
+                class="shp-trow shp-trouter"
+                (click)="toggleRouter(b)"
+                (dragover)="onRouterHeaderDragOver($event)"
+                (drop)="focusRouter(b); onRouterHeaderDrop(b, $event)"
+                [title]="b.api"
+              >
                 <span class="shp-caret">▾</span>
                 <b>{{ b.name || b.api }}</b>
                 <span class="shp-rhost">{{ hostOf(b) }}</span>
@@ -90,12 +96,14 @@
                     <label
                       class="shp-row shp-tleaf"
                       [class.isshared]="isShared(n)"
-                      [class.dropover]="overRow() === n.tag && nodeBackend()?.api === b.api"
+                      [class.dropover]="rowOver(b, n) === 'same'"
+                      [class.dropover-like]="rowOver(b, n) === 'like'"
+                      [class.nodrop]="!!dragPoolId() && !rowAccepts(n)"
                       [attr.draggable]="isShared(n) ? null : 'true'"
                       (dragstart)="focusRouter(b); onDragStart(n, $event)"
-                      (dragover)="onRowDragOver(n.tag, $event)"
-                      (dragleave)="onRowDragLeave(n.tag)"
-                      (drop)="focusRouter(b); onRowDrop(n.tag, $event)"
+                      (dragover)="onRowDragOver(b, n, $event)"
+                      (dragleave)="onRowDragLeave(b, n)"
+                      (drop)="focusRouter(b); onRowDrop(b, n, $event)"
                       (mousedown)="focusRouter(b)"
                       [title]="isShared(n) ? n.tag + '：配置已在共享池里' : '拖到右侧共享池：' + n.tag"
                     >
@@ -141,7 +149,10 @@
             <div class="dim small">还没有后端：先在上面「＋ 添加后端」。</div>
           }
         </div>
-        <div class="shp-tip dim small">勾选后点「加入共享池 →」，或直接把行拖到右侧（分组 / DIRECT / REJECT 不参与）</div>
+        <div class="shp-tip dim small">
+          勾选后点「加入共享池 →」，或直接把行拖到右侧（分组 / DIRECT / REJECT 不参与）；
+          池条目拖回来 = 覆盖目标路由的同名节点行（同名绿框；同服务器同端口但改过名的琥珀框，会先确认）——不会新增节点
+        </div>
       </section>
 
       <section
@@ -193,7 +204,8 @@
               class="shp-row shp-prow"
               draggable="true"
               (dragstart)="onPoolDragStart(n, $event)"
-              [title]="'拖到左边同名节点上 = 用这条配置覆盖它（只有同名可以覆盖）'"
+              (dragend)="onPoolDragEnd()"
+              [title]="'拖到左边同名节点行上 = 用这条配置覆盖它（同服务器同端口但改过名的行会先问你确认；不会新增节点）'"
             >
               <span class="shp-tag">{{ n.tag }}</span>
               <span class="shp-type">{{ n.node['type'] }}</span>

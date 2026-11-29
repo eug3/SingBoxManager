@@ -28,6 +28,7 @@ import {
   driftedRouters,
   unknownRouters,
   isAppliedEverywhere,
+  looksLikeSameNode,
   nodeFingerprint,
   replaceSameNameNode,
 } from './shared-pool.service';
@@ -60,11 +61,13 @@ interface RouterView {
 
 /**
  * 「共享编辑」整页 —— 两个子页签，各自独立：
- *   ① 共享节点：把某台路由的节点拖进池子，另一台路由「新增节点 → 共享池」一键导入；
+ *   ① 共享节点：把某台路由的节点拖进池子；池条目再拖回**同名节点行**覆盖该路由的配置
+ *      （同服务器同端口的近似名节点会先确认再覆盖；不会新增节点）；
  *   ② 共享规则：把某台路由的**组名**拖进池子（连带它挂的整套 rule_set），
  *      再在目标路由上「套用到本路由」——只统一 rule_set 引用，outbound / 组内节点各路由自留。
  *
- * 两个子页各有**自己的路由 tab**（甲 / 乙 …），互不影响；池子统一存储在 99 后端 SQLite。
+ * 左栏是**全部路由的树**（展开哪台就拉哪台的配置），两个子页各自记自己的「当前路由」；
+ * 池子统一存储在 99 后端 SQLite。
  */
 @Component({
   selector: 'app-shared-panel',
@@ -300,8 +303,8 @@ export class SharedPanel implements OnInit {
   readonly editErr = signal('');
   /** 正在拖的池条目 id（池 → 同名节点覆盖） */
   readonly dragPoolId = signal<string | null>(null);
-  /** 左栏某个节点行正被池条目悬停 */
-  readonly overRow = signal<string | null>(null);
+  /** 左栏某个节点行正被池条目悬停：key=viewKey(api,tag)，mode=same（同名）/ like（近似名，需确认） */
+  readonly overRow = signal<{ key: string; mode: 'same' | 'like' } | null>(null);
   /** 左栏里正在「查看配置」的节点 tag（null = 没展开） */
   readonly viewTag = signal<string | null>(null);
 
@@ -797,53 +800,183 @@ export class SharedPanel implements OnInit {
     if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'copy';
   }
 
-  onRowDragOver(tag: string, ev: DragEvent): void {
-    if (!this.dragPoolId()) return;
+  /** 拖动结束（含在空白处松手 / ESC 取消）：清掉落点状态，别让整棵树一直停在「不可落」样式 */
+  onPoolDragEnd(): void {
+    this.dragPoolId.set(null);
+    this.overRow.set(null);
+  }
+
+  /** 正在拖的池条目（null = 没在拖池条目） */
+  readonly dragPoolItem = computed<PoolNode | null>(() => {
+    const id = this.dragPoolId();
+    return id ? (this.pool.nodes().find((n) => n.id === id) ?? null) : null;
+  });
+
+  /**
+   * 池条目落到这一行的模式：
+   *   'same' = 完全同名（直接覆盖）；'like' = 同服务器同端口但 tag 不同（先确认再覆盖）；null = 不能落。
+   */
+  private dropModeOn(item: PoolNode, n: SourceNode): 'same' | 'like' | null {
+    if (item.tag === n.tag) return item.kind === n.kind ? 'same' : null;
+    return looksLikeSameNode(
+      { tag: item.tag, node: item.node, kind: item.kind },
+      { tag: n.tag, node: n.raw, kind: n.kind },
+    )
+      ? 'like'
+      : null;
+  }
+
+  /** 这一行当前是不是落点（模板用）：'same' 绿框 / 'like' 琥珀框 */
+  rowOver(b: Backend, n: SourceNode): 'same' | 'like' | null {
+    const o = this.overRow();
+    return o && o.key === this.viewKey(b.api, n.tag) ? o.mode : null;
+  }
+
+  /** 拖池条目时这一行能不能接（模板给「不可落」样式用） */
+  rowAccepts(n: SourceNode): boolean {
+    const item = this.dragPoolItem();
+    return !!item && this.dropModeOn(item, n) !== null;
+  }
+
+  onRowDragOver(b: Backend, n: SourceNode, ev: DragEvent): void {
+    const item = this.dragPoolItem();
+    if (!item) return;
+    ev.stopPropagation();
+    const mode = this.dropModeOn(item, n);
+    if (!mode) {
+      // 不能落：不 preventDefault（浏览器显示禁止光标），也不高亮——避免「高亮了却拒绝」
+      if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'none';
+      if (this.overRow()) this.overRow.set(null);
+      return;
+    }
     ev.preventDefault();
     if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy';
-    if (this.overRow() !== tag) this.overRow.set(tag);
+    const key = this.viewKey(b.api, n.tag);
+    const cur = this.overRow();
+    if (cur?.key !== key || cur?.mode !== mode) this.overRow.set({ key, mode });
   }
 
-  onRowDragLeave(tag: string): void {
-    if (this.overRow() === tag) this.overRow.set(null);
+  onRowDragLeave(b: Backend, n: SourceNode): void {
+    const cur = this.overRow();
+    if (cur?.key === this.viewKey(b.api, n.tag)) this.overRow.set(null);
   }
 
-  /** 池里的节点拖到左栏某个节点上：只有同名可以覆盖（整体替换配置，保留 tag/位置） */
-  async onRowDrop(targetTag: string, ev: DragEvent): Promise<void> {
+  /** 不能落时的原因（尽量说清「为什么」和「该拖到哪」） */
+  private noDropReason(item: PoolNode, b: Backend, n: SourceNode): string {
+    if (item.tag === n.tag) {
+      const a = item.kind === 'endpoint' ? 'endpoints' : '普通出站';
+      const c = n.kind === 'endpoint' ? 'endpoints' : '普通出站';
+      return `「${n.tag}」两边类型不同：池里是 ${a}，这行是 ${c}，不能覆盖`;
+    }
+    const near = this.nodesOf(b.api).find((x) =>
+      looksLikeSameNode({ tag: item.tag, node: item.node, kind: item.kind }, { tag: x.tag, node: x.raw, kind: x.kind }),
+    );
+    if (near) {
+      return `池里「${item.tag}」与这行「${n.tag}」不是同一台服务器：这台路由上接近的是「${near.tag}」，拖到那一行会先问你确认`;
+    }
+    return `「${b.name || b.api}」上没有「${item.tag}」这个节点：共享池只覆盖已有节点、不会新增 —— 要新增请先去「配置」页加节点，再回来共享`;
+  }
+
+  /** 池条目落到某台路由的标题行 / 树上空白处：解释落点，而不是静默无反应 */
+  private explainRouterDrop(b: Backend, item: PoolNode): string {
+    const list = this.nodesOf(b.api);
+    if (list.some((x) => x.tag === item.tag)) {
+      return `要覆盖到「${b.name || b.api}」，请拖到它展开后的「${item.tag}」那一行（落点只能精确到节点行）`;
+    }
+    const like = list.find((x) =>
+      looksLikeSameNode({ tag: item.tag, node: item.node, kind: item.kind }, { tag: x.tag, node: x.raw, kind: x.kind }),
+    );
+    if (like) {
+      return `「${b.name || b.api}」上没有「${item.tag}」，但「${like.tag}」同服务器同端口 —— 拖到那一行会先问你确认覆盖`;
+    }
+    return `「${b.name || b.api}」上没有「${item.tag}」：共享池只覆盖已有节点、不会新增（要新增请先去「配置」页加节点）`;
+  }
+
+  onRouterHeaderDragOver(ev: DragEvent): void {
+    if (!this.dragPoolId()) return;
     ev.preventDefault();
+    ev.stopPropagation();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'none';
+  }
+
+  onRouterHeaderDrop(b: Backend, ev: DragEvent): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const item = this.dragPoolItem();
+    this.dragPoolId.set(null);
+    this.overRow.set(null);
+    if (item) this.note.set(this.explainRouterDrop(b, item));
+  }
+
+  onTreeDragOver(ev: DragEvent): void {
+    if (!this.dragPoolId()) return;
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'none';
+  }
+
+  onTreeDrop(ev: DragEvent): void {
+    if (!this.dragPoolId()) return;
+    ev.preventDefault();
+    const item = this.dragPoolItem();
+    this.dragPoolId.set(null);
+    this.overRow.set(null);
+    if (item) this.note.set(`拖到具体节点行上才会覆盖：先展开目标路由，把「${item.tag}」拖到同名（或同服务器同端口）的那一行`);
+  }
+
+  /** 池里的节点拖到左栏某个节点行上：同名直接覆盖；近似名先确认（tag/位置沿用目标行，不新增节点） */
+  async onRowDrop(b: Backend, n: SourceNode, ev: DragEvent): Promise<void> {
+    ev.preventDefault();
+    ev.stopPropagation();
     this.overRow.set(null);
     const id = this.dragPoolId();
     this.dragPoolId.set(null);
     if (!id) return;
-    const item = this.pool.nodes().find((n) => n.id === id);
-    const b = this.nodeBackend();
-    if (!item || !b) return;
-    if (item.tag !== targetTag) {
-      this.note.set(`只有同名节点可以覆盖：池里是「${item.tag}」，拖动的是「${targetTag}」`);
+    const item = this.pool.nodes().find((x) => x.id === id);
+    if (!item) return;
+    const targetTag = n.tag;
+    const mode = this.dropModeOn(item, n);
+    if (!mode) {
+      this.note.set(this.noDropReason(item, b, n));
       return;
     }
-    if (this.draftSvc.dirty()) {
-      this.note.set('这台路由上还有未保存的草稿：先去「配置」页保存或还原，再覆盖同名节点');
+    if (mode === 'like') {
+      const ok = await this.ui.ask({
+        title: `池里「${item.tag}」看起来就是这行的「${targetTag}」`,
+        body: `两者同类型、同服务器、同端口，只是 tag 不同（常见于改名）。要把池里的配置覆盖到「${targetTag}」上吗？tag 保持「${targetTag}」不变。`,
+        okText: '覆盖它',
+      });
+      if (!ok) {
+        this.note.set('已取消覆盖');
+        return;
+      }
+    }
+    // 草稿是全局单份：同一台路由可继续叠改，换路由必须先保存/丢弃（提示里点明是哪一台）
+    const draftBackend = this.draftSvc.backend();
+    if (this.draftSvc.dirty() && draftBackend?.api !== b.api) {
+      this.note.set(
+        `「${draftBackend?.name || draftBackend?.api || '另一台路由'}」上还有未保存的草稿：先「保存并重启」或「丢弃」，再来改「${b.name || b.api}」`,
+      );
       return;
     }
     this.note.set('覆盖中…');
     try {
-      await this.draftSvc.load(b);
-      const base = this.draftSvc.baseDoc();
-      if (!base) {
+      if (!this.draftSvc.dirty()) await this.draftSvc.load(b);
+      const srcDoc = this.draftSvc.draft() ?? this.draftSvc.baseDoc();
+      if (!srcDoc) {
         this.note.set(this.draftSvc.error() || '目标路由配置读不出来');
         return;
       }
-      const doc: ConfigDoc = structuredClone(base);
-      const res = replaceSameNameNode(doc, item, targetTag);
+      const doc: ConfigDoc = structuredClone(srcDoc);
+      const res = replaceSameNameNode(doc, item, targetTag, { allowDifferentTag: mode === 'like' });
       if (!res.ok) {
         this.note.set(`未覆盖：${res.reason}`);
         return;
       }
       this.draftSvc.stage(doc);
       this.draftTarget.set(b);
+      const extra = mode === 'like' ? `（池里叫「${item.tag}」，tag 沿用目标行的「${targetTag}」）` : '';
       this.note.set(
-        `已用共享池里「${item.tag}」的配置覆盖 ${b.name || b.api} 的同名节点（tag/位置不变）→ 点上面的「保存并重启」写回路由`,
+        `已用共享池里「${item.tag}」的配置覆盖 ${b.name || b.api} 的「${targetTag}」${extra} → 点上面的「保存并重启」写回路由`,
       );
     } catch (e) {
       this.note.set(errMsg(e));

@@ -1,5 +1,6 @@
 // 共享节点：同名覆盖 + 池内编辑 的纯函数回归
-const { SharedPoolService, replaceSameNameNode } = await import('../../.test-build/shared-pool.mjs');
+const { SharedPoolService, looksLikeSameNode, nodeIdentity, replaceSameNameNode } =
+  await import('../../.test-build/shared-pool.mjs');
 const m = await import('../../.test-build/config-ops.mjs');
 const store = new Map();
 globalThis.localStorage = {
@@ -48,6 +49,44 @@ const doc = () => P({
 {
   const res = replaceSameNameNode(doc(), { tag: 'NOPE', kind: 'outbound', node: { type: 'ss', tag: 'NOPE' } }, 'NOPE');
   ok('目标没有同名节点 → 拒绝', !res.ok && /没有叫/.test(res.reason), JSON.stringify(res));
+}
+
+// 3b) 近似同名（同服务器同端口、tag 不同，例如改名：池里 ali ↔ 路由上 ali.vmess）
+{
+  const aliPool = {
+    tag: 'ali',
+    kind: 'endpoint',
+    node: { type: 'masque-client', tag: 'ali', server: 'ali.example.com', server_port: 443 },
+  };
+  const aliRoute = {
+    tag: 'ali.vmess',
+    kind: 'endpoint',
+    node: { type: 'masque-client', tag: 'ali.vmess', server: 'ALI.example.com', server_port: '443' },
+  };
+  ok('近似同名识别（忽略大小写/端口字符串）', looksLikeSameNode(aliPool, aliRoute));
+  ok('不同端口不算同一个', !looksLikeSameNode(aliPool, { ...aliRoute, node: { ...aliRoute.node, server_port: 8443 } }));
+  ok('不同 kind 不算同一个', !looksLikeSameNode(aliPool, { ...aliRoute, kind: 'outbound' }));
+  ok(
+    '缺 server/server_port 不算同一个（防 DIRECT / 空字段误判）',
+    !looksLikeSameNode(aliPool, { tag: 'x', kind: 'endpoint', node: { type: 'masque-client', server_port: 443 } }),
+  );
+  ok('nodeIdentity 只看 kind/type/server/port', nodeIdentity(aliPool.node, 'endpoint') === nodeIdentity(aliRoute.node, 'endpoint'));
+
+  const d = P({
+    outbounds: [],
+    endpoints: [{ type: 'masque-client', tag: 'ali.vmess', server: 'ali.example.com', server_port: 443, password: 'OLD' }],
+    route: {},
+  });
+  const before = JSON.stringify(d.root);
+  const refuse = replaceSameNameNode(d, aliPool, 'ali.vmess');
+  ok('未确认时仍拒绝近似名（默认行为不变）', !refuse.ok && /只有同名/.test(refuse.reason), JSON.stringify(refuse));
+  ok('拒绝时文档不变', JSON.stringify(d.root) === before);
+
+  const res = replaceSameNameNode(d, aliPool, 'ali.vmess', { allowDifferentTag: true });
+  const ep = d.root.endpoints[0];
+  ok('确认后允许覆盖近似名', res.ok && res.kind === 'endpoint', JSON.stringify(res));
+  ok('tag 沿用目标行（不会改成池里的 ali）', ep.tag === 'ali.vmess', JSON.stringify(ep));
+  ok('配置整体换成池里的（旧字段不带过来）', ep.password === undefined && ep.server === 'ali.example.com', JSON.stringify(ep));
 }
 
 // 4) 类型不同（endpoint vs outbound）：拒绝
