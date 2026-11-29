@@ -122,4 +122,112 @@ ok('初始为空', svc.nodes().length === 0);
   ok('解绑 VPS 保留共享节点本身', !s2.findByVpsHost('9.9.9.9') && s2.nodes().some((n) => n.tag === 'alpha-node'));
 }
 
+// 10) 服务端持久化和一次性本地迁移、合并写入与失败重试
+{
+  // 10a) saved: false 且本地有历史 localStorage 数据 → 自动迁移推到服务端并清理本地存储
+  store.clear();
+  const seed = new SharedPoolService();
+  seed.addNode({ api: 'a', name: '甲' }, { type: 'vless', tag: 'legacy-node', server: '1.1.1.1', server_port: 443 });
+  seed.addRuleGroup('G-LEGACY', ['rs-tg']);
+  ok('迁移前 localStorage 有旧缓存', store.has('sbm.sharedPool.v2'));
+
+  const pushed = [];
+  const mig = new SharedPoolService();
+  mig.attachRemote({
+    async fetch() {
+      return { ok: true, saved: false, version: 2, nodes: [], rules: [] };
+    },
+    async save(st) {
+      pushed.push(st);
+      return { ok: true, saved: true, version: 2, nodes: st.nodes, rules: st.rules, updatedAt: '2026-11-29T08:00:00Z' };
+    },
+  });
+  const okMig = await mig.syncFromServer();
+  ok('saved=false 自动迁移本地池子到服务端并清空 localStorage',
+    okMig && pushed.length === 1 && pushed[0].nodes.length === 1 && pushed[0].rules.length === 1 &&
+    !store.has('sbm.sharedPool.v2') && mig.syncState() === 'synced' && mig.lastSyncedAt() === '2026-11-29T08:00:00Z',
+    JSON.stringify({ okMig, pushedLen: pushed.length, hasKey: store.has('sbm.sharedPool.v2'), state: mig.syncState() }));
+
+  // 10b) saved: true 以服务端为准替换本地，并清空残留 localStorage
+  store.set('sbm.sharedPool.v2', JSON.stringify({
+    version: 2,
+    nodes: [{ id: 'stale', sourceApi: '', sourceName: '', tag: 'stale-node', kind: 'outbound', node: { type: 'ss', tag: 'stale-node' }, addedAt: 1 }],
+    rules: [],
+  }));
+  const authSvc = new SharedPoolService();
+  authSvc.attachRemote({
+    async fetch() {
+      return {
+        ok: true,
+        saved: true,
+        version: 2,
+        nodes: [{ id: 'srv-1', sourceApi: 'b', sourceName: '乙', tag: 'srv-node', kind: 'outbound', node: { type: 'trojan', tag: 'srv-node', server: '2.2.2.2' }, addedAt: 2 }],
+        rules: [{ id: 'srv-r1', group: 'AI', refs: ['rs-ai'], applied: true, addedAt: 3 }],
+        updatedAt: '2026-11-29T08:05:00Z',
+      };
+    },
+    async save(st) {
+      return { ok: true, saved: true, version: 2, nodes: st.nodes, rules: st.rules, updatedAt: '2026-11-29T08:06:00Z' };
+    },
+  });
+  const okSync = await authSvc.syncFromServer();
+  ok('saved=true 以服务端覆盖并清理本地存储',
+    okSync && authSvc.nodes().length === 1 && authSvc.nodes()[0].tag === 'srv-node' &&
+    authSvc.rules()[0].group === 'AI' && !store.has('sbm.sharedPool.v2'));
+
+  // 10c) 快速连续修改自动合并推送（保证最终写盘包含最新完整修改）
+  const snapshots = [];
+  let releaseFirst;
+  let saveCalls = 0;
+  const coalSvc = new SharedPoolService();
+  coalSvc.attachRemote({
+    async fetch() {
+      return { ok: true, saved: true, version: 2, nodes: [], rules: [] };
+    },
+    async save(st) {
+      saveCalls++;
+      snapshots.push({ nodes: st.nodes.map((n) => n.tag), rules: st.rules.map((r) => r.group) });
+      if (saveCalls === 1) {
+        await new Promise((res) => { releaseFirst = res; });
+      }
+      return { ok: true, saved: true, version: 2, nodes: st.nodes, rules: st.rules, updatedAt: '2026-11-29T08:10:00Z' };
+    },
+  });
+  await coalSvc.syncFromServer();
+  coalSvc.addNode({ api: 'a', name: '甲' }, { type: 'ss', tag: 'n1', server: '1.1.1.1' });
+  coalSvc.addNode({ api: 'a', name: '甲' }, { type: 'ss', tag: 'n2', server: '1.1.1.2' });
+  coalSvc.addRuleGroup('G1', ['rs-tg']);
+  releaseFirst();
+  const okFlush = await coalSvc.flushSync();
+  ok('快速连续修改合并写入，最终快照不丢后续改动',
+    okFlush && saveCalls === 2 && snapshots[1].nodes.length === 2 && snapshots[1].rules.join(',') === 'G1' &&
+    coalSvc.syncState() === 'synced',
+    JSON.stringify({ okFlush, saveCalls, snapshots }));
+
+  // 10d) 写入失败保留本地兜底，retrySync 重试成功后清本地并恢复 synced
+  store.clear();
+  let failOnce = true;
+  const errSvc = new SharedPoolService();
+  errSvc.attachRemote({
+    async fetch() {
+      return { ok: true, saved: true, version: 2, nodes: [], rules: [] };
+    },
+    async save(st) {
+      if (failOnce) {
+        failOnce = false;
+        throw new Error('network down');
+      }
+      return { ok: true, saved: true, version: 2, nodes: st.nodes, rules: st.rules, updatedAt: '2026-11-29T08:15:00Z' };
+    },
+  });
+  await errSvc.syncFromServer();
+  errSvc.addNode({ api: 'a', name: '甲' }, { type: 'ss', tag: 'retry-node', server: '3.3.3.3' });
+  const failFlush = await errSvc.flushSync();
+  ok('保存失败切到 error 并写本机兜底',
+    !failFlush && errSvc.syncState() === 'error' && errSvc.syncError().includes('network down') && store.has('sbm.sharedPool.v2'));
+  const okRetry = await errSvc.retrySync();
+  ok('retrySync 重试成功恢复 synced 并清理本机兜底',
+    okRetry && errSvc.syncState() === 'synced' && !store.has('sbm.sharedPool.v2'));
+}
+
 export const results = out;

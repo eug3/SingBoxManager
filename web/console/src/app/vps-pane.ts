@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect
 import { JsonPipe } from '@angular/common';
 import {
   VpsAutoUpdateCfg,
+  VpsClientEntry,
+  VpsClientsResp,
   VpsDeployResp,
+  VpsInboundMutateResp,
   VpsItem,
   VpsOpProgress,
   VpsPreviewResp,
@@ -17,23 +20,35 @@ import {
   VpsUpgradeResp,
   VpsVersionInfo,
 } from './vps.service';
-import { SharedPoolService } from './shared-pool.service';
+import { SharedPoolService, nodeFingerprint } from './shared-pool.service';
 import { AnyObj } from './config-ops';
 import {
+  INBOUND_PROTOCOLS,
+  InboundFormDraft,
+  SS_METHODS,
   applyProbeToForm,
   buildOptimisticProgress,
+  buildServerInboundFromDraft,
   buildVersionOptions,
+  clientMetaChips,
+  clientProtocolLabel,
+  createBlankInboundDraft,
   effectiveLayout,
   formatTransfer,
   formatUpdateStatus,
+  generateInboundSecret,
   hasNewerVersion,
   hostManageState,
+  inboundDraftFromEntry,
+  inboundDraftFromServerObj,
   latestForChannel,
+  matchClientInPool,
   progressBadgeText,
+  resolvePoolTag,
   summarizeStepTimings,
 } from './vps-model';
 import { CachedVersion, ReleaseItem } from './version.service';
-import { errMsg } from './util';
+import { copyText, errMsg } from './util';
 import { ConfirmService } from './confirm.service';
 import { ToastService } from './toast.service';
 import { SshConsole } from './ssh-console';
@@ -80,6 +95,7 @@ export class VpsPane implements OnInit, OnDestroy {
   private localSweepPending = false;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private tickTimer: ReturnType<typeof setInterval> | null = null;
+  private copiedClientTimer: ReturnType<typeof setTimeout> | null = null;
   private pollInFlight = false;
   private wasActive = false;
   private destroyed = false;
@@ -107,6 +123,41 @@ export class VpsPane implements OnInit, OnDestroy {
   /** 正在引导新增 VPS */
   readonly creating = signal(false);
   readonly syncingClient = signal(false);
+  /** 每台 VPS 的服务端 Client 清单缓存（按 host 索引） */
+  readonly clientsMap = signal<Record<string, VpsClientsResp>>({});
+  readonly clientsLoading = signal<Record<string, boolean>>({});
+  readonly clientsErr = signal<Record<string, string>>({});
+  readonly expandedClientIds = signal<Record<string, boolean>>({});
+  readonly copiedClientId = signal('');
+  /** 服务端接入配置（inbounds / endpoints）增删改编辑器 */
+  readonly mutatingInbound = signal(false);
+  readonly inboundEditor = signal<InboundFormDraft | null>(null);
+  readonly inboundEditorTab = signal<'form' | 'json'>('form');
+  readonly inboundJsonText = signal('');
+  readonly inboundEditorErr = signal('');
+  readonly inboundEditorLog = signal('');
+  readonly inboundSyncPool = signal(false);
+  readonly inboundProtocols = INBOUND_PROTOCOLS;
+  readonly ssMethods = SS_METHODS;
+  readonly selectedClients = computed(() => {
+    const h = this.selectedHost();
+    return h ? (this.clientsMap()[h] ?? null) : null;
+  });
+  readonly selectedClientsLoading = computed(() => {
+    const h = this.selectedHost();
+    return h ? !!this.clientsLoading()[h] : false;
+  });
+  readonly selectedClientsErr = computed(() => {
+    const h = this.selectedHost();
+    return h ? (this.clientsErr()[h] ?? '') : '';
+  });
+  readonly selectedUnpooledCount = computed(() => {
+    const h = this.selectedHost();
+    const sc = this.selectedClients();
+    if (!h || !sc?.items?.length) return 0;
+    const nodes = this.pool.nodes();
+    return sc.items.filter((e) => matchClientInPool(e, nodes, h, nodeFingerprint).state !== 'synced').length;
+  });
   /** 左侧台账检索关键词 */
   readonly hostFilter = signal('');
   readonly filteredItems = computed(() => {
@@ -223,6 +274,16 @@ export class VpsPane implements OnInit, OnDestroy {
         if (tab) this.detailTab.set(tab);
       });
     });
+
+    effect(() => {
+      const tab = this.detailTab();
+      const host = this.selectedHost();
+      const creating = this.creating();
+      if (tab !== 'deploy' || creating || !host) return;
+      untracked(() => {
+        void this.ensureClientsLoaded(host);
+      });
+    });
   }
 
   ngOnInit(): void {
@@ -231,6 +292,10 @@ export class VpsPane implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    if (this.copiedClientTimer) {
+      clearTimeout(this.copiedClientTimer);
+      this.copiedClientTimer = null;
+    }
     this.stopPolling();
   }
 
@@ -403,6 +468,9 @@ export class VpsPane implements OnInit, OnDestroy {
     this.showUpgradeLog.set(false);
     this.showStepDetails.set(false);
     this.expandedLogId.set(null);
+    this.expandedClientIds.set({});
+    this.copiedClientId.set('');
+    this.closeInboundEditor();
     this.previewed.set(false);
     this.poolMsg.set('');
     this.err.set('');
@@ -425,6 +493,9 @@ export class VpsPane implements OnInit, OnDestroy {
     this.showUpgradeLog.set(false);
     this.showStepDetails.set(false);
     this.expandedLogId.set(null);
+    this.expandedClientIds.set({});
+    this.copiedClientId.set('');
+    this.closeInboundEditor();
     this.previewed.set(false);
     this.poolMsg.set('');
     this.err.set('');
@@ -555,6 +626,7 @@ export class VpsPane implements OnInit, OnDestroy {
       this.note.set(msg);
       this.toast.ok(msg);
       void this.probeVersions(saved.item.host);
+      void this.loadClients(saved.item.host, true);
     } catch (e) {
       this.err.set(`SSH 验证失败：${errMsg(e)}`);
     } finally {
@@ -601,6 +673,7 @@ export class VpsPane implements OnInit, OnDestroy {
       this.deployRes.set(r);
       if (r.ok && r.node) this.addToPool(r);
       await this.load();
+      if (r.ok && r.host) void this.loadClients(r.host, true);
     } catch (e) {
       // 后端失败会带 body（error/log/probe），尽量显示出来
       const body = (e as { error?: VpsDeployResp })?.error;
@@ -712,12 +785,479 @@ export class VpsPane implements OnInit, OnDestroy {
       const msg = r.note || '服务端与共享节点已同步';
       this.poolMsg.set(msg);
       this.toast.ok(msg);
+      void this.loadClients(cur.host, true);
     } catch (e) {
       const msg = `同步 server & client 失败：${errMsg(e)}`;
       this.err.set(msg);
       this.toast.error(msg);
     } finally {
       this.syncingClient.set(false);
+    }
+  }
+
+  // ---- 服务端 Client 清单（POST /vps/clients）----
+
+  private async ensureClientsLoaded(host: string): Promise<void> {
+    if (!host || this.clientsLoading()[host] || this.clientsMap()[host] || this.clientsErr()[host]) return;
+    await this.loadClients(host, false);
+  }
+
+  async loadClients(host: string, force = false): Promise<void> {
+    const h = String(host ?? '').trim();
+    if (!h || this.clientsLoading()[h]) return;
+    if (!force && this.clientsMap()[h]) return;
+    this.clientsLoading.update((m) => ({ ...m, [h]: true }));
+    this.clientsErr.update((m) => {
+      const next = { ...m };
+      delete next[h];
+      return next;
+    });
+    try {
+      const resp = await this.svc.listClients(h);
+      if (!this.destroyed) {
+        this.clientsMap.update((m) => ({ ...m, [h]: resp }));
+      }
+    } catch (e) {
+      if (!this.destroyed) {
+        this.clientsErr.update((m) => ({ ...m, [h]: errMsg(e) }));
+      }
+    } finally {
+      if (!this.destroyed) {
+        this.clientsLoading.update((m) => ({ ...m, [h]: false }));
+      }
+    }
+  }
+
+  toggleClientJson(id: string): void {
+    this.expandedClientIds.update((m) => ({ ...m, [id]: !m[id] }));
+  }
+
+  isClientExpanded(id: string): boolean {
+    return !!this.expandedClientIds()[id];
+  }
+
+  async copyClientJson(entry: VpsClientEntry): Promise<void> {
+    const text = JSON.stringify(entry.node, null, 2);
+    const ok = await copyText(text);
+    if (!ok) {
+      this.toast.error('无法写入剪贴板，请展开 JSON 手动复制');
+      return;
+    }
+    this.copiedClientId.set(entry.id);
+    if (this.copiedClientTimer) clearTimeout(this.copiedClientTimer);
+    this.copiedClientTimer = setTimeout(() => {
+      if (this.copiedClientId() === entry.id) this.copiedClientId.set('');
+    }, 2000);
+    this.toast.ok(`已复制 Client「${entry.tag}」JSON`);
+  }
+
+  protocolLabel(protocol: string): string {
+    return clientProtocolLabel(protocol);
+  }
+
+  clientChips(entry: VpsClientEntry): string[] {
+    return clientMetaChips(entry);
+  }
+
+  clientPoolStatus(entry: VpsClientEntry, host: string) {
+    return matchClientInPool(entry, this.pool.nodes(), host, nodeFingerprint);
+  }
+
+  addClientEntryToPool(v: VpsItem, entry: VpsClientEntry, silent = false): { ok: boolean; msg: string } {
+    if (!v?.host || !entry?.node) {
+      return { ok: false, msg: '节点配置为空' };
+    }
+    let msg = '';
+    if (entry.primary) {
+      const res = this.pool.upsertVpsClient(v.host, entry.node, entry.kind);
+      if (!res.ok) {
+        const reason = `加入共享池失败：${res.reason ?? '未知错误'}`;
+        if (!silent) {
+          this.err.set(reason);
+          this.toast.error(reason);
+        }
+        return { ok: false, msg: reason };
+      }
+      if (res.renamed) {
+        msg = `已添加主 Client「${res.tag}」到共享池（原 tag 冲突已自动避让）`;
+      } else if (res.updated) {
+        msg = `已更新共享池中的主 Client「${res.tag}」`;
+      } else {
+        msg = `已添加主 Client「${res.tag}」到共享池，并与「${v.name || v.host}」关联`;
+      }
+    } else {
+      const subApi = 'vps-client:' + v.host;
+      const subName = v.name || v.host;
+      const nodes = this.pool.nodes();
+      const sameOwn = nodes.find((n) => n.sourceApi === subApi && n.tag === entry.tag);
+      let targetNode = entry.node;
+      let finalTag = entry.tag;
+      let renamed = false;
+      if (!sameOwn) {
+        const taken = nodes.filter((n) => n.sourceApi !== subApi).map((n) => n.tag);
+        finalTag = resolvePoolTag(entry.tag, taken);
+        if (finalTag !== entry.tag) {
+          targetNode = { ...structuredClone(entry.node), tag: finalTag };
+          renamed = true;
+        }
+      }
+      const res = this.pool.addNode({ api: subApi, name: subName }, targetNode, entry.kind);
+      if (!res.ok) {
+        const reason = `加入共享池失败：${res.reason ?? '未知错误'}`;
+        if (!silent) {
+          this.err.set(reason);
+          this.toast.error(reason);
+        }
+        return { ok: false, msg: reason };
+      }
+      if (renamed) {
+        msg = `已添加「${finalTag}」到共享池（原 tag 冲突已自动命名为 ${finalTag}）`;
+      } else if (res.dup) {
+        msg = `已更新共享池节点「${finalTag}」`;
+      } else {
+        msg = `已添加「${finalTag}」到共享池`;
+      }
+    }
+    if (!silent) {
+      this.err.set('');
+      this.poolMsg.set(msg);
+      this.toast.ok(msg);
+    }
+    return { ok: true, msg };
+  }
+
+  addAllClientsToPool(v: VpsItem): void {
+    const sc = this.clientsMap()[v.host];
+    if (!sc?.items?.length) return;
+    let added = 0;
+    let failed = 0;
+    let lastErr = '';
+    for (const entry of sc.items) {
+      const st = this.clientPoolStatus(entry, v.host);
+      if (st.state === 'synced') continue;
+      const r = this.addClientEntryToPool(v, entry, true);
+      if (r.ok) added += 1;
+      else {
+        failed += 1;
+        lastErr = r.msg;
+      }
+    }
+    if (added > 0 && failed === 0) {
+      const msg = `已将「${v.name || v.host}」的 ${added} 个 Client 同步加入共享节点池`;
+      this.err.set('');
+      this.poolMsg.set(msg);
+      this.toast.ok(msg);
+    } else if (failed > 0) {
+      const msg = `已同步 ${added} 个 Client，${failed} 个失败：${lastErr}`;
+      this.err.set(msg);
+      this.toast.error(msg);
+    } else {
+      this.toast.show('当前所有 Client 均已在共享池中', 'info');
+    }
+  }
+
+  // ---- 服务端接入配置增删改（POST /vps/inbound/upsert | delete）----
+
+  inboundTargetServices(): { service: string; configPath: string }[] {
+    const sc = this.selectedClients();
+    const out: { service: string; configPath: string }[] = [];
+    const seen = new Set<string>();
+    if (sc?.services?.length) {
+      for (const s of sc.services) {
+        if (!s.configPath || seen.has(s.configPath)) continue;
+        seen.add(s.configPath);
+        out.push({ service: s.service, configPath: s.configPath });
+      }
+    }
+    const proxyCfg = '/etc/sing-box-proxy/config.json';
+    if (!seen.has(proxyCfg)) {
+      out.push({ service: 'sing-box-proxy', configPath: proxyCfg });
+    }
+    return out;
+  }
+
+  openCreateInbound(v: VpsItem): void {
+    if (v.sshVerified === false || this.mutatingInbound() || this.busy()) return;
+    const entries = this.selectedClients()?.items ?? [];
+    const draft = createBlankInboundDraft(v, entries, 'shadowsocks');
+    this.inboundEditor.set(draft);
+    this.inboundEditorTab.set('form');
+    this.inboundEditorErr.set('');
+    this.inboundEditorLog.set('');
+    this.inboundSyncPool.set(false);
+    const preview = buildServerInboundFromDraft(draft, false);
+    this.inboundJsonText.set(JSON.stringify(preview.inbound ?? {}, null, 2));
+  }
+
+  openEditInbound(v: VpsItem, entry: VpsClientEntry): void {
+    if (v.sshVerified === false || this.mutatingInbound() || this.busy()) return;
+    const draft = inboundDraftFromEntry(entry, v);
+    this.inboundEditor.set(draft);
+    this.inboundEditorTab.set('form');
+    this.inboundEditorErr.set('');
+    this.inboundEditorLog.set('');
+    const st = this.clientPoolStatus(entry, v.host);
+    this.inboundSyncPool.set(st.state !== 'none');
+    const preview = buildServerInboundFromDraft(draft, false);
+    this.inboundJsonText.set(JSON.stringify(preview.inbound ?? entry.serverConfig ?? {}, null, 2));
+  }
+
+  closeInboundEditor(): void {
+    this.inboundEditor.set(null);
+    this.inboundEditorErr.set('');
+    this.inboundEditorLog.set('');
+    this.inboundJsonText.set('');
+  }
+
+  patchInbound(patch: Partial<InboundFormDraft>): void {
+    const cur = this.inboundEditor();
+    if (!cur) return;
+    const next: InboundFormDraft = { ...cur, ...patch };
+
+    // 切换目标配置文件时自动同步服务名
+    if (patch.configPath !== undefined && patch.service === undefined) {
+      const hit = this.inboundTargetServices().find((s) => s.configPath === patch.configPath);
+      if (hit) next.service = hit.service;
+    }
+
+    // 切换协议时自动补齐缺失的认证字段、默认 TLS 与默认 tag
+    if (patch.protocol && patch.protocol !== cur.protocol) {
+      const p = patch.protocol.toLowerCase();
+      if ((p === 'vmess' || p === 'vless' || p === 'tuic') && !next.uuid) {
+        next.uuid = generateInboundSecret('uuid');
+      }
+      if ((p === 'shadowsocks' || p === 'trojan' || p === 'hysteria2' || p === 'tuic') && !next.password) {
+        next.password = generateInboundSecret('password');
+      }
+      if (p === 'trojan' || p === 'hysteria2' || p === 'tuic') {
+        next.tlsEnabled = true;
+        const vps = this.selectedItem();
+        if (!next.tlsCertPath) next.tlsCertPath = vps?.certPath || '/etc/sing-box-masque/cert.pem';
+        if (!next.tlsKeyPath) next.tlsKeyPath = vps?.keyPath || '/etc/sing-box-masque/key.pem';
+      } else if (cur.mode === 'create' && cur.protocol !== 'trojan' && p === 'shadowsocks') {
+        next.tlsEnabled = false;
+      }
+      if (cur.mode === 'create' && (!cur.tag || /-(in)$/.test(cur.tag))) {
+        const sp = p === 'shadowsocks' ? 'ss' : p === 'hysteria2' ? 'hy2' : p;
+        next.tag = `${sp}-${next.listenPort}-in`;
+      }
+    }
+
+    // 在新增模式切换为 SS-2022 加密时生成兼容长度的 base64 密钥
+    if (patch.method && patch.method !== cur.method && cur.mode === 'create') {
+      if (patch.method === '2022-blake3-aes-128-gcm') {
+        next.password = generateInboundSecret('ss2022-128');
+      } else if (patch.method === '2022-blake3-aes-256-gcm') {
+        next.password = generateInboundSecret('ss2022-256');
+      }
+    }
+
+    // 勾选 TLS 时自动回填默认证书路径
+    if (patch.tlsEnabled === true) {
+      const vps = this.selectedItem();
+      if (!next.tlsCertPath) next.tlsCertPath = vps?.certPath || '/etc/sing-box-masque/cert.pem';
+      if (!next.tlsKeyPath) next.tlsKeyPath = vps?.keyPath || '/etc/sing-box-masque/key.pem';
+      if (!next.tlsServerName && vps) next.tlsServerName = vps.sni || vps.host;
+    }
+
+    this.inboundEditor.set(next);
+    this.inboundEditorErr.set('');
+  }
+
+  switchInboundTab(tab: 'form' | 'json'): void {
+    const cur = this.inboundEditor();
+    if (!cur || tab === this.inboundEditorTab()) return;
+    this.inboundEditorErr.set('');
+    if (tab === 'json') {
+      const built = buildServerInboundFromDraft(cur, false);
+      this.inboundJsonText.set(JSON.stringify(built.inbound ?? {}, null, 2));
+      this.inboundEditorTab.set('json');
+      return;
+    }
+    try {
+      const parsed = JSON.parse(this.inboundJsonText() || '{}');
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        this.inboundEditorErr.set('高级 JSON 必须是一个 JSON 对象');
+        return;
+      }
+      const synced = inboundDraftFromServerObj(parsed as AnyObj, cur, this.selectedItem() ?? undefined);
+      this.inboundEditor.set(synced);
+      this.inboundEditorTab.set('form');
+    } catch (e) {
+      this.inboundEditorErr.set(`JSON 解析失败，无法切回表单模式：${errMsg(e)}`);
+    }
+  }
+
+  regenInboundSecret(field: 'password' | 'uuid' | 'wspath'): void {
+    const cur = this.inboundEditor();
+    if (!cur) return;
+    if (field === 'uuid') {
+      this.patchInbound({ uuid: generateInboundSecret('uuid') });
+      return;
+    }
+    if (field === 'wspath') {
+      this.patchInbound({ wsPath: generateInboundSecret('wspath') });
+      return;
+    }
+    if (cur.protocol === 'shadowsocks') {
+      if (cur.method === '2022-blake3-aes-128-gcm') {
+        this.patchInbound({ password: generateInboundSecret('ss2022-128') });
+        return;
+      }
+      if (cur.method === '2022-blake3-aes-256-gcm') {
+        this.patchInbound({ password: generateInboundSecret('ss2022-256') });
+        return;
+      }
+    }
+    this.patchInbound({ password: generateInboundSecret('password') });
+  }
+
+  canDeleteClient(c: VpsClientEntry, sc: VpsClientsResp | null): boolean {
+    if (!c || c.service === 'ledger') return false;
+    const cfgPath = c.configPath;
+    if (!cfgPath) return false;
+    const layout = this.selectedLayout();
+    const isPrimaryCfg = cfgPath === layout.configPath || c.service === layout.serviceName;
+    if (!isPrimaryCfg) return true;
+    const sameCfgCount = (sc?.items ?? []).filter((x) => x.configPath === cfgPath).length;
+    return sameCfgCount > 1;
+  }
+
+  async saveInbound(v: VpsItem): Promise<void> {
+    const ed = this.inboundEditor();
+    if (!ed || !v?.host || this.mutatingInbound() || this.busy()) return;
+    this.inboundEditorErr.set('');
+    this.inboundEditorLog.set('');
+
+    let inboundObj: AnyObj;
+    let effectiveSection: 'inbounds' | 'endpoints' = ed.section;
+    if (this.inboundEditorTab() === 'json') {
+      try {
+        const parsed = JSON.parse(this.inboundJsonText() || '{}');
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          this.inboundEditorErr.set('接入配置 JSON 必须是一个对象');
+          return;
+        }
+        inboundObj = parsed as AnyObj;
+        const typ = String(inboundObj['type'] ?? '').trim().toLowerCase();
+        effectiveSection = typ === 'masque-server' ? 'endpoints' : ed.section;
+      } catch (e) {
+        this.inboundEditorErr.set(`JSON 格式错误：${errMsg(e)}`);
+        return;
+      }
+    } else {
+      const built = buildServerInboundFromDraft(ed, true);
+      if (!built.ok || !built.inbound) {
+        this.inboundEditorErr.set(built.reason || '表单参数不完整');
+        return;
+      }
+      inboundObj = built.inbound;
+    }
+
+    const wantSyncPool = this.inboundSyncPool();
+    this.mutatingInbound.set(true);
+    this.err.set('');
+    try {
+      const resp = await this.svc.upsertInbound({
+        host: v.host,
+        mode: ed.mode,
+        service: ed.service,
+        configPath: ed.configPath,
+        section: effectiveSection,
+        origTag: ed.origTag,
+        origType: ed.origType,
+        origPort: ed.origPort,
+        origIndex: ed.origIndex,
+        inbound: inboundObj,
+      });
+      if (resp.clients) {
+        this.clientsMap.update((m) => ({ ...m, [v.host]: resp.clients! }));
+      } else {
+        void this.loadClients(v.host, true);
+      }
+      if (resp.item) {
+        this.items.update((list) => list.map((it) => (it.host === v.host ? resp.item! : it)));
+      }
+      if (wantSyncPool && resp.clients?.items?.length) {
+        const targetPort = Number(inboundObj['listen_port'] ?? ed.listenPort);
+        const targetTag = String(inboundObj['tag'] ?? ed.tag);
+        const match =
+          resp.clients.items.find((c) => c.configPath === ed.configPath && c.sourceTag === targetTag && c.listenPort === targetPort)
+          ?? resp.clients.items.find((c) => c.configPath === ed.configPath && c.listenPort === targetPort)
+          ?? (effectiveSection === 'endpoints' ? resp.clients.items.find((c) => c.primary) : undefined);
+        if (match) {
+          this.addClientEntryToPool(v, match, true);
+        }
+      }
+      this.closeInboundEditor();
+      const msg = resp.note || '接入配置已应用到远端';
+      this.note.set(msg);
+      this.toast.ok(msg);
+    } catch (e) {
+      const body = (e as { error?: VpsInboundMutateResp })?.error;
+      if (body && typeof body === 'object') {
+        this.inboundEditorErr.set(body.error || '写入远端配置失败');
+        this.inboundEditorLog.set(body.log || '');
+      } else {
+        this.inboundEditorErr.set(errMsg(e));
+      }
+    } finally {
+      this.mutatingInbound.set(false);
+    }
+  }
+
+  async deleteInbound(v: VpsItem, entry: VpsClientEntry): Promise<void> {
+    if (!v?.host || this.mutatingInbound() || this.busy()) return;
+    const sc = this.selectedClients();
+    if (!this.canDeleteClient(entry, sc)) {
+      this.toast.error('主服务的最后一条接入不能直接删除，请点击「编辑」修改参数');
+      return;
+    }
+    const section: 'endpoints' | 'inbounds' = entry.section || (entry.kind === 'endpoint' ? 'endpoints' : 'inbounds');
+    const origType = section === 'endpoints' ? 'masque-server' : entry.protocol;
+    const ok = await this.ui.ask({
+      title: `删除 ${v.name || v.host} 上的「${entry.tag}」？`,
+      body: `将从 ${entry.service}（${entry.configPath}）移除 ${origType} :${entry.listenPort}。\n`
+        + `远端操作前会自动备份并执行 sing-box check；若为非主服务且删除后无剩余入站，将自动停用该服务。共享节点池里已添加的节点将保留不动。`,
+      okText: '确认删除',
+      danger: true,
+    });
+    if (!ok) return;
+
+    this.mutatingInbound.set(true);
+    this.err.set('');
+    try {
+      const resp = await this.svc.deleteInbound({
+        host: v.host,
+        service: entry.service,
+        configPath: entry.configPath,
+        section,
+        origTag: entry.sourceTag || '',
+        origType,
+        origPort: entry.listenPort,
+        origIndex: typeof entry.index === 'number' ? entry.index : -1,
+      });
+      if (resp.clients) {
+        this.clientsMap.update((m) => ({ ...m, [v.host]: resp.clients! }));
+      } else {
+        void this.loadClients(v.host, true);
+      }
+      if (resp.item) {
+        this.items.update((list) => list.map((it) => (it.host === v.host ? resp.item! : it)));
+      }
+      if (this.inboundEditor() && this.inboundEditor()!.configPath === entry.configPath && this.inboundEditor()!.origIndex === entry.index) {
+        this.closeInboundEditor();
+      }
+      const msg = resp.note || `已删除接入 ${entry.tag}`;
+      this.note.set(msg);
+      this.toast.ok(msg);
+    } catch (e) {
+      const body = (e as { error?: VpsInboundMutateResp })?.error;
+      const msg = body && typeof body === 'object' && body.error ? body.error : errMsg(e);
+      this.err.set(`删除接入失败：${msg}`);
+      this.toast.error(msg);
+    } finally {
+      this.mutatingInbound.set(false);
     }
   }
 

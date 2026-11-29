@@ -54,6 +54,7 @@ package main
 //   POST /ssh/open|input|resize|close  SSH 会话开/写/调窗口/关    ssh_console.go
 //   GET  /ssh/stream                 SSE 输出流（base64 分块）    ssh_console.go
 //   GET|POST /backends               后端列表与显示名持久化      backends.go
+//   GET|POST /pool                   共享节点与共享规则池持久化  pool.go
 //
 // 另有独立只读文件端口（默认 :9098，见 files_server.go）：只挂 /rule-set/ 与 /health。
 //
@@ -203,6 +204,9 @@ func main() {
 	mux.HandleFunc("POST /vps/probe", handleVpsProbe)
 	mux.HandleFunc("POST /vps/deploy", handleVpsDeploy)
 	mux.HandleFunc("POST /vps/client", handleVpsClient)
+	mux.HandleFunc("POST /vps/clients", handleVpsClients)
+	mux.HandleFunc("POST /vps/inbound/upsert", handleVpsInboundUpsert)
+	mux.HandleFunc("POST /vps/inbound/delete", handleVpsInboundDelete)
 	mux.HandleFunc("POST /vps/sync", handleVpsSync)
 
 	// 远程 VPS sing-box 版本管理与自动更新（见 vps_version.go）
@@ -233,6 +237,14 @@ func main() {
 	// 前端路由页签名称与地址持久化（见 backends.go）
 	mux.HandleFunc("GET /backends", handleBackendsGet)
 	mux.HandleFunc("POST /backends", handleBackendsSave)
+
+	// 共享节点与共享规则池持久化（见 pool.go）
+	mux.HandleFunc("GET /pool", handlePoolGet)
+	mux.HandleFunc("POST /pool", handlePoolSave)
+
+	// 流向图客户端设备图标手动覆盖持久化（见 client_icons.go）
+	mux.HandleFunc("GET /client-icons", handleClientIconsGet)
+	mux.HandleFunc("POST /client-icons", handleClientIconsSave)
 
 	// 兜底 404（也处理跨域预检）
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

@@ -89,6 +89,86 @@ export interface VpsClientResp {
   item: VpsItem;
 }
 
+export interface VpsClientServiceInfo {
+  service: string;
+  configPath: string;
+  active: boolean;
+  state: string;
+  count: number;
+}
+
+export interface VpsClientEntry {
+  id: string;
+  tag: string;
+  protocol: string;
+  kind: 'endpoint' | 'outbound';
+  section?: 'endpoints' | 'inbounds';
+  index?: number;
+  service: string;
+  configPath: string;
+  sourceTag?: string;
+  active: boolean;
+  server: string;
+  clientPort: number;
+  listenPort: number;
+  network?: string;
+  tls: boolean;
+  sni?: string;
+  transport?: string;
+  path?: string;
+  viaProxy?: string;
+  egress?: string;
+  warning?: string;
+  primary?: boolean;
+  node: AnyObj;
+  serverConfig?: AnyObj;
+}
+
+export interface VpsClientsResp {
+  ok: boolean;
+  host: string;
+  source: 'remote' | 'ledger';
+  probedAt: string;
+  services: VpsClientServiceInfo[];
+  items: VpsClientEntry[];
+  warning?: string;
+}
+
+export interface VpsInboundUpsertReq {
+  host: string;
+  mode: 'create' | 'update';
+  service: string;
+  configPath: string;
+  section: 'inbounds' | 'endpoints';
+  origTag?: string;
+  origType?: string;
+  origPort?: number;
+  origIndex?: number;
+  inbound: AnyObj;
+}
+
+export interface VpsInboundDeleteReq {
+  host: string;
+  service: string;
+  configPath: string;
+  section: 'inbounds' | 'endpoints';
+  origTag?: string;
+  origType?: string;
+  origPort?: number;
+  origIndex: number;
+}
+
+export interface VpsInboundMutateResp {
+  ok: boolean;
+  host: string;
+  changed?: boolean;
+  note: string;
+  log?: string;
+  error?: string;
+  clients?: VpsClientsResp;
+  item?: VpsItem;
+}
+
 export interface VpsSyncResp {
   ok: boolean;
   remoteSynced: boolean;
@@ -294,6 +374,24 @@ export class VpsService {
   fetchClient(host: string, refresh = false): Promise<VpsClientResp> {
     return firstValueFrom(
       this.http.post<VpsClientResp>('/vps/client', { host, refresh }, { headers: this.headers() }),
+    );
+  }
+
+  listClients(host: string): Promise<VpsClientsResp> {
+    return firstValueFrom(
+      this.http.post<VpsClientsResp>('/vps/clients', { host }, { headers: this.headers() }),
+    );
+  }
+
+  upsertInbound(req: VpsInboundUpsertReq): Promise<VpsInboundMutateResp> {
+    return firstValueFrom(
+      this.http.post<VpsInboundMutateResp>('/vps/inbound/upsert', req, { headers: this.headers() }),
+    );
+  }
+
+  deleteInbound(req: VpsInboundDeleteReq): Promise<VpsInboundMutateResp> {
+    return firstValueFrom(
+      this.http.post<VpsInboundMutateResp>('/vps/inbound/delete', req, { headers: this.headers() }),
     );
   }
 

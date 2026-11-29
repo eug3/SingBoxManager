@@ -547,3 +547,498 @@ export function buildVersionOptions(
   const downloadable = [...dlMap.values()].sort((a, b) => compareSemver(b.version, a.version));
   return { cached, downloadable };
 }
+
+// ---- 服务端 Client 清单展示与共享池匹配纯逻辑 ----
+
+const PROTOCOL_LABELS: Record<string, string> = {
+  'masque-client': 'MASQUE',
+  masque: 'MASQUE',
+  shadowsocks: 'Shadowsocks',
+  vmess: 'VMess',
+  vless: 'VLESS',
+  trojan: 'Trojan',
+  hysteria2: 'Hysteria2',
+  tuic: 'TUIC',
+};
+
+/** 协议显示名（统一人类可读标签） */
+export function clientProtocolLabel(protocol: string | null | undefined): string {
+  const key = String(protocol ?? '').trim().toLowerCase();
+  return PROTOCOL_LABELS[key] ?? (key || 'unknown');
+}
+
+/** 构造 Client 行次要标签（网络 / 传输+路径 / TLS） */
+export function clientMetaChips(c: {
+  network?: string;
+  transport?: string;
+  path?: string;
+  tls?: boolean;
+  sni?: string;
+  server?: string;
+}): string[] {
+  const chips: string[] = [];
+  const net = String(c?.network ?? '').trim();
+  if (net) chips.push(net.toUpperCase());
+  const tr = String(c?.transport ?? '').trim().toLowerCase();
+  const path = String(c?.path ?? '').trim();
+  if (tr) {
+    chips.push(path ? `${tr.toUpperCase()} ${path}` : tr.toUpperCase());
+  }
+  if (c?.tls) {
+    const sni = String(c?.sni ?? '').trim();
+    const srv = String(c?.server ?? '').trim();
+    chips.push(sni && sni !== srv ? `TLS (${sni})` : 'TLS');
+  }
+  return chips;
+}
+
+/**
+ * 判断一条服务端提取出的 Client 是否已经在共享节点池中（synced / drifted / none）：
+ *   1. 按去掉 tag 的配置指纹（fpFn）完全一致 → synced（优先归属同 host，再任意同配置条目）；
+ *   2. 若指纹不等：主节点对比 vpsHost === host 且 kind 一致 → drifted；
+ *   3. 附属节点对比 sourceApi === 'vps-client:' + host && tag && kind → drifted；
+ *   4. 否则 → none。
+ */
+export function matchClientInPool(
+  entry: {
+    tag: string;
+    kind: 'endpoint' | 'outbound';
+    primary?: boolean;
+    node: AnyObj;
+  },
+  poolNodes: readonly {
+    id: string;
+    tag: string;
+    kind: 'endpoint' | 'outbound';
+    sourceApi: string;
+    vpsHost?: string;
+    node: AnyObj;
+  }[],
+  host: string,
+  fpFn: (node: AnyObj, kind: 'endpoint' | 'outbound') => string,
+): { state: 'synced' | 'drifted' | 'none'; poolTag?: string; poolId?: string } {
+  const h = String(host ?? '').trim();
+  const fp = fpFn(entry.node, entry.kind);
+  const fpHits = poolNodes.filter((n) => fpFn(n.node, n.kind) === fp);
+  if (fpHits.length) {
+    const preferred =
+      fpHits.find((n) => n.vpsHost === h || n.sourceApi === 'vps-client:' + h || n.sourceApi === 'vps:' + h)
+      ?? fpHits[0];
+    return { state: 'synced', poolTag: preferred.tag, poolId: preferred.id };
+  }
+  if (entry.primary && h) {
+    const byVps = poolNodes.find(
+      (n) => (n.vpsHost === h || (!n.vpsHost && n.sourceApi === 'vps:' + h)) && n.kind === entry.kind,
+    );
+    if (byVps) return { state: 'drifted', poolTag: byVps.tag, poolId: byVps.id };
+  }
+  if (h) {
+    const sub = poolNodes.find(
+      (n) => n.sourceApi === 'vps-client:' + h && n.tag === entry.tag && n.kind === entry.kind,
+    );
+    if (sub) return { state: 'drifted', poolTag: sub.tag, poolId: sub.id };
+  }
+  return { state: 'none' };
+}
+
+// ---- 服务端接入配置（inbounds / endpoints）增删改表单与序列化纯逻辑 ----
+
+export const DEFAULT_PROXY_SERVICE = 'sing-box-proxy';
+export const DEFAULT_PROXY_CONFIG = '/etc/sing-box-proxy/config.json';
+
+export const INBOUND_PROTOCOLS = [
+  { value: 'shadowsocks', label: 'Shadowsocks' },
+  { value: 'vmess', label: 'VMess' },
+  { value: 'vless', label: 'VLESS' },
+  { value: 'trojan', label: 'Trojan' },
+  { value: 'hysteria2', label: 'Hysteria2' },
+  { value: 'tuic', label: 'TUIC' },
+] as const;
+
+export const SS_METHODS = [
+  'aes-256-gcm',
+  'chacha20-ietf-poly1305',
+  '2022-blake3-aes-128-gcm',
+  '2022-blake3-aes-256-gcm',
+] as const;
+
+export interface InboundFormDraft {
+  mode: 'create' | 'update';
+  service: string;
+  configPath: string;
+  section: 'inbounds' | 'endpoints';
+  origTag: string;
+  origType: string;
+  origPort: number;
+  origIndex: number;
+  viaProxy: string;
+  protocol: string;
+  tag: string;
+  listen: string;
+  listenPort: number;
+  network: string;
+  method: string;
+  password: string;
+  username: string;
+  uuid: string;
+  flow: string;
+  mtu: number;
+  addrPool: string;
+  tlsEnabled: boolean;
+  tlsServerName: string;
+  tlsCertPath: string;
+  tlsKeyPath: string;
+  transportType: string;
+  wsPath: string;
+  grpcServiceName: string;
+  extraFields?: AnyObj;
+  extraTls?: AnyObj;
+  extraTransport?: AnyObj;
+}
+
+function randomBytes(len: number): Uint8Array {
+  const arr = new Uint8Array(len);
+  if (globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(arr);
+  } else {
+    for (let i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 256);
+  }
+  return arr;
+}
+
+function encodeBase64Bytes(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  if (typeof globalThis.btoa === 'function') return globalThis.btoa(bin);
+  const gBuf = (globalThis as { Buffer?: { from(b: Uint8Array): { toString(enc: string): string } } }).Buffer;
+  return gBuf ? gBuf.from(bytes).toString('base64') : '';
+}
+
+/** 生成随机密码 / UUID / SS-2022 base64 密钥 / WS 路径 */
+export function generateInboundSecret(
+  kind: 'password' | 'uuid' | 'ss2022-128' | 'ss2022-256' | 'wspath',
+): string {
+  if (kind === 'uuid') {
+    if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+    const b = randomBytes(16);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const hex = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  if (kind === 'ss2022-128') return encodeBase64Bytes(randomBytes(16));
+  if (kind === 'ss2022-256') return encodeBase64Bytes(randomBytes(32));
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const rand = randomBytes(kind === 'wspath' ? 10 : 20);
+  let out = '';
+  for (let i = 0; i < rand.length; i++) out += chars[rand[i] % chars.length];
+  return kind === 'wspath' ? '/' + out : out;
+}
+
+/** 从 10000..59999 中选一个不与 usedPorts 冲突的监听端口 */
+export function pickAvailableInboundPort(usedPorts: readonly number[], preferred = 0): number {
+  const taken = new Set(usedPorts.filter((p) => Number.isFinite(p) && p > 0 && p <= 65535));
+  if (preferred > 0 && preferred <= 65535 && !taken.has(preferred)) {
+    return preferred;
+  }
+  const seed = (randomBytes(2)[0] * 256 + randomBytes(2)[1]) % 40000;
+  for (let i = 0; i < 500; i++) {
+    const p = 10000 + ((seed + i * 37) % 50000);
+    if (!taken.has(p)) return p;
+  }
+  return 28443;
+}
+
+const HANDLED_SERVER_KEYS = new Set([
+  'type',
+  'tag',
+  'listen',
+  'listen_port',
+  'network',
+  'method',
+  'password',
+  'users',
+  'address',
+  'mtu',
+  'tls',
+  'transport',
+]);
+const HANDLED_TLS_KEYS = new Set(['enabled', 'server_name', 'certificate_path', 'key_path']);
+const HANDLED_TR_KEYS = new Set(['type', 'path', 'service_name']);
+
+/** 将服务端 JSON 对象映射进表单草稿（保留未知扩展字段） */
+export function inboundDraftFromServerObj(
+  src: AnyObj,
+  base: InboundFormDraft,
+  vps?: { host?: string; sni?: string; certPath?: string; keyPath?: string },
+): InboundFormDraft {
+  const obj = src && typeof src === 'object' ? src : {};
+  const protoRaw = String(obj['type'] ?? base.protocol ?? '').trim().toLowerCase();
+  const section: 'inbounds' | 'endpoints' = protoRaw === 'masque-server' ? 'endpoints' : base.section;
+  const listenPort = Number(obj['listen_port']) > 0 ? Number(obj['listen_port']) : base.listenPort;
+  const users = Array.isArray(obj['users']) ? (obj['users'] as AnyObj[]) : [];
+  const u0 = users[0] && typeof users[0] === 'object' ? users[0] : {};
+  const addrs = Array.isArray(obj['address']) ? obj['address'].map(String) : [];
+
+  const tlsObj = obj['tls'] && typeof obj['tls'] === 'object' ? (obj['tls'] as AnyObj) : null;
+  const trObj = obj['transport'] && typeof obj['transport'] === 'object' ? (obj['transport'] as AnyObj) : null;
+
+  const extraFields: AnyObj = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (!HANDLED_SERVER_KEYS.has(k)) extraFields[k] = structuredClone(v);
+  }
+  const extraTls: AnyObj = {};
+  if (tlsObj) {
+    for (const [k, v] of Object.entries(tlsObj)) {
+      if (!HANDLED_TLS_KEYS.has(k)) extraTls[k] = structuredClone(v);
+    }
+  }
+  const extraTransport: AnyObj = {};
+  if (trObj) {
+    for (const [k, v] of Object.entries(trObj)) {
+      if (!HANDLED_TR_KEYS.has(k)) extraTransport[k] = structuredClone(v);
+    }
+  }
+
+  const tlsDefaultOn = protoRaw === 'masque-server' || protoRaw === 'hysteria2' || protoRaw === 'tuic';
+  const tlsEnabled = tlsObj ? Boolean(tlsObj['enabled'] ?? tlsDefaultOn) : tlsDefaultOn;
+  const certDefault = String(vps?.certPath ?? '').trim() || '/etc/sing-box-masque/cert.pem';
+  const keyDefault = String(vps?.keyPath ?? '').trim() || '/etc/sing-box-masque/key.pem';
+
+  return {
+    ...base,
+    section,
+    protocol: protoRaw || base.protocol,
+    tag: String(obj['tag'] ?? base.tag ?? '').trim(),
+    listen: String(obj['listen'] ?? base.listen ?? '::').trim() || '::',
+    listenPort,
+    network: String(obj['network'] ?? base.network ?? '').trim(),
+    method: String(obj['method'] ?? base.method ?? 'aes-256-gcm').trim() || 'aes-256-gcm',
+    password: String(obj['password'] ?? u0['password'] ?? base.password ?? ''),
+    username: String(u0['username'] ?? base.username ?? 'masque'),
+    uuid: String(u0['uuid'] ?? base.uuid ?? ''),
+    flow: String(u0['flow'] ?? ''),
+    mtu: Number(obj['mtu']) > 0 ? Number(obj['mtu']) : (base.mtu || 1280),
+    addrPool: addrs[0] ?? base.addrPool,
+    tlsEnabled,
+    tlsServerName: String(tlsObj?.['server_name'] ?? vps?.sni ?? vps?.host ?? ''),
+    tlsCertPath: String(tlsObj?.['certificate_path'] ?? (tlsEnabled ? certDefault : '')),
+    tlsKeyPath: String(tlsObj?.['key_path'] ?? (tlsEnabled ? keyDefault : '')),
+    transportType: String(trObj?.['type'] ?? '').trim().toLowerCase(),
+    wsPath: String(trObj?.['path'] ?? ''),
+    grpcServiceName: String(trObj?.['service_name'] ?? ''),
+    extraFields: Object.keys(extraFields).length ? extraFields : undefined,
+    extraTls: Object.keys(extraTls).length ? extraTls : undefined,
+    extraTransport: Object.keys(extraTransport).length ? extraTransport : undefined,
+  };
+}
+
+/** 构造新建接入配置草稿（默认放到 sing-box-proxy 并生成不冲突端口与随机密钥） */
+export function createBlankInboundDraft(
+  vps: { host: string; sni?: string; certPath?: string; keyPath?: string; addrPool?: string },
+  existingEntries: readonly { service?: string; configPath?: string; listenPort?: number }[],
+  protocol = 'shadowsocks',
+): InboundFormDraft {
+  const usedPorts = existingEntries.map((e) => Number(e.listenPort ?? 0)).filter((p) => p > 0);
+  const port = pickAvailableInboundPort(usedPorts);
+  const proxyHit = existingEntries.find(
+    (e) => (e.service === DEFAULT_PROXY_SERVICE || e.configPath === DEFAULT_PROXY_CONFIG) && e.configPath,
+  );
+  const service = proxyHit?.service || DEFAULT_PROXY_SERVICE;
+  const configPath = proxyHit?.configPath || DEFAULT_PROXY_CONFIG;
+  const proto = String(protocol || 'shadowsocks').trim().toLowerCase();
+  const shortProto = proto === 'shadowsocks' ? 'ss' : proto === 'hysteria2' ? 'hy2' : proto;
+  const tlsOn = proto === 'trojan' || proto === 'hysteria2' || proto === 'tuic';
+  const needPwd = proto === 'shadowsocks' || proto === 'trojan' || proto === 'hysteria2' || proto === 'tuic';
+  const needUuid = proto === 'vmess' || proto === 'vless' || proto === 'tuic';
+  const certDefault = String(vps.certPath ?? '').trim() || '/etc/sing-box-masque/cert.pem';
+  const keyDefault = String(vps.keyPath ?? '').trim() || '/etc/sing-box-masque/key.pem';
+
+  return {
+    mode: 'create',
+    service,
+    configPath,
+    section: 'inbounds',
+    origTag: '',
+    origType: '',
+    origPort: 0,
+    origIndex: -1,
+    viaProxy: '',
+    protocol: proto,
+    tag: `${shortProto}-${port}-in`,
+    listen: '::',
+    listenPort: port,
+    network: '',
+    method: 'aes-256-gcm',
+    password: needPwd ? generateInboundSecret('password') : '',
+    username: 'masque',
+    uuid: needUuid ? generateInboundSecret('uuid') : '',
+    flow: '',
+    mtu: 1280,
+    addrPool: vps.addrPool || '172.20.99.1/24',
+    tlsEnabled: tlsOn,
+    tlsServerName: String(vps.sni ?? '').trim() || vps.host || '',
+    tlsCertPath: tlsOn ? certDefault : '',
+    tlsKeyPath: tlsOn ? keyDefault : '',
+    transportType: '',
+    wsPath: '',
+    grpcServiceName: '',
+  };
+}
+
+/** 从 Client 清单条目创建编辑草稿（优先读取 serverConfig 真实服务端字段） */
+export function inboundDraftFromEntry(
+  entry: {
+    tag: string;
+    protocol: string;
+    section?: 'endpoints' | 'inbounds';
+    index?: number;
+    service: string;
+    configPath: string;
+    sourceTag?: string;
+    listenPort: number;
+    viaProxy?: string;
+    serverConfig?: AnyObj;
+    node?: AnyObj;
+  },
+  vps?: { host?: string; sni?: string; certPath?: string; keyPath?: string; addrPool?: string },
+): InboundFormDraft {
+  const isMasque = entry.section === 'endpoints' || entry.protocol === 'masque-client' || entry.protocol === 'masque-server';
+  const baseProto = isMasque ? 'masque-server' : entry.protocol;
+  const port = Number(entry.serverConfig?.['listen_port'] ?? entry.listenPort ?? 443);
+  const srcTag = String(entry.sourceTag ?? entry.serverConfig?.['tag'] ?? entry.tag ?? '').trim();
+  const base: InboundFormDraft = {
+    mode: 'update',
+    service: entry.service,
+    configPath: entry.configPath,
+    section: isMasque ? 'endpoints' : 'inbounds',
+    origTag: srcTag,
+    origType: baseProto,
+    origPort: port,
+    origIndex: typeof entry.index === 'number' ? entry.index : -1,
+    viaProxy: entry.viaProxy ?? '',
+    protocol: baseProto,
+    tag: srcTag || entry.tag,
+    listen: '::',
+    listenPort: port,
+    network: '',
+    method: 'aes-256-gcm',
+    password: '',
+    username: 'masque',
+    uuid: '',
+    flow: '',
+    mtu: 1280,
+    addrPool: vps?.addrPool ?? '172.20.0.1/24',
+    tlsEnabled: isMasque,
+    tlsServerName: String(vps?.sni ?? vps?.host ?? ''),
+    tlsCertPath: String(vps?.certPath ?? '/etc/sing-box-masque/cert.pem'),
+    tlsKeyPath: String(vps?.keyPath ?? '/etc/sing-box-masque/key.pem'),
+    transportType: '',
+    wsPath: '',
+    grpcServiceName: '',
+  };
+  return inboundDraftFromServerObj(entry.serverConfig ?? entry.node ?? {}, base, vps);
+}
+
+/** 将表单草稿编译为服务端 inbound / endpoint JSON（含前端校验与未知字段保留） */
+export function buildServerInboundFromDraft(
+  draft: InboundFormDraft,
+  strict = true,
+): { ok: boolean; inbound?: AnyObj; reason?: string } {
+  const port = Number(draft.listenPort);
+  if (strict && (!Number.isFinite(port) || port < 1 || port > 65535)) {
+    return { ok: false, reason: '监听端口必须在 1..65535 之间' };
+  }
+  const typ = String(draft.protocol ?? '').trim().toLowerCase();
+  if (strict && !typ) return { ok: false, reason: '请选择协议类型' };
+
+  const obj: AnyObj = draft.extraFields ? structuredClone(draft.extraFields) : {};
+  obj['type'] = typ;
+  const tag = String(draft.tag ?? '').trim();
+  if (tag) obj['tag'] = tag;
+  obj['listen'] = String(draft.listen ?? '').trim() || '::';
+  obj['listen_port'] = Number.isFinite(port) && port > 0 ? Math.floor(port) : 443;
+
+  const pwd = String(draft.password ?? '').trim();
+  const uuid = String(draft.uuid ?? '').trim();
+
+  switch (typ) {
+    case 'masque-server': {
+      const pool = String(draft.addrPool ?? '').trim();
+      if (strict && !pool) return { ok: false, reason: 'masque-server 必须填写地址池（如 172.20.N.1/24）' };
+      if (strict && !pwd) return { ok: false, reason: 'masque-server 必须填写认证密码' };
+      obj['users'] = [{ username: String(draft.username ?? '').trim() || 'masque', password: pwd }];
+      obj['address'] = pool ? [pool] : [];
+      if (Number(draft.mtu) > 0) obj['mtu'] = Math.floor(Number(draft.mtu));
+      break;
+    }
+    case 'shadowsocks': {
+      const method = String(draft.method ?? '').trim();
+      if (strict && !method) return { ok: false, reason: 'Shadowsocks 必须选择加密方式' };
+      if (strict && !pwd) return { ok: false, reason: 'Shadowsocks 必须填写密码' };
+      if (method) obj['method'] = method;
+      obj['password'] = pwd;
+      const net = String(draft.network ?? '').trim().toLowerCase();
+      if (net === 'tcp' || net === 'udp') obj['network'] = net;
+      break;
+    }
+    case 'vmess':
+    case 'vless': {
+      if (strict && !uuid) return { ok: false, reason: `${typ.toUpperCase()} 必须填写 UUID` };
+      const u: AnyObj = { uuid };
+      if (typ === 'vless' && String(draft.flow ?? '').trim()) {
+        u['flow'] = String(draft.flow).trim();
+      }
+      obj['users'] = [u];
+      break;
+    }
+    case 'trojan':
+    case 'hysteria2': {
+      if (strict && !pwd) return { ok: false, reason: `${typ} 必须填写密码` };
+      obj['users'] = [{ password: pwd }];
+      break;
+    }
+    case 'tuic': {
+      if (strict && (!uuid || !pwd)) return { ok: false, reason: 'TUIC 必须同时填写 UUID 与密码' };
+      obj['users'] = [{ uuid, password: pwd }];
+      break;
+    }
+    default:
+      if (strict) return { ok: false, reason: `不支持的协议：${typ}` };
+  }
+
+  const tlsActive = draft.tlsEnabled || typ === 'masque-server' || typ === 'hysteria2' || typ === 'tuic';
+  if (tlsActive) {
+    const tlsObj: AnyObj = draft.extraTls ? structuredClone(draft.extraTls) : {};
+    tlsObj['enabled'] = true;
+    const sn = String(draft.tlsServerName ?? '').trim();
+    if (sn) tlsObj['server_name'] = sn;
+    const reality = tlsObj['reality'] as AnyObj | undefined;
+    const hasRealityOrAcme = !!tlsObj['acme'] || Boolean(reality?.['enabled']);
+    const cert = String(draft.tlsCertPath ?? '').trim();
+    const key = String(draft.tlsKeyPath ?? '').trim();
+    if (!hasRealityOrAcme && strict && (!cert || !key)) {
+      return { ok: false, reason: '启用 TLS 时必须填写证书路径（certificate_path）与私钥路径（key_path）' };
+    }
+    if (cert) tlsObj['certificate_path'] = cert;
+    if (key) tlsObj['key_path'] = key;
+    obj['tls'] = tlsObj;
+  }
+
+  const trType = String(draft.transportType ?? '').trim().toLowerCase();
+  if (trType && typ !== 'masque-server' && typ !== 'shadowsocks' && typ !== 'hysteria2' && typ !== 'tuic') {
+    const tr: AnyObj = draft.extraTransport ? structuredClone(draft.extraTransport) : {};
+    tr['type'] = trType;
+    if (trType === 'ws' || trType === 'http' || trType === 'httpupgrade') {
+      const p = String(draft.wsPath ?? '').trim();
+      if (p) tr['path'] = p.startsWith('/') ? p : '/' + p;
+    } else if (trType === 'grpc') {
+      const sn = String(draft.grpcServiceName ?? '').trim();
+      if (strict && !sn) return { ok: false, reason: 'gRPC 传输必须填写 service_name' };
+      if (sn) tr['service_name'] = sn;
+    }
+    obj['transport'] = tr;
+  }
+
+  return { ok: true, inbound: obj };
+}

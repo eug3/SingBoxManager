@@ -177,4 +177,96 @@ const out = []; const ok = (n, c, x = '') => out.push([n, !!c, x]);
     JSON.stringify(parsed2.rules[0].domain_suffix) === JSON.stringify(['github.com']));
 }
 
+// 7) 查重结果分类过滤、统计与 4 种分组模式
+{
+  const makeCov = (idx, coverVal, coverBucket, targetBucket, kind = 'domain') => ({
+    id: `covered:${kind}:sub${idx}.${coverVal}:${targetBucket}:${idx}:1`,
+    type: 'covered',
+    scope: coverBucket === targetBucket ? 'intra' : 'cross',
+    kind,
+    norm: `sub${idx}.${coverVal}`,
+    cover: { bucket: coverBucket, line: 5, col: 1, length: coverVal.length, value: coverVal, kind: 'domain_suffix' },
+    target: { bucket: targetBucket, line: idx + 1, col: 1, length: 12, value: `sub${idx}.${coverVal}`, kind },
+    reason: `已被 ${coverBucket} 覆盖`,
+  });
+
+  const manyCn = Array.from({ length: 28 }, (_, i) => makeCov(i + 1, 'cn', 'rs-direct', 'rs-media'));
+  const twoGoogle = [
+    makeCov(1, 'google.com', 'rs-fcm', 'rs-gdirect', 'domain_suffix'),
+    makeCov(2, 'google.com', 'rs-fcm', 'rs-block', 'domain_suffix'),
+  ];
+  const exactCross = {
+    id: 'exact:ip_cidr:1.1.1.1/32',
+    type: 'exact',
+    scope: 'cross',
+    kind: 'ip_cidr',
+    norm: '1.1.1.1/32',
+    occurrences: [
+      { bucket: 'rs-a', line: 2, col: 1, length: 7, value: '1.1.1.1', kind: 'ip_cidr' },
+      { bucket: 'rs-b', line: 3, col: 1, length: 10, value: '1.1.1.1/32', kind: 'ip_cidr' },
+    ],
+    reason: '跨 2 桶重复',
+  };
+  const exactIntra = {
+    id: 'exact:domain_keyword:ngrok',
+    type: 'exact',
+    scope: 'intra',
+    kind: 'domain_keyword',
+    norm: 'ngrok',
+    occurrences: [
+      { bucket: 'rs-direct', line: 10, col: 1, length: 5, value: 'ngrok', kind: 'domain_keyword' },
+      { bucket: 'rs-direct', line: 20, col: 1, length: 5, value: 'ngrok', kind: 'domain_keyword' },
+    ],
+    reason: '桶内重复',
+  };
+
+  const sample = [...manyCn, ...twoGoogle, exactCross, exactIntra];
+
+  // exact / kind / query 过滤
+  ok('filter=exact 仅留 2 条完全重复', m.filterDuplicateItems(sample, 'exact').length === 2);
+  ok('kind=domain_suffix 过滤准确', m.filterDuplicateItems(sample, 'all', '', { kind: 'domain_suffix' }).length === 2);
+  ok('query 匹配桶名 rs-fcm 返回 2 条', m.filterDuplicateItems(sample, 'all', '', { query: 'RS-FCM' }).length === 2);
+  ok('query 匹配 1.1.1.1 返回 1 条', m.filterDuplicateItems(sample, 'all', '', { query: '1.1.1.1' }).length === 1);
+
+  // countDuplicateKinds
+  const kc = m.countDuplicateKinds(sample);
+  ok('countDuplicateKinds 各类型计数准确',
+    kc.all === 32 && kc.domain === 28 && kc.domain_suffix === 2 && kc.ip_cidr === 1 && kc.domain_keyword === 1,
+    JSON.stringify(kc));
+
+  // listDuplicateBuckets
+  const bOpts = m.listDuplicateBuckets(sample);
+  ok('listDuplicateBuckets 按涉及数降序排列',
+    bOpts[0].bucket === 'rs-direct' && bOpts[0].total === 29 && bOpts[1].bucket === 'rs-media' && bOpts[1].total === 28,
+    JSON.stringify(bOpts.slice(0, 3)));
+
+  // groupBy = 'source'
+  const bySrc = m.groupDuplicateItems(sample, 'source');
+  ok('source 分组：exact:intra 与 exact:cross 置顶，覆盖按条数降序，>25 条默认折叠',
+    bySrc.length === 4 &&
+    bySrc[0].key === 'exact:intra' &&
+    bySrc[1].key === 'exact:cross' &&
+    bySrc[2].title === 'cn' && bySrc[2].items.length === 28 && !bySrc[2].defaultExpanded &&
+    bySrc[3].title === 'google.com' && bySrc[3].items.length === 2 && bySrc[3].defaultExpanded,
+    JSON.stringify(bySrc.map((g) => [g.key, g.items.length, g.defaultExpanded])));
+
+  // groupBy = 'bucket'（exact 跨越两桶都会出现，activeBucket 置顶）
+  const byBucket = m.groupDuplicateItems(sample, 'bucket', 'rs-b');
+  ok('bucket 分组：activeBucket rs-b 置顶，rs-a 与 rs-b 都含 exactCross',
+    byBucket[0].bucketName === 'rs-b' &&
+    byBucket[0].items.some((it) => it.id === exactCross.id) &&
+    byBucket.some((g) => g.bucketName === 'rs-a' && g.items.some((it) => it.id === exactCross.id)),
+    JSON.stringify(byBucket.map((g) => [g.bucketName, g.items.length])));
+
+  // groupBy = 'kind'
+  const byKind = m.groupDuplicateItems(sample, 'kind');
+  ok('kind 分组按规范顺序 domain → domain_suffix → domain_keyword → ip_cidr 排列',
+    byKind.map((g) => g.kind).join(',') === 'domain,domain_suffix,domain_keyword,ip_cidr',
+    byKind.map((g) => g.kind).join(','));
+
+  // groupBy = 'flat'
+  const byFlat = m.groupDuplicateItems(sample, 'flat');
+  ok('flat 分组返回单组全量', byFlat.length === 1 && byFlat[0].key === 'flat' && byFlat[0].items.length === 32);
+}
+
 export const results = out;

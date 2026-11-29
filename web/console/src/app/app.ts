@@ -13,6 +13,8 @@ import { RuleEditor } from './rule-editor';
 import { VersionPane } from './version-pane';
 import { VpsPane } from './vps-pane';
 import { BackendsService } from './backends.service';
+import { PoolApiService } from './pool-api.service';
+import { SharedPoolService } from './shared-pool.service';
 import { SharedPanel } from './shared-panel';
 import { ClashService } from './clash.service';
 import { Backend, CONSOLE_VERSION, PAGE_ORIGINS } from './models';
@@ -32,6 +34,9 @@ import { Toast } from './toast';
 export class App {
   /** 后端列表服务：后端增删改、全局密钥与有效性判断 */
   readonly bsvc = inject(BackendsService);
+  /** 共享池与后端持久化：启动时挂接传输层并从 99 后端拉取（自动迁移旧 localStorage） */
+  private readonly pool = inject(SharedPoolService);
+  private readonly poolApi = inject(PoolApiService);
   /** clash_api 客户端：这里只用于探测 sing-box 版本 */
   private readonly clash = inject(ClashService);
   /** 存储体检服务：周期性探测文件通道与公网 URL */
@@ -152,6 +157,8 @@ export class App {
 
   constructor() {
     void this.bsvc.syncFromServer();
+    this.pool.attachRemote(this.poolApi);
+    void this.pool.syncFromServer();
     this.shareHealth.start(); // 每 30s 体检一次文件通道 + 公网 URL
     // 若远端同步导致列表变短、当前激活的后端下标越界，自动切回首个可用后端或规则编辑
     effect(() => {

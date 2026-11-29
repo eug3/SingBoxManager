@@ -3,7 +3,7 @@
   <div class="flowbar">
     <span class="fstat">活跃连接 <b>{{ stats().total }}</b></span>
     <span class="fstat">流动粒子 <b>{{ dots().length }}</b></span>
-    <span class="fstat">电脑 <b>{{ stats().pcs }}</b></span>
+    <span class="fstat">设备 <b>{{ stats().pcs }}</b></span>
     <span class="fstat">规则 <b>{{ stats().rules }}</b></span>
     <span class="fstat">规则卡 <b>{{ stats().ruleCards }}</b></span>
     <span class="fstat">分组 <b>{{ stats().groups }}</b></span>
@@ -12,7 +12,7 @@
     @if (stats().hitRules) {
       <span class="fstat">命中 <b>{{ stats().hitRules }}</b></span>
     }
-    <span class="fhint">采样 1.5s · 配置 30s · ①电脑 → ②路由器 → ③规则集 → ④分组 → ⑤组成员方格 → ⑥互联网 · 点 ③ 方块 / ④ 卡片可编辑 · 列头 ＋ 可新建桶 / 分组 / 节点</span>
+    <span class="fhint">采样 1.5s · 配置 30s · ①设备 → ②路由器 → ③规则集 → ④分组 → ⑤组成员方格 → ⑥互联网 · 点 ① 设备可换图标 · 点 ③ 方块 / ④ 卡片可编辑 · 列头 ＋ 可新建桶 / 分组 / 节点</span>
     @if (cfgErr()) {
       <span class="ferr">⚠ {{ cfgErr() }}</span>
     }
@@ -75,6 +75,14 @@
         <symbol id="ico-pc" viewBox="0 0 16 16">
           <rect x="1.5" y="2.5" width="13" height="8.5" rx="1.4" />
           <path d="M5 14h6M8 11v3" />
+        </symbol>
+        <symbol id="ico-phone" viewBox="0 0 16 16">
+          <rect x="4.4" y="1.4" width="7.2" height="13.2" rx="1.4" />
+          <path d="M6.8 3.2h2.4M7.3 12.6h1.4" />
+        </symbol>
+        <symbol id="ico-tablet" viewBox="0 0 16 16">
+          <rect x="2.6" y="1.8" width="10.8" height="12.4" rx="1.4" />
+          <path d="M7.2 12.1h1.6" />
         </symbol>
         <symbol id="ico-router" viewBox="0 0 16 16">
           <rect x="1.5" y="8" width="13" height="5.5" rx="1.2" />
@@ -204,7 +212,7 @@
             (n.edit ? ' editable' : '') +
             (n.pick ? ' picked' : '') +
             (n.cur ? ' cur' : '') +
-            (n.col === 'node' ? ' pickable' : '') +
+            (n.col === 'node' || (n.col === 'pc' && !!n.deviceId) ? ' pickable' : '') +
             (n.col === 'rule' && n.badge === '条件' ? ' cond' : '')
           "
           (mouseenter)="onEnter(n.key, $event)"
@@ -347,6 +355,45 @@
           </button>
           @if (p.hint) {
             <span class="fphint">{{ p.hint }}</span>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- 点 ① 设备方块后的固定弹层：切换 自动 / 电脑 / 手机 / 平板 / 路由器 图标 -->
+    @if (pickPcCard(); as pc) {
+      <div class="flowpick flowpick-pc" [style.left.px]="pc.x" [style.top.px]="pc.y" (click)="$event.stopPropagation()">
+        <div class="fphead">
+          <span class="fpname">{{ pc.label }}</span>
+          <span class="fptype" [class.sel]="pc.manual">{{ pc.modeNote }}</span>
+          <button type="button" class="fpx" title="关闭（Esc）" (click)="closePick()">✕</button>
+        </div>
+        <div class="fpinfo">{{ pc.info }}</div>
+        <div class="fpdev-grid" role="group" aria-label="选择设备图标">
+          <button
+            type="button"
+            class="fpdev-btn"
+            [class.on]="!pc.manual"
+            [title]="'自动识别（当前判断：' + pc.autoLabel + ' · ' + pc.autoReason + '）'"
+            (click)="setPcDeviceIcon(pc.deviceId, 'auto')"
+          >
+            <svg class="ficon" viewBox="0 0 16 16" width="13" height="13">
+              <use [attr.href]="pc.autoIcon" />
+            </svg>
+            <span>自动({{ pc.autoLabel }})</span>
+          </button>
+          @for (opt of deviceChoices; track opt.type) {
+            <button
+              type="button"
+              class="fpdev-btn"
+              [class.on]="pc.manual && pc.type === opt.type"
+              (click)="setPcDeviceIcon(pc.deviceId, opt.type)"
+            >
+              <svg [class]="'ficon ' + opt.tint" viewBox="0 0 16 16" width="13" height="13">
+                <use [attr.href]="opt.icon" />
+              </svg>
+              <span>{{ opt.label }}</span>
+            </button>
           }
         </div>
       </div>

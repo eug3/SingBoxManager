@@ -190,4 +190,132 @@ const out = []; const ok = (n, c, x = '') => out.push([n, !!c, x]);
     JSON.stringify(syncedClient));
 }
 
+// 9) 服务端 Client 清单标签与共享池状态匹配
+{
+  const poolMod = await import('../../.test-build/shared-pool.mjs');
+  ok('protocol label 格式化',
+    m.clientProtocolLabel('masque-client') === 'MASQUE'
+    && m.clientProtocolLabel('shadowsocks') === 'Shadowsocks'
+    && m.clientProtocolLabel('vmess') === 'VMess'
+    && m.clientProtocolLabel('hysteria2') === 'Hysteria2');
+
+  const chips = m.clientMetaChips({
+    network: 'tcp',
+    transport: 'ws',
+    path: '/rayws',
+    tls: true,
+    sni: 'skn.onino.xyz',
+    server: 'skn.onino.xyz',
+  });
+  ok('clientMetaChips 组合网络/WS/TLS', chips.join('|') === 'TCP|WS /rayws|TLS', JSON.stringify(chips));
+
+  const primaryNode = { type: 'masque-client', tag: 'ali', server: 'ali.onino.xyz', server_port: 443, password: 'pw1' };
+  const ssNode = { type: 'shadowsocks', tag: 'ali-ss', server: 'ali.onino.xyz', server_port: 65345, method: 'aes-256-gcm', password: 'ss1' };
+  const poolNodes = [
+    { id: 'p1', tag: 'ali-custom', kind: 'endpoint', sourceApi: 'vps:ali.onino.xyz', vpsHost: 'ali.onino.xyz', node: { ...primaryNode, tag: 'ali-custom' } },
+    { id: 'p2', tag: 'ali-ss', kind: 'outbound', sourceApi: 'vps-client:ali.onino.xyz', node: { ...ssNode } },
+  ];
+
+  const st1 = m.matchClientInPool({ tag: 'ali', kind: 'endpoint', primary: true, node: primaryNode }, poolNodes, 'ali.onino.xyz', poolMod.nodeFingerprint);
+  ok('主节点指纹一致识别为 synced', st1.state === 'synced' && st1.poolTag === 'ali-custom', JSON.stringify(st1));
+
+  const st2 = m.matchClientInPool({ tag: 'ali', kind: 'endpoint', primary: true, node: { ...primaryNode, server_port: 9443 } }, poolNodes, 'ali.onino.xyz', poolMod.nodeFingerprint);
+  ok('主节点端口变化识别为 drifted', st2.state === 'drifted' && st2.poolTag === 'ali-custom', JSON.stringify(st2));
+
+  const st3 = m.matchClientInPool({ tag: 'ali-ss', kind: 'outbound', primary: false, node: { ...ssNode, password: 'new' } }, poolNodes, 'ali.onino.xyz', poolMod.nodeFingerprint);
+  ok('附属节点密码变化识别为 drifted', st3.state === 'drifted' && st3.poolTag === 'ali-ss', JSON.stringify(st3));
+
+  const st4 = m.matchClientInPool({ tag: 'ali-vmess', kind: 'outbound', primary: false, node: { type: 'vmess', tag: 'ali-vmess', server: 'ali.onino.xyz', server_port: 443 } }, poolNodes, 'ali.onino.xyz', poolMod.nodeFingerprint);
+  ok('未入池节点识别为 none', st4.state === 'none', JSON.stringify(st4));
+}
+
+// 10) 服务端接入配置增删改表单与序列化
+{
+  const p = m.pickAvailableInboundPort([10000, 10001], 10000);
+  ok('pickAvailableInboundPort 避开已有端口', p !== 10000 && p >= 10000 && p <= 65535, String(p));
+  ok('prefer 可用时直接返回 prefer', m.pickAvailableInboundPort([10000], 23456) === 23456);
+
+  const ss128 = m.generateInboundSecret('ss2022-128');
+  const ss256 = m.generateInboundSecret('ss2022-256');
+  const uuid = m.generateInboundSecret('uuid');
+  ok('SS-2022 密钥长度合法且 UUID 为标准格式',
+    Buffer.from(ss128, 'base64').length === 16
+    && Buffer.from(ss256, 'base64').length === 32
+    && /^[0-9a-f-]{36}$/.test(uuid),
+    `${ss128} | ${uuid}`);
+
+  const blank = m.createBlankInboundDraft(
+    { host: 'ali.onino.xyz', sni: 'ali.onino.xyz' },
+    [{ service: 'sing-box-proxy', configPath: '/etc/sing-box-proxy/config.json', listenPort: 65345 }],
+    'shadowsocks',
+  );
+  ok('新建草稿避开 65345 并落到 sing-box-proxy',
+    blank.service === 'sing-box-proxy' && blank.listenPort !== 65345 && !!blank.password,
+    JSON.stringify(blank));
+
+  const builtBlank = m.buildServerInboundFromDraft(blank, true);
+  ok('新建草稿可编译为合法服务端入站 JSON',
+    builtBlank.ok && builtBlank.inbound.type === 'shadowsocks' && builtBlank.inbound.listen_port === blank.listenPort,
+    JSON.stringify(builtBlank));
+
+  // 编辑既有 trojan（带 fallback），修改端口后必须保留 fallback
+  const editTrojan = m.inboundDraftFromEntry({
+    tag: 'skn-sec-trojan',
+    protocol: 'trojan',
+    section: 'inbounds',
+    index: 0,
+    service: 'sing-box-proxy',
+    configPath: '/etc/sing-box-proxy/config.json',
+    sourceTag: 'trojan-in',
+    listenPort: 12443,
+    serverConfig: {
+      type: 'trojan',
+      tag: 'trojan-in',
+      listen: '::',
+      listen_port: 12443,
+      users: [{ password: 'tpw' }],
+      fallback: { server: '127.0.0.1', server_port: 80 },
+      tls: { enabled: true, server_name: 'skn-sec.onino.xyz', certificate_path: '/c.pem', key_path: '/k.pem' },
+    },
+  });
+  editTrojan.listenPort = 13443;
+  const builtTrojan = m.buildServerInboundFromDraft(editTrojan, true);
+  ok('编辑 trojan 保留 fallback 与全部 TLS 字段',
+    builtTrojan.ok && builtTrojan.inbound.listen_port === 13443 && builtTrojan.inbound.fallback?.server_port === 80 && builtTrojan.inbound.tls?.certificate_path === '/c.pem',
+    JSON.stringify(builtTrojan));
+
+  // 编辑 masque-server 保留 advertise_routes 与 version
+  const editMasque = m.inboundDraftFromEntry({
+    tag: 'ali',
+    protocol: 'masque-client',
+    section: 'endpoints',
+    index: 0,
+    service: 'sing-box-masque',
+    configPath: '/etc/sing-box-masque/config.json',
+    sourceTag: 'masque-server',
+    listenPort: 443,
+    serverConfig: {
+      type: 'masque-server',
+      tag: 'masque-server',
+      listen: '::',
+      listen_port: 443,
+      version: [3],
+      address: ['172.20.2.1/24'],
+      advertise_routes: ['0.0.0.0/0', '::/0'],
+      users: [{ username: 'masque', password: 'mpw' }],
+      mtu: 1280,
+      tls: { enabled: true, server_name: 'ali.onino.xyz', certificate_path: '/c.pem', key_path: '/k.pem' },
+    },
+  });
+  const builtMasque = m.buildServerInboundFromDraft({ ...editMasque, listenPort: 9443 }, true);
+  ok('编辑 masque-server 保留 advertise_routes 与 version',
+    builtMasque.ok && builtMasque.inbound.listen_port === 9443 && Array.isArray(builtMasque.inbound.advertise_routes) && Array.isArray(builtMasque.inbound.version),
+    JSON.stringify(builtMasque));
+
+  // 非法表单校验：端口越界 / gRPC 缺 service_name / TLS 缺证书
+  ok('端口 0 被拦截', !m.buildServerInboundFromDraft({ ...blank, listenPort: 0 }, true).ok);
+  ok('TLS 缺证书路径被拦截', !m.buildServerInboundFromDraft({ ...blank, tlsEnabled: true, tlsCertPath: '', tlsKeyPath: '' }, true).ok);
+  ok('gRPC 缺 service_name 被拦截', !m.buildServerInboundFromDraft({ ...blank, protocol: 'vless', uuid: uuid, transportType: 'grpc', grpcServiceName: '' }, true).ok);
+}
+
 export const results = out;

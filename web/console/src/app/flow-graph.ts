@@ -7,7 +7,10 @@ import {
   ActiveMarks,
   ActivityState,
   ActivityStep,
+  ClientIconOverrides,
   ClientMap,
+  DEVICE_ICON,
+  DEVICE_LABEL,
   DelayMap,
   FLOW_COLS,
   FLOW_MAX,
@@ -32,6 +35,7 @@ import {
   metaOf,
   nameOfKey,
   nodeKey,
+  resolveClientDeviceType,
   rowKey,
   splitRowKey,
   str,
@@ -178,6 +182,7 @@ export function buildFlow(
   delays?: DelayMap,
   activeEdges?: ReadonlySet<string>,
   activeNodes?: ReadonlySet<string>,
+  deviceOpts?: { overrides?: ClientIconOverrides; routerHosts?: ReadonlySet<string> },
 ): FlowLayout {
   const routerName = stat.routerName || 'sing-box';
   const routerKey = nodeKey('router', routerName);
@@ -395,6 +400,12 @@ export function buildFlow(
     .map(([key, a]) => {
       const ips = [...a.ips].sort(cmpName);
       const ipText = ips.length ? ips.join('、') : '本机';
+      const deviceId = (a.mac || ips[0] || '').trim().toLowerCase();
+      const dev = resolveClientDeviceType(
+        { name: a.name, mac: a.mac, ips, routerHosts: deviceOpts?.routerHosts },
+        deviceOpts?.overrides,
+      );
+      const devNote = dev.manual ? `${DEVICE_LABEL[dev.type]}（手动指定）` : `${DEVICE_LABEL[dev.type]}（${dev.inferred.reason}）`;
       return {
         key,
         name: a.name || a.mac || ips[0] || '本机',
@@ -404,12 +415,22 @@ export function buildFlow(
         kind: 'proxy' as FlowKind,
         stat: false,
         order: 0,
+        rowIcon: DEVICE_ICON[dev.type],
+        deviceId,
+        deviceType: dev.type,
+        deviceManual: dev.manual,
+        deviceAutoType: dev.inferred.type,
+        deviceAutoReason: dev.inferred.reason,
         tip: [
           `主机名 ${a.name || '—'}`,
+          `设备 ${devNote}`,
           `MAC ${a.mac || '—'}`,
           `IP ${ipText}${ips.length > 1 ? `（同 MAC 合并 ${ips.length} 个 IP）` : ''}`,
           `连接数 ${a.count}`,
-        ].join('\n'),
+          deviceId ? '点击可切换设备图标' : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
       };
     });
   if (!pcNodes.length) {

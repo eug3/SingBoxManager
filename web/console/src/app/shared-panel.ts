@@ -64,7 +64,7 @@ interface RouterView {
  *   ② 共享规则：把某台路由的**组名**拖进池子（连带它挂的整套 rule_set），
  *      再在目标路由上「套用到本路由」——只统一 rule_set 引用，outbound / 组内节点各路由自留。
  *
- * 两个子页各有**自己的路由 tab**（甲 / 乙 …），互不影响；池子是全局的（localStorage）。
+ * 两个子页各有**自己的路由 tab**（甲 / 乙 …），互不影响；池子统一存储在 99 后端 SQLite。
  */
 @Component({
   selector: 'app-shared-panel',
@@ -481,6 +481,7 @@ export class SharedPanel implements OnInit {
     }
     void this.refreshAllDocs();
     void this.loadVpsList();
+    void this.pool.syncFromServer();
   }
 
   async loadVpsList(): Promise<void> {
@@ -635,6 +636,7 @@ export class SharedPanel implements OnInit {
     if (b) this.docs.delete(b.api);
     void this.loadCurrentView(b);
     void this.loadVpsList();
+    void this.pool.syncFromServer();
   }
 
   /* ── ① 共享节点池 ── */

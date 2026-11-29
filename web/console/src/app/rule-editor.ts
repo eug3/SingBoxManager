@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,8 +19,12 @@ import { ConfirmService } from './confirm.service';
 import { ToastService } from './toast.service';
 import {
   RemoveRuleEntryResult,
+  RuleDupBucketOption,
   RuleDupFilter,
+  RuleDupGroup,
+  RuleDupGroupBy,
   RuleDupItem,
+  RuleDupKindFilter,
   RuleDupOccurrence,
   RuleDupResp,
   RuleSearchFileResult,
@@ -27,8 +32,11 @@ import {
   cleanIntraBucketDuplicates,
   closeOtherTabsOrder,
   closeTabOrder,
+  countDuplicateKinds,
   filterDuplicateItems,
+  groupDuplicateItems,
   isTabDirty,
+  listDuplicateBuckets,
   mergeSearchWithDrafts,
   openTabOrder,
   removeRuleEntryFromJson,
@@ -119,7 +127,7 @@ function hasJsonSource(b: BucketInfo): boolean {
 @Component({
   selector: 'app-rule-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MonacoEditorComponent],
+  imports: [NgTemplateOutlet, MonacoEditorComponent],
   templateUrl: './rule-editor.html',
 })
 export class RuleEditor implements OnInit, OnDestroy {
@@ -184,7 +192,12 @@ export class RuleEditor implements OnInit, OnDestroy {
   readonly dedupErr = signal('');
   readonly dedupReport = signal<RuleDupResp | null>(null);
   readonly dedupFilter = signal<RuleDupFilter>('all');
-  readonly dedupOnlyCurrent = signal(false);
+  readonly dedupKindFilter = signal<RuleDupKindFilter>('all');
+  readonly dedupBucketFilter = signal('');
+  readonly dedupQuery = signal('');
+  readonly dedupGroupBy = signal<RuleDupGroupBy>('source');
+  readonly dedupGroupOpen = signal<Record<string, boolean>>({});
+  readonly dedupGroupLimit = signal<Record<string, number>>({});
   private dedupSeq = 0;
 
   readonly key = computed(() => this.bsvc.globalKey());
@@ -224,13 +237,42 @@ export class RuleEditor implements OnInit, OnDestroy {
     });
   });
 
+  readonly dedupOnlyCurrent = computed(
+    () => !!this.bucket() && this.dedupBucketFilter() === this.bucket(),
+  );
+
+  readonly dedupHasActiveFilters = computed(
+    () =>
+      this.dedupFilter() !== 'all' ||
+      this.dedupKindFilter() !== 'all' ||
+      !!this.dedupBucketFilter() ||
+      !!this.dedupQuery().trim(),
+  );
+
+  /** 按范围、桶名和搜索关键字过滤（暂不过滤规则类型），供类型胶囊实时计数 */
+  readonly dedupBaseSlice = computed(() =>
+    filterDuplicateItems(this.dedupReport()?.items ?? [], this.dedupFilter(), this.dedupBucketFilter(), {
+      query: this.dedupQuery(),
+    }),
+  );
+
+  readonly dedupKindCounts = computed(() => countDuplicateKinds(this.dedupBaseSlice()));
+
+  readonly dedupBucketOptions = computed<RuleDupBucketOption[]>(() =>
+    listDuplicateBuckets(this.dedupReport()?.items ?? []),
+  );
+
   /** 过滤后的查重结果列表 */
   readonly dedupFilteredItems = computed(() =>
-    filterDuplicateItems(
-      this.dedupReport()?.items ?? [],
-      this.dedupFilter(),
-      this.dedupOnlyCurrent() ? this.bucket() : '',
-    ),
+    filterDuplicateItems(this.dedupReport()?.items ?? [], this.dedupFilter(), this.dedupBucketFilter(), {
+      kind: this.dedupKindFilter(),
+      query: this.dedupQuery(),
+    }),
+  );
+
+  /** 按当前分组模式整理后的查重分组 */
+  readonly dedupGroups = computed<RuleDupGroup[]>(() =>
+    groupDuplicateItems(this.dedupFilteredItems(), this.dedupGroupBy(), this.bucket()),
   );
 
   /** 总查重问题数（完全重复组 + 覆盖条目数） */
@@ -618,8 +660,70 @@ export class RuleEditor implements OnInit, OnDestroy {
     this.dedupFilter.set(f);
   }
 
+  setDedupKindFilter(k: RuleDupKindFilter): void {
+    this.dedupKindFilter.set(k);
+  }
+
+  setDedupBucketFilter(b: string): void {
+    this.dedupBucketFilter.set(b);
+  }
+
+  setDedupQuery(q: string): void {
+    this.dedupQuery.set(q);
+  }
+
   toggleDedupOnlyCurrent(): void {
-    this.dedupOnlyCurrent.update((v) => !v);
+    const b = this.bucket();
+    if (!b) return;
+    this.dedupBucketFilter.set(this.dedupBucketFilter() === b ? '' : b);
+  }
+
+  resetDedupFilters(): void {
+    this.dedupFilter.set('all');
+    this.dedupKindFilter.set('all');
+    this.dedupBucketFilter.set('');
+    this.dedupQuery.set('');
+  }
+
+  setDedupGroupBy(g: RuleDupGroupBy): void {
+    this.dedupGroupBy.set(g);
+    this.dedupGroupOpen.set({});
+    this.dedupGroupLimit.set({});
+  }
+
+  isDedupGroupExpanded(g: RuleDupGroup): boolean {
+    return this.dedupGroupOpen()[g.key] ?? g.defaultExpanded;
+  }
+
+  toggleDedupGroup(g: RuleDupGroup): void {
+    const next = !this.isDedupGroupExpanded(g);
+    this.dedupGroupOpen.update((m) => ({ ...m, [g.key]: next }));
+  }
+
+  setAllDedupGroups(expanded: boolean): void {
+    const next: Record<string, boolean> = {};
+    for (const g of this.dedupGroups()) {
+      next[g.key] = expanded;
+    }
+    this.dedupGroupOpen.set(next);
+  }
+
+  private groupPageLimit(key: string): number {
+    return this.dedupGroupLimit()[key] ?? (key === 'flat' ? 80 : 40);
+  }
+
+  visibleGroupItems(g: RuleDupGroup): RuleDupItem[] {
+    const limit = this.groupPageLimit(g.key);
+    return g.items.length > limit ? g.items.slice(0, limit) : g.items;
+  }
+
+  remainingInGroup(g: RuleDupGroup): number {
+    return Math.max(0, g.items.length - this.groupPageLimit(g.key));
+  }
+
+  showMoreInGroup(key: string, step = 80): void {
+    const cur = this.groupPageLimit(key);
+    this.dedupGroupLimit.update((m) => ({ ...m, [key]: cur + step }));
   }
 
   async runDedupScan(): Promise<void> {
@@ -642,7 +746,8 @@ export class RuleEditor implements OnInit, OnDestroy {
     }
   }
 
-  jumpToOccurrence(occ: RuleDupOccurrence): void {
+  jumpToOccurrence(occ: RuleDupOccurrence, ev?: Event): void {
+    ev?.stopPropagation();
     this.openBucket(occ.bucket, { line: occ.line, col: occ.col, length: occ.length });
   }
 
@@ -711,16 +816,22 @@ export class RuleEditor implements OnInit, OnDestroy {
     void this.runDedupScan();
   }
 
+  async cleanBucketIntraDuplicates(targetBucket: string, ev?: Event): Promise<void> {
+    ev?.stopPropagation();
+    const items = this.dedupReport()?.items ?? [];
+    if (!targetBucket) return;
+    await this.applyBufferMutation(
+      targetBucket,
+      (src) => cleanIntraBucketDuplicates(src, targetBucket, items),
+      (n) => `已从 ${targetBucket}.json 缓冲区清理 ${n} 处桶内冗余（尚未发布，核对后请点「发布」）`,
+      `${targetBucket}.json 当前没有可安全自动清理的桶内冗余`,
+    );
+  }
+
   async cleanCurrentBucketDuplicates(): Promise<void> {
     const b = this.bucket();
-    const items = this.dedupReport()?.items ?? [];
     if (!b) return;
-    await this.applyBufferMutation(
-      b,
-      (src) => cleanIntraBucketDuplicates(src, b, items),
-      (n) => `已从 ${b}.json 缓冲区清理 ${n} 处桶内冗余（尚未发布，核对后请点「发布」）`,
-      `${b}.json 当前没有可安全自动清理的桶内冗余`,
-    );
+    await this.cleanBucketIntraDuplicates(b);
   }
 
   async dedupExactInBucket(item: RuleDupItem, bucketName: string, keepFirst: boolean): Promise<void> {

@@ -9,6 +9,24 @@ import { Connection, ConnMeta, LAT_LOW, LAT_MID } from './models';
 export const FLOW_COLS = ['pc', 'router', 'rule', 'group', 'node', 'cloud'] as const;
 export type FlowCol = (typeof FLOW_COLS)[number];
 
+/** ① 列终端设备类型（无法识别或电脑一律默认 pc） */
+export type ClientDeviceType = 'pc' | 'phone' | 'tablet' | 'router';
+export type ClientIconOverrides = Readonly<Record<string, ClientDeviceType>>;
+
+export const DEVICE_ICON: Record<ClientDeviceType, string> = {
+  pc: '#ico-pc',
+  phone: '#ico-phone',
+  tablet: '#ico-tablet',
+  router: '#ico-router',
+};
+
+export const DEVICE_LABEL: Record<ClientDeviceType, string> = {
+  pc: '电脑',
+  phone: '手机',
+  tablet: '平板',
+  router: '路由器',
+};
+
 /** 节点视觉类别：直连灰 / 代理蓝 / 拦截红 */
 export type FlowKind = 'direct' | 'proxy' | 'block';
 
@@ -107,6 +125,11 @@ export interface FlowNode {
   proto?: string;
   group?: string;
   rowIcon?: string;
+  deviceId?: string;
+  deviceType?: ClientDeviceType;
+  deviceManual?: boolean;
+  deviceAutoType?: ClientDeviceType;
+  deviceAutoReason?: string;
   band?: number;
   lat?: number;
   latState?: LatState;
@@ -275,6 +298,11 @@ export interface FlowNodeGeom {
   labelX: number;
   labelAnchor: 'start' | 'middle' | 'end';
   tip: string;
+  deviceId?: string;
+  deviceType?: ClientDeviceType;
+  deviceManual?: boolean;
+  deviceAutoType?: ClientDeviceType;
+  deviceAutoReason?: string;
   band?: number;
   latState?: LatState;
   active?: boolean;
@@ -306,7 +334,7 @@ export interface FlowGeom {
 
 /** 六列列头文案（①②③④⑤⑥ 与 FLOW_COLS 一一对应） */
 export const FLOW_HEADERS: { mark: string; title: string; sub: string; icon: string }[] = [
-  { mark: '①', title: '电脑', sub: '按源 IP', icon: '#ico-pc' },
+  { mark: '①', title: '设备', sub: '按源 IP', icon: '#ico-pc' },
   { mark: '②', title: '路由器', sub: 'sing-box', icon: '#ico-router' },
   { mark: '③', title: '规则集', sub: '一个桶一格 · 悬停看名字', icon: '#ico-rule' },
   { mark: '④', title: '分组', sub: 'Selector / URLTest', icon: '#ico-group' },
@@ -502,4 +530,75 @@ export function latTextOf(delay: number | null | undefined, st: LatState): strin
   if (st === 'none' || delay === null || delay === undefined) return '未测速';
   if (delay <= 0) return '超时/失败';
   return `${delay} ms`;
+}
+
+const RE_DEV_PC =
+  /(macbook|imac|mac[-_ ]?(?:mini|studio|pro)|thinkpad|ideapad|thinkbook|legion|desktop|laptop|workstation|minipc|proxmox|unraid|synology|qnap|truenas|fnos|电脑)|\b(?:pc|nas|pve|nuc|server|win(?:dows)?|ubuntu|debian|fedora)\b/i;
+const RE_DEV_ROUTER =
+  /(openwrt|immortalwrt|lede|istoreos|routeros|mikrotik|padavan|pandorabox|merlin|pfsense|opnsense|ikuai|glinet|nanopi|miwifi|edgerouter|unifi|tp[-_]?link|d[-_]?link|netgear|orbi|linksys|asus[-_]?rt|rt[-_](?:ax|ac)|gt[-_]?ax|redmi[-_]?(?:ax|router)|xiaomi[-_]?router|zyxel|eero|fritz|ruijie|mercusys|tenda|gateway|router|路由|网关|光猫)|\b(?:gl-[a-z0-9]+|r[2456]s|tl-[a-z0-9]+|xdr[0-9]+|deco|archer|ubnt|h3c|mesh|ap(?:[-_][a-z0-9]+)?)\b/i;
+const RE_DEV_TABLET =
+  /(ipad|tablet|平板|matepad|mediapad|mi[-_ ]?pad|xiaomi[-_ ]?pad|redmi[-_ ]?pad|galaxy[-_ ]?tab|tab[-_ ]?[sa]\d*|oppo[-_ ]?pad|vivo[-_ ]?pad|oneplus[-_ ]?pad|honor[-_ ]?pad|lenovo[-_ ]?tab|xiaoxin[-_ ]?pad|surface[-_ ]?(?:pro|go)|kindle|fire[-_ ]?hd)|\b(?:sm-[txp]\d+[a-z0-9]*|pad)\b/i;
+const RE_DEV_PHONE =
+  /(iphone|android|pixel|xiaomi|redmi|huawei|honor|oppo|vivo|realme|oneplus|iqoo|meizu|nubia|galaxy|xperia|nothing[-_ ]?phone|rog[-_ ]?phone|smartphone|手机)|\b(?:sm-[gsafn]\d+[a-z0-9]*|poco|moto[-_ ]?[a-z0-9]*|mi[-_]?(?:1\d|mix)|mate[-_]?\d{2}|nova[-_]?\d*|find[-_ ]?x\d*|phone|mobile)\b/i;
+const RE_LAN_GATEWAY_IP = /^(192\.168\.\d+\.1|10\.\d+\.\d+\.1|172\.(?:1[6-9]|2\d|3[01])\.\d+\.1)$/;
+
+/** 根据主机名 / 已纳管路由器 IP / 网关 IP 自动推断设备类型（未知与普通主机默认电脑） */
+export function inferClientDeviceType(info: {
+  name?: string;
+  mac?: string;
+  ips?: readonly string[];
+  routerHosts?: ReadonlySet<string>;
+}): { type: ClientDeviceType; reason: string } {
+  const name = String(info?.name ?? '').trim();
+  const ips = info?.ips ?? [];
+
+  if (name) {
+    if (RE_DEV_PC.test(name)) return { type: 'pc', reason: '主机名识别为电脑/服务器' };
+    if (RE_DEV_ROUTER.test(name)) return { type: 'router', reason: '主机名识别为路由器' };
+    if (RE_DEV_TABLET.test(name)) return { type: 'tablet', reason: '主机名识别为平板' };
+    if (RE_DEV_PHONE.test(name)) return { type: 'phone', reason: '主机名识别为手机' };
+  }
+
+  for (const rawIp of ips) {
+    const ip = String(rawIp ?? '').trim();
+    if (!ip) continue;
+    if (info?.routerHosts?.has(ip)) return { type: 'router', reason: '已纳管路由器 IP' };
+    if (!name && RE_LAN_GATEWAY_IP.test(ip)) return { type: 'router', reason: '局域网网关 IP' };
+  }
+
+  return { type: 'pc', reason: '默认电脑图标' };
+}
+
+function isValidDeviceType(v: unknown): v is ClientDeviceType {
+  return v === 'pc' || v === 'phone' || v === 'tablet' || v === 'router';
+}
+
+/** 结合手动覆盖记录（MAC 优先，其次 IP）与自动识别结果返回最终设备类型 */
+export function resolveClientDeviceType(
+  info: {
+    name?: string;
+    mac?: string;
+    ips?: readonly string[];
+    routerHosts?: ReadonlySet<string>;
+  },
+  overrides?: ClientIconOverrides | null,
+): {
+  type: ClientDeviceType;
+  manual: boolean;
+  inferred: { type: ClientDeviceType; reason: string };
+} {
+  const inferred = inferClientDeviceType(info);
+  if (overrides) {
+    const mac = String(info?.mac ?? '').trim().toLowerCase();
+    if (mac && isValidDeviceType(overrides[mac])) {
+      return { type: overrides[mac], manual: true, inferred };
+    }
+    for (const rawIp of info?.ips ?? []) {
+      const ip = String(rawIp ?? '').trim().toLowerCase();
+      if (ip && isValidDeviceType(overrides[ip])) {
+        return { type: overrides[ip], manual: true, inferred };
+      }
+    }
+  }
+  return { type: inferred.type, manual: false, inferred };
 }

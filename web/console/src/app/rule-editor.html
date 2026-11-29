@@ -1,5 +1,5 @@
-<!-- 规则编辑主 tab：左侧（文件树 / VS Code 式多文件检索）＋ 右侧（多文件标签栏 → 工具条 → Monaco → 校验条 → 结果条） -->
-<div class="ra-page" (document:keydown)="onGlobalKeydown($event)">
+<!-- 规则编辑主 tab：左侧（文件树 / VS Code 式多文件检索 / 自动查重分组）＋ 右侧（多文件标签栏 → 工具条 → Monaco → 校验条 → 结果条） -->
+<div class="ra-page" [class.dedup-open]="toolPanel() === 'dedup'" (document:keydown)="onGlobalKeydown($event)">
   <aside class="ra-side">
     <div class="ra-sidehd">
       <span class="ra-sidetitle">📁 规则桶</span>
@@ -112,10 +112,45 @@
           }
         </div>
 
+        <div class="ra-deduptool">
+          <input
+            type="search"
+            [value]="dedupQuery()"
+            (input)="setDedupQuery($any($event.target).value)"
+            placeholder="过滤域名 / 桶名 / IP…"
+            aria-label="过滤查重结果"
+          />
+          @if (dedupQuery()) {
+            <button type="button" class="ra-searchopt" (click)="setDedupQuery('')" title="清空过滤">✕</button>
+          }
+          <select class="ra-dedupselect"
+                  [value]="dedupBucketFilter()"
+                  (change)="setDedupBucketFilter($any($event.target).value)"
+                  aria-label="按规则桶筛选">
+            <option value="" [selected]="!dedupBucketFilter()">全部桶 ({{ dedupBucketOptions().length }})</option>
+            @for (bo of dedupBucketOptions(); track bo.bucket) {
+              <option [value]="bo.bucket" [selected]="dedupBucketFilter() === bo.bucket">
+                {{ bo.bucket }} ({{ bo.total }})
+              </option>
+            }
+          </select>
+          @if (bucket()) {
+            <button type="button" class="ra-dchip" [class.on]="dedupOnlyCurrent()" (click)="toggleDedupOnlyCurrent()"
+                    [attr.title]="'只看涉及 ' + bucket() + '.json 的条目'">
+              当前桶
+            </button>
+          }
+        </div>
+
         <div class="ra-dedupfilters">
           <button type="button" class="ra-dchip" [class.on]="dedupFilter() === 'all'" (click)="setDedupFilter('all')">
             全部 {{ rep.items.length }}
           </button>
+          @if (rep.summary.exactGroups > 0 || dedupFilter() === 'exact') {
+            <button type="button" class="ra-dchip" [class.on]="dedupFilter() === 'exact'" (click)="setDedupFilter('exact')">
+              完全重复 {{ rep.summary.exactGroups }}
+            </button>
+          }
           <button type="button" class="ra-dchip" [class.on]="dedupFilter() === 'intra'" (click)="setDedupFilter('intra')">
             桶内 {{ rep.summary.intraExactGroups + rep.summary.intraCoveredCount }}
           </button>
@@ -125,11 +160,48 @@
           <button type="button" class="ra-dchip" [class.on]="dedupFilter() === 'covered'" (click)="setDedupFilter('covered')">
             覆盖 {{ rep.summary.coveredCount }}
           </button>
-          @if (bucket()) {
-            <button type="button" class="ra-dchip" [class.on]="dedupOnlyCurrent()" (click)="toggleDedupOnlyCurrent()"
-                    [attr.title]="'只看涉及 ' + bucket() + '.json 的条目'">
-              仅当前桶
-            </button>
+          @if (dedupHasActiveFilters()) {
+            <button type="button" class="ra-dchip reset" (click)="resetDedupFilters()">重置</button>
+          }
+        </div>
+
+        <div class="ra-dedupkinds">
+          <button type="button" class="ra-dchip" [class.on]="dedupKindFilter() === 'all'" (click)="setDedupKindFilter('all')">
+            全类型 {{ dedupKindCounts().all }}
+          </button>
+          <button type="button" class="ra-dchip" [class.on]="dedupKindFilter() === 'domain'" (click)="setDedupKindFilter('domain')">
+            domain {{ dedupKindCounts().domain }}
+          </button>
+          <button type="button" class="ra-dchip" [class.on]="dedupKindFilter() === 'domain_suffix'" (click)="setDedupKindFilter('domain_suffix')">
+            suffix {{ dedupKindCounts().domain_suffix }}
+          </button>
+          <button type="button" class="ra-dchip" [class.on]="dedupKindFilter() === 'domain_keyword'" (click)="setDedupKindFilter('domain_keyword')">
+            keyword {{ dedupKindCounts().domain_keyword }}
+          </button>
+          <button type="button" class="ra-dchip" [class.on]="dedupKindFilter() === 'ip_cidr'" (click)="setDedupKindFilter('ip_cidr')">
+            ip {{ dedupKindCounts().ip_cidr }}
+          </button>
+        </div>
+
+        <div class="ra-dedupgroupbar">
+          <span class="dim">分组</span>
+          <button type="button" class="ra-gbtn" [class.on]="dedupGroupBy() === 'source'" (click)="setDedupGroupBy('source')">
+            按覆盖源
+          </button>
+          <button type="button" class="ra-gbtn" [class.on]="dedupGroupBy() === 'bucket'" (click)="setDedupGroupBy('bucket')">
+            按桶
+          </button>
+          <button type="button" class="ra-gbtn" [class.on]="dedupGroupBy() === 'kind'" (click)="setDedupGroupBy('kind')">
+            按类型
+          </button>
+          <button type="button" class="ra-gbtn" [class.on]="dedupGroupBy() === 'flat'" (click)="setDedupGroupBy('flat')">
+            平铺
+          </button>
+          @if (dedupGroupBy() !== 'flat' && dedupGroups().length > 0) {
+            <span class="ra-gactions">
+              <button type="button" class="ra-gbtn" (click)="setAllDedupGroups(true)">全展</button>
+              <button type="button" class="ra-gbtn" (click)="setAllDedupGroups(false)">全收</button>
+            </span>
           }
         </div>
 
@@ -142,64 +214,66 @@
         }
 
         <div class="ra-tree ra-duplist">
-          @for (it of dedupFilteredItems(); track it.id + ':' + $index) {
-            <div class="ra-dupitem">
-              <div class="ra-duphd">
-                <span class="ra-duptag"
-                      [class.intra]="it.scope === 'intra'"
-                      [class.cross]="it.scope === 'cross'"
-                      [class.both]="it.scope === 'both'"
-                      [class.covered]="it.type === 'covered'">
-                  @if (it.type === 'exact') {
-                    {{ it.scope === 'intra' ? '桶内重复' : (it.scope === 'cross' ? '跨桶重复' : '桶内+跨桶') }}
-                  } @else {
-                    {{ it.scope === 'intra' ? '桶内覆盖' : '跨桶覆盖' }}
-                  }
-                </span>
-                <span class="ra-dupkind">{{ it.kind }}</span>
-                <span class="ra-dupval" [attr.title]="it.norm">{{ it.norm }}</span>
-              </div>
-              <div class="ra-dupreason">{{ it.reason }}</div>
-
-              @if (it.type === 'exact' && it.occurrences?.length) {
-                @for (occ of it.occurrences!; track $index) {
-                  <div class="ra-dupocc" (click)="jumpToOccurrence(occ)"
-                       [attr.title]="'定位到 ' + occ.bucket + '.json 第 ' + occ.line + ' 行'">
-                    <span class="ra-fname">{{ occ.bucket }}.json:{{ occ.line }}</span>
-                    <span class="dim">{{ occ.value }}</span>
+          @for (g of dedupGroups(); track g.key) {
+            @if (dedupGroupBy() === 'flat') {
+              @for (it of visibleGroupItems(g); track it.id + ':' + $index) {
+                <ng-container [ngTemplateOutlet]="dupItemTpl" [ngTemplateOutletContext]="{ $implicit: it, compact: false }" />
+              }
+              @if (remainingInGroup(g) > 0) {
+                <button type="button" class="ra-dupmore" (click)="showMoreInGroup(g.key)">
+                  显示其余 {{ remainingInGroup(g) }} 条…
+                </button>
+              }
+            } @else {
+              <div class="ra-dgrp">
+                <div class="ra-dgrphd" (click)="toggleDedupGroup(g)">
+                  <div class="ra-dgrprow">
+                    <span class="ra-caret">{{ isDedupGroupExpanded(g) ? '▾' : '▸' }}</span>
+                    <span class="ra-duptag"
+                          [class.intra]="g.badgeClass === 'intra'"
+                          [class.cross]="g.badgeClass === 'cross'"
+                          [class.both]="g.badgeClass === 'both'"
+                          [class.covered]="g.badgeClass === 'covered'"
+                          [class.kind]="g.badgeClass === 'kind'">
+                      {{ g.badge }}
+                    </span>
+                    <span class="ra-dgrptitle" [attr.title]="g.title">{{ g.title }}</span>
+                    <span class="ra-scnt">{{ g.items.length }}</span>
                   </div>
-                }
-                <div class="ra-dupbtns">
-                  @for (bName of uniqueBucketsOf(it); track bName) {
-                    @if (bucketOccCount(it, bName) >= 2) {
-                      <button type="button" class="mini ra-dupbtn" (click)="dedupExactInBucket(it, bName, true)">
-                        {{ bName }} 保留首条
-                      </button>
-                    } @else if (it.scope !== 'intra') {
-                      <button type="button" class="mini ra-dupbtn" (click)="dedupExactInBucket(it, bName, false)">
-                        从 {{ bName }} 移除
+                  <div class="ra-dgrpsub">
+                    <span class="ra-dgrpsubtxt">{{ g.subtitle }}</span>
+                    @if (g.coverOcc; as cov) {
+                      <button type="button" class="mini ra-dgrpjump" (click)="jumpToOccurrence(cov, $event)"
+                              [attr.title]="'跳转到覆盖源 ' + cov.bucket + '.json:' + cov.line">
+                        {{ cov.bucket }}:{{ cov.line }} ↗
                       </button>
                     }
-                  }
+                    @if (g.bucketName && g.intraCount > 0) {
+                      <button type="button" class="mini acc ra-dgrpjump"
+                              (click)="cleanBucketIntraDuplicates(g.bucketName, $event)">
+                        清理桶内 {{ g.intraCount }}
+                      </button>
+                    }
+                  </div>
                 </div>
-              } @else if (it.type === 'covered' && it.target && it.cover) {
-                <div class="ra-dupocc" (click)="jumpToOccurrence(it.target)"
-                     [attr.title]="'点击跳转到待清理子条目'">
-                  <span class="ra-fname">子条目 {{ it.target.bucket }}.json:{{ it.target.line }}</span>
-                  <span class="dim">{{ it.target.value }}</span>
-                </div>
-                <div class="ra-dupocc" (click)="jumpToOccurrence(it.cover)"
-                     [attr.title]="'点击跳转到覆盖它的宽泛规则'">
-                  <span class="ra-fname">覆盖源 {{ it.cover.bucket }}.json:{{ it.cover.line }}</span>
-                  <span class="dim">{{ it.cover.value }}</span>
-                </div>
-                <div class="ra-dupbtns">
-                  <button type="button" class="mini ra-dupbtn" (click)="removeCoveredEntry(it)">
-                    从 {{ it.target.bucket }} 移除此冗余
-                  </button>
-                </div>
-              }
-            </div>
+
+                @if (isDedupGroupExpanded(g)) {
+                  <div class="ra-dgrpbody">
+                    @for (it of visibleGroupItems(g); track it.id + ':' + $index) {
+                      <ng-container
+                        [ngTemplateOutlet]="dupItemTpl"
+                        [ngTemplateOutletContext]="{ $implicit: it, compact: dedupGroupBy() === 'source' && it.type === 'covered' }"
+                      />
+                    }
+                    @if (remainingInGroup(g) > 0) {
+                      <button type="button" class="ra-dupmore" (click)="showMoreInGroup(g.key)">
+                        展开其余 {{ remainingInGroup(g) }} 条…
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
           } @empty {
             <div class="ra-empty">
               {{ rep.items.length === 0 ? '✓ 全部规则桶未发现重复或被覆盖冗余条目' : '当前筛选条件下无条目' }}
@@ -208,6 +282,83 @@
         </div>
       }
     }
+
+    <ng-template #dupItemTpl let-it let-compact="compact">
+      @if (compact && it.type === 'covered' && it.target) {
+        <div class="ra-dupitem compact">
+          <div class="ra-dupcompact">
+            <div class="ra-dupocc" (click)="jumpToOccurrence(it.target, $event)"
+                 [attr.title]="'点击跳转到待清理子条目 ' + it.target.bucket + '.json:' + it.target.line">
+              <span class="ra-fname">{{ it.target.bucket }}.json:{{ it.target.line }}</span>
+              <span class="ra-dupkind">{{ it.kind }}</span>
+              <span class="ra-dupval">{{ it.target.value }}</span>
+            </div>
+            <button type="button" class="mini ra-dupbtn" (click)="removeCoveredEntry(it)"
+                    [attr.title]="'从 ' + it.target.bucket + '.json 移除'">
+              移除
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="ra-dupitem">
+          <div class="ra-duphd">
+            <span class="ra-duptag"
+                  [class.intra]="it.scope === 'intra'"
+                  [class.cross]="it.scope === 'cross'"
+                  [class.both]="it.scope === 'both'"
+                  [class.covered]="it.type === 'covered'">
+              @if (it.type === 'exact') {
+                {{ it.scope === 'intra' ? '桶内重复' : (it.scope === 'cross' ? '跨桶重复' : '桶内+跨桶') }}
+              } @else {
+                {{ it.scope === 'intra' ? '桶内覆盖' : '跨桶覆盖' }}
+              }
+            </span>
+            <span class="ra-dupkind">{{ it.kind }}</span>
+            <span class="ra-dupval" [attr.title]="it.norm">{{ it.norm }}</span>
+          </div>
+          <div class="ra-dupreason">{{ it.reason }}</div>
+
+          @if (it.type === 'exact' && it.occurrences?.length) {
+            @for (occ of it.occurrences!; track $index) {
+              <div class="ra-dupocc" (click)="jumpToOccurrence(occ, $event)"
+                   [attr.title]="'定位到 ' + occ.bucket + '.json 第 ' + occ.line + ' 行'">
+                <span class="ra-fname">{{ occ.bucket }}.json:{{ occ.line }}</span>
+                <span class="dim">{{ occ.value }}</span>
+              </div>
+            }
+            <div class="ra-dupbtns">
+              @for (bName of uniqueBucketsOf(it); track bName) {
+                @if (bucketOccCount(it, bName) >= 2) {
+                  <button type="button" class="mini ra-dupbtn" (click)="dedupExactInBucket(it, bName, true)">
+                    {{ bName }} 保留首条
+                  </button>
+                } @else if (it.scope !== 'intra') {
+                  <button type="button" class="mini ra-dupbtn" (click)="dedupExactInBucket(it, bName, false)">
+                    从 {{ bName }} 移除
+                  </button>
+                }
+              }
+            </div>
+          } @else if (it.type === 'covered' && it.target && it.cover) {
+            <div class="ra-dupocc" (click)="jumpToOccurrence(it.target, $event)"
+                 [attr.title]="'点击跳转到待清理子条目'">
+              <span class="ra-fname">子条目 {{ it.target.bucket }}.json:{{ it.target.line }}</span>
+              <span class="dim">{{ it.target.value }}</span>
+            </div>
+            <div class="ra-dupocc" (click)="jumpToOccurrence(it.cover, $event)"
+                 [attr.title]="'点击跳转到覆盖它的宽泛规则'">
+              <span class="ra-fname">覆盖源 {{ it.cover.bucket }}.json:{{ it.cover.line }}</span>
+              <span class="dim">{{ it.cover.value }}</span>
+            </div>
+            <div class="ra-dupbtns">
+              <button type="button" class="mini ra-dupbtn" (click)="removeCoveredEntry(it)">
+                从 {{ it.target.bucket }} 移除此冗余
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </ng-template>
 
     @if (toolPanel() === 'none' || (toolPanel() === 'search' && !searchQuery())) {
       @if (creating()) {

@@ -243,6 +243,26 @@ export class RouterService {
     );
   }
 
+  /** 读取流向图 ① 列终端设备图标手动覆盖映射 */
+  clientIcons(): Promise<{ ok: boolean; saved: boolean; items: Record<string, string> }> {
+    return firstValueFrom(
+      this.http.get<{ ok: boolean; saved: boolean; items: Record<string, string> }>('/client-icons', {
+        headers: this.backends.vaultHeaders(),
+      }),
+    );
+  }
+
+  /** 保存流向图 ① 列终端设备图标手动覆盖映射到 99 SQLite */
+  saveClientIcons(items: Record<string, string>): Promise<{ ok: boolean; saved: boolean; items: Record<string, string> }> {
+    return firstValueFrom(
+      this.http.post<{ ok: boolean; saved: boolean; items: Record<string, string> }>(
+        '/client-icons',
+        { items },
+        { headers: this.backends.vaultHeaders(undefined, { 'Content-Type': 'application/json' }) },
+      ),
+    );
+  }
+
   /** 写入某 host 的 SSH 凭据（0600 存 SQLite） */
   setCredentials(
     b: Backend,

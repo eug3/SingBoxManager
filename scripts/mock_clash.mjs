@@ -196,6 +196,8 @@ const ROUTES = {
 };
 
 const MOCK_BACKENDS_STATE = { saved: false, items: [] };
+const MOCK_POOL_STATE = { saved: false, version: 2, nodes: [], rules: [], updatedAt: '' };
+const MOCK_CLIENT_ICONS_STATE = { saved: false, items: {} };
 
 const MOCK_VPS_ITEMS = [
   {
@@ -770,6 +772,120 @@ const server = createServer(async (req, res) => {
     MOCK_BACKENDS_STATE.items = Array.isArray(b.items) ? b.items : [];
     return json(res, { ok: true, saved: true, items: MOCK_BACKENDS_STATE.items });
   }
+  // ── 共享节点与规则池持久化（/pool）──
+  if (path === '/pool' && req.method === 'GET') {
+    return json(res, {
+      ok: true,
+      saved: MOCK_POOL_STATE.saved,
+      version: MOCK_POOL_STATE.version,
+      nodes: MOCK_POOL_STATE.nodes,
+      rules: MOCK_POOL_STATE.rules,
+      updatedAt: MOCK_POOL_STATE.updatedAt,
+    });
+  }
+  // ── 局域网客户端名册（/router/clients）与设备图标持久化（/client-icons）──
+  if (path === '/router/clients') {
+    const host = new URL(req.url, 'http://x').searchParams.get('host') || '127.0.0.1';
+    return json(res, {
+      ok: true,
+      host,
+      clients: [
+        { ip: '172.16.8.105', mac: 'aa:bb:cc:11:22:01', name: 'iPhone-15-Pro' },
+        { ip: '172.16.8.179', mac: 'aa:bb:cc:11:22:02', name: 'iPad-Pro' },
+        { ip: '172.16.8.122', mac: 'aa:bb:cc:11:22:03', name: 'OpenWrt-Main' },
+        { ip: '192.168.31.20', mac: 'aa:bb:cc:11:22:04', name: 'MacBook-Pro' },
+        { ip: '192.168.31.45', mac: 'aa:bb:cc:11:22:05', name: 'Workstation-PC' },
+      ],
+      ms: 8,
+    });
+  }
+  if (path === '/client-icons' && req.method === 'GET') {
+    return json(res, {
+      ok: true,
+      saved: MOCK_CLIENT_ICONS_STATE.saved,
+      items: MOCK_CLIENT_ICONS_STATE.items,
+    });
+  }
+  if (path === '/client-icons' && req.method === 'POST') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch {
+      return json(res, { ok: false, error: 'bad body' }, 400);
+    }
+    const clean = {};
+    for (const [k, v] of Object.entries(b.items || {})) {
+      const key = String(k || '').trim().toLowerCase();
+      const val = String(v || '').trim().toLowerCase();
+      if (!key || !val || val === 'auto') continue;
+      if (!['pc', 'phone', 'tablet', 'router'].includes(val)) {
+        return json(res, { ok: false, error: 'invalid device icon: ' + val }, 400);
+      }
+      clean[key] = val;
+    }
+    MOCK_CLIENT_ICONS_STATE.saved = true;
+    MOCK_CLIENT_ICONS_STATE.items = clean;
+    return json(res, { ok: true, saved: true, items: clean });
+  }
+  if (path === '/pool' && req.method === 'POST') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch {
+      return json(res, { ok: false, error: 'bad body' }, 400);
+    }
+    MOCK_POOL_STATE.saved = true;
+    MOCK_POOL_STATE.version = 2;
+    MOCK_POOL_STATE.nodes = Array.isArray(b.nodes) ? b.nodes : [];
+    MOCK_POOL_STATE.rules = Array.isArray(b.rules) ? b.rules : [];
+    MOCK_POOL_STATE.updatedAt = new Date().toISOString();
+    return json(res, {
+      ok: true,
+      saved: true,
+      version: 2,
+      nodes: MOCK_POOL_STATE.nodes,
+      rules: MOCK_POOL_STATE.rules,
+      updatedAt: MOCK_POOL_STATE.updatedAt,
+    });
+  }
+  // ── 局域网客户端名册（/router/clients）与设备图标持久化（/client-icons）──
+  if (path === '/router/clients') {
+    const host = new URL(req.url, 'http://x').searchParams.get('host') || '127.0.0.1';
+    return json(res, {
+      ok: true,
+      host,
+      clients: [
+        { ip: '172.16.8.105', mac: 'aa:bb:cc:11:22:01', name: 'iPhone-15-Pro' },
+        { ip: '172.16.8.179', mac: 'aa:bb:cc:11:22:02', name: 'iPad-Pro' },
+        { ip: '172.16.8.122', mac: 'aa:bb:cc:11:22:03', name: 'OpenWrt-Main' },
+        { ip: '192.168.31.20', mac: 'aa:bb:cc:11:22:04', name: 'MacBook-Pro' },
+        { ip: '192.168.31.45', mac: 'aa:bb:cc:11:22:05', name: 'Workstation-PC' },
+      ],
+      ms: 8,
+    });
+  }
+  if (path === '/client-icons' && req.method === 'GET') {
+    return json(res, {
+      ok: true,
+      saved: MOCK_CLIENT_ICONS_STATE.saved,
+      items: MOCK_CLIENT_ICONS_STATE.items,
+    });
+  }
+  if (path === '/client-icons' && req.method === 'POST') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch {
+      return json(res, { ok: false, error: 'bad body' }, 400);
+    }
+    const clean = {};
+    for (const [k, v] of Object.entries(b.items || {})) {
+      const key = String(k || '').trim().toLowerCase();
+      const val = String(v || '').trim().toLowerCase();
+      if (!key || !val || val === 'auto') continue;
+      if (!['pc', 'phone', 'tablet', 'router'].includes(val)) {
+        return json(res, { ok: false, error: 'invalid device icon: ' + val }, 400);
+      }
+      clean[key] = val;
+    }
+    MOCK_CLIENT_ICONS_STATE.saved = true;
+    MOCK_CLIENT_ICONS_STATE.items = clean;
+    return json(res, { ok: true, saved: true, items: clean });
+  }
   // 「保存并重启」链路：凭据清单 + apply（MOCK_APPLY=fail 可模拟失败，默认成功）
   if (path === '/router/credentials') {
     const need = process.env.MOCK_NOCRED === '1';
@@ -1134,6 +1250,174 @@ const server = createServer(async (req, res) => {
     }
     const kind = String(node.type || '').startsWith('masque') ? 'endpoint' : 'outbound';
     return json(res, { ok: true, host: v.host, kind, node, source, item: v });
+  }
+  if (path === '/vps/clients') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const v = MOCK_VPS_ITEMS.find((x) => x.host === b.host);
+    if (!v) return json(res, { error: '台账里没有这台 VPS：' + b.host }, 404);
+    const baseTag = (v.name || v.host).toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+    const masqueNode = {
+      type: 'masque-client',
+      tag: baseTag,
+      server: v.sni || v.host,
+      server_port: v.listenPort || 443,
+      username: 'masque',
+      password: 'mock-masque-pw',
+      version: 3,
+      tls: { enabled: true, server_name: v.sni || v.host, insecure: true },
+      mtu: 1280,
+    };
+    const ssNode = {
+      type: 'shadowsocks',
+      tag: `${baseTag}-ss`,
+      server: v.host,
+      server_port: 48960,
+      method: 'aes-256-gcm',
+      password: 'mock-ss-pw',
+    };
+    const vmNode = {
+      type: 'vmess',
+      tag: `${baseTag}-vmess`,
+      server: v.sni || v.host,
+      server_port: 443,
+      uuid: '00000000-0000-0000-0000-000000000001',
+      security: 'auto',
+      tls: { enabled: true, server_name: v.sni || v.host },
+      transport: { type: 'ws', path: '/rayws', headers: { Host: v.sni || v.host } },
+    };
+    return json(res, {
+      ok: true,
+      host: v.host,
+      source: v.sshVerified === false ? 'ledger' : 'remote',
+      probedAt: new Date().toISOString(),
+      services: v.sshVerified === false ? [] : [
+        { service: 'sing-box-masque', configPath: '/etc/sing-box-masque/config.json', active: true, state: 'active', count: 1 },
+        { service: 'sing-box-proxy', configPath: '/etc/sing-box-proxy/config.json', active: true, state: 'active', count: 2 },
+      ],
+      items: [
+        {
+          id: `sing-box-masque:masque-client:${v.listenPort || 443}`,
+          tag: masqueNode.tag,
+          protocol: 'masque-client',
+          kind: 'endpoint',
+          section: 'endpoints',
+          index: 0,
+          service: 'sing-box-masque',
+          configPath: '/etc/sing-box-masque/config.json',
+          sourceTag: 'masque-server',
+          active: true,
+          server: masqueNode.server,
+          clientPort: masqueNode.server_port,
+          listenPort: masqueNode.server_port,
+          network: 'udp',
+          tls: true,
+          sni: v.sni || v.host,
+          primary: true,
+          node: masqueNode,
+          serverConfig: {
+            type: 'masque-server',
+            tag: 'masque-server',
+            listen: '::',
+            listen_port: v.listenPort || 443,
+            users: [{ username: 'masque', password: 'mock-masque-pw' }],
+            address: [v.addrPool || '172.20.0.1/24'],
+            mtu: 1280,
+            tls: {
+              enabled: true,
+              server_name: v.sni || v.host,
+              certificate_path: '/etc/sing-box-masque/cert.pem',
+              key_path: '/etc/sing-box-masque/key.pem',
+            },
+          },
+        },
+        ...(v.sshVerified === false ? [] : [
+          {
+            id: 'sing-box-proxy:shadowsocks:48960',
+            tag: ssNode.tag,
+            protocol: 'shadowsocks',
+            kind: 'outbound',
+            section: 'inbounds',
+            index: 0,
+            service: 'sing-box-proxy',
+            configPath: '/etc/sing-box-proxy/config.json',
+            sourceTag: 'ss-in',
+            active: true,
+            server: ssNode.server,
+            clientPort: 48960,
+            listenPort: 48960,
+            network: 'tcp+udp',
+            tls: false,
+            node: ssNode,
+            serverConfig: {
+              type: 'shadowsocks',
+              tag: 'ss-in',
+              listen: '::',
+              listen_port: 48960,
+              method: 'aes-256-gcm',
+              password: 'mock-ss-pw',
+            },
+          },
+          {
+            id: 'sing-box-proxy:vmess:47923',
+            tag: vmNode.tag,
+            protocol: 'vmess',
+            kind: 'outbound',
+            section: 'inbounds',
+            index: 1,
+            service: 'sing-box-proxy',
+            configPath: '/etc/sing-box-proxy/config.json',
+            sourceTag: 'vm-in',
+            active: true,
+            server: vmNode.server,
+            clientPort: 443,
+            listenPort: 47923,
+            network: 'tcp',
+            tls: true,
+            sni: v.sni || v.host,
+            transport: 'ws',
+            path: '/rayws',
+            viaProxy: 'nginx :443 → :47923',
+            node: vmNode,
+            serverConfig: {
+              type: 'vmess',
+              tag: 'vm-in',
+              listen: '127.0.0.1',
+              listen_port: 47923,
+              users: [{ uuid: '00000000-0000-0000-0000-000000000001' }],
+              transport: { type: 'ws', path: '/rayws' },
+            },
+          },
+        ]),
+      ],
+    });
+  }
+  if (path === '/vps/inbound/upsert') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const v = MOCK_VPS_ITEMS.find((x) => x.host === b.host);
+    if (!v) return json(res, { error: '台账里没有这台 VPS：' + b.host }, 404);
+    const typ = b?.inbound?.type || 'inbound';
+    const port = b?.inbound?.listen_port || 443;
+    return json(res, {
+      ok: true,
+      host: v.host,
+      changed: true,
+      note: `已模拟应用 ${typ}:${port} 到 ${b.service || 'sing-box-proxy'}`,
+      item: v,
+    });
+  }
+  if (path === '/vps/inbound/delete') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const v = MOCK_VPS_ITEMS.find((x) => x.host === b.host);
+    if (!v) return json(res, { error: '台账里没有这台 VPS：' + b.host }, 404);
+    return json(res, {
+      ok: true,
+      host: v.host,
+      note: `已模拟删除接入 ${b.origType || ''}:${b.origPort || ''}`,
+      item: v,
+    });
   }
   if (path === '/vps/sync') {
     let b = {};

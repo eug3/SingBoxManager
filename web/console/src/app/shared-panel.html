@@ -28,6 +28,23 @@
       }
     </button>
     <span class="spacer"></span>
+    @switch (pool.syncState()) {
+      @case ('synced') {
+        <span class="shp-sync ok" [attr.title]="'已存储在后端 SQLite' + (pool.lastSyncedAt() ? ' · 更新于 ' + pool.lastSyncedAt() : '')">
+          ● 已存后端
+        </span>
+      }
+      @case ('loading') {
+        <span class="shp-sync">◌ 读取中…</span>
+      }
+      @case ('saving') {
+        <span class="shp-sync">◌ 保存到后端…</span>
+      }
+      @case ('error') {
+        <span class="shp-sync bad" [attr.title]="pool.syncError()">⚠ 同步失败</span>
+        <button class="mini" (click)="pool.retrySync()">重试</button>
+      }
+    }
     <button (click)="reload()" [disabled]="refreshing()">刷新</button>
   </div>
 
@@ -257,7 +274,7 @@
         @if (note()) {
           <div class="shp-note">{{ note() }}</div>
         }
-        <div class="shp-foot dim small">存本浏览器（localStorage）；换设备用「导出 / 导入 JSON」搬。池内节点保留完整密钥字段，别外发。</div>
+        <div class="shp-foot dim small">已存储在服务端 SQLite，跨设备自动同步；仍支持「导出 / 导入 JSON」备份迁移（含完整密钥字段，切勿外发）。</div>
       </section>
     </div>
   }
@@ -463,7 +480,7 @@
         <div class="shp-foot dim small">
           只认同名：目标路由只要有同名出口就能挂这套规则集（已有规则就地统一，没有就地加一条）。
           <b>已应用</b> = 所有有这个组名的路由都用同一套规则集；<b>未应用</b> = 各路由仍各自管理。
-          状态按各路由实际配置实时判定，也可手动标记。
+          状态按各路由实际配置实时判定，也可手动标记；共享规则池已存储在服务端 SQLite，跨设备自动同步。
         </div>
       </section>
     </div>

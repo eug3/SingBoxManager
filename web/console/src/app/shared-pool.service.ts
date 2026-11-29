@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { AnyObj, ConfigDoc, endpoints, outbounds } from './config-ops';
-import { storageGet, storageRemove, storageSet } from './util';
+import { errMsg, storageGet, storageRemove, storageSet } from './util';
 import {
   PoolKind,
   PoolNode,
@@ -22,10 +22,24 @@ export {
   unknownRouters,
 } from './shared-pool-model';
 
-interface PoolState {
-  version: 2;
+export interface PoolRemoteState {
+  version: number;
   nodes: PoolNode[];
   rules: PoolRules[];
+}
+
+export interface PoolRemoteResp {
+  ok: boolean;
+  saved: boolean;
+  version: number;
+  nodes: PoolNode[];
+  rules: PoolRules[];
+  updatedAt?: string;
+}
+
+export interface PoolRemoteTransport {
+  fetch(): Promise<PoolRemoteResp>;
+  save(state: PoolRemoteState): Promise<PoolRemoteResp>;
 }
 
 const KEY = 'sbm.sharedPool.v2';
@@ -33,17 +47,59 @@ const KEY_V1 = 'sbm.sharedPool.v1';
 
 /**
  * 共享池 — 跨后端的「可复用配置元素」仓库。
- * 注意：故意不用 Angular inject()，以便 Node 单测直接 `new SharedPoolService()`。
+ * 默认持久化到 99 后端 SQLite（attachRemote 后生效，首次升级自动迁移浏览器旧 localStorage）；
+ * 故意不用 Angular inject()，以便 Node 单测直接 `new SharedPoolService()`。
  */
 @Injectable({ providedIn: 'root' })
 export class SharedPoolService {
   readonly nodes = signal<PoolNode[]>([]);
   readonly rules = signal<PoolRules[]>([]);
+  readonly syncState = signal<'local' | 'loading' | 'saving' | 'synced' | 'error'>('local');
+  readonly syncError = signal('');
+  readonly lastSyncedAt = signal('');
+
+  private remote: PoolRemoteTransport | null = null;
+  private hasLegacyLocalData = false;
+  private mutationEpoch = 0;
+  private pushDirty = false;
+  private pushPendingRetry = false;
+  private pushPromise: Promise<boolean> | null = null;
+  private syncPromise: Promise<boolean> | null = null;
 
   constructor() {
     const st = this.load();
     this.nodes.set(st.nodes);
     this.rules.set(st.rules);
+    this.hasLegacyLocalData = st.nodes.length > 0 || st.rules.length > 0;
+  }
+
+  private normalizeState(raw: unknown): { nodes: PoolNode[]; rules: PoolRules[] } {
+    const st = (raw && typeof raw === 'object' ? raw : {}) as Partial<PoolRemoteState> & { version?: number };
+    const nodes = Array.isArray(st.nodes)
+      ? st.nodes
+          .filter((n) => n && typeof n.tag === 'string' && n.node && typeof n.node === 'object')
+          .map((n) => ({
+            ...n,
+            sourceApi: typeof n.sourceApi === 'string' ? n.sourceApi : '',
+            sourceName: typeof n.sourceName === 'string' ? n.sourceName : '',
+            vpsHost: typeof n.vpsHost === 'string' && n.vpsHost.trim() ? n.vpsHost.trim() : undefined,
+            kind: n.kind === 'endpoint' ? 'endpoint' : 'outbound',
+          }) as PoolNode)
+      : [];
+    const rules = Array.isArray(st.rules)
+      ? (st.rules as Partial<PoolRules>[])
+          .filter((r) => r && typeof r.group === 'string' && Array.isArray(r.refs))
+          .map((r) => ({
+            id: r.id || newPoolId(),
+            group: r.group as string,
+            refs: r.refs as string[],
+            applied: r.applied === true,
+            appliedAt: r.appliedAt,
+            originName: r.originName ?? (r as { sourceName?: string }).sourceName,
+            addedAt: r.addedAt || Date.now(),
+          }))
+      : [];
+    return { nodes, rules };
   }
 
   private load(): { nodes: PoolNode[]; rules: PoolRules[] } {
@@ -51,44 +107,146 @@ export class SharedPoolService {
     try {
       const raw = storageGet(KEY) ?? storageGet(KEY_V1);
       if (!raw) return empty;
-      const st = JSON.parse(raw) as Partial<PoolState> & { version?: number };
-      const nodes = Array.isArray(st.nodes)
-        ? st.nodes
-            .filter((n) => n && typeof n.tag === 'string' && n.node && typeof n.node === 'object')
-            .map((n) => ({
-              ...n,
-              sourceApi: typeof n.sourceApi === 'string' ? n.sourceApi : '',
-              sourceName: typeof n.sourceName === 'string' ? n.sourceName : '',
-              vpsHost: typeof n.vpsHost === 'string' && n.vpsHost.trim() ? n.vpsHost.trim() : undefined,
-              kind: n.kind === 'endpoint' ? 'endpoint' : 'outbound',
-            }) as PoolNode)
-        : [];
-      const rules = Array.isArray(st.rules)
-        ? (st.rules as Partial<PoolRules>[])
-            .filter((r) => r && typeof r.group === 'string' && Array.isArray(r.refs))
-            .map((r) => ({
-              id: r.id || newPoolId(),
-              group: r.group as string,
-              refs: r.refs as string[],
-              applied: r.applied === true,
-              appliedAt: r.appliedAt,
-              originName: r.originName ?? (r as { sourceName?: string }).sourceName,
-              addedAt: r.addedAt || Date.now(),
-            }))
-        : [];
-      return { nodes, rules };
+      return this.normalizeState(JSON.parse(raw));
     } catch {
       return empty;
     }
   }
 
+  private writeLocalFallback(nodes: PoolNode[], rules: PoolRules[]): void {
+    storageSet(KEY, JSON.stringify({ version: 2, nodes, rules } satisfies PoolRemoteState));
+    storageRemove(KEY_V1);
+  }
+
+  private clearLegacyLocal(): void {
+    this.hasLegacyLocalData = false;
+    storageRemove(KEY);
+    storageRemove(KEY_V1);
+  }
+
+  /** 绑定服务端 /pool 传输层（由根组件 App 启动时调用） */
+  attachRemote(transport: PoolRemoteTransport): void {
+    this.remote = transport;
+  }
+
+  /** 从 99 后端拉取共享池（服务端尚未保存而本机 localStorage 有历史数据时自动一次性迁移上传） */
+  syncFromServer(): Promise<boolean> {
+    if (!this.remote || this.pushPromise || this.pushDirty || this.pushPendingRetry) {
+      return Promise.resolve(false);
+    }
+    if (this.syncPromise) return this.syncPromise;
+
+    const remote = this.remote;
+    const startEpoch = this.mutationEpoch;
+    if (this.syncState() !== 'synced') this.syncState.set('loading');
+
+    this.syncPromise = (async () => {
+      try {
+        const resp = await remote.fetch();
+        if (!resp?.ok) throw new Error('读取服务端共享池失败');
+        if (startEpoch !== this.mutationEpoch || this.pushPromise || this.pushDirty || this.pushPendingRetry) {
+          return false;
+        }
+        if (resp.saved) {
+          const clean = this.normalizeState(resp);
+          this.nodes.set(clean.nodes);
+          this.rules.set(clean.rules);
+          this.clearLegacyLocal();
+          this.syncState.set('synced');
+          this.syncError.set('');
+          this.lastSyncedAt.set(resp.updatedAt ?? '');
+          return true;
+        }
+        if (this.hasLegacyLocalData && (this.nodes().length > 0 || this.rules().length > 0)) {
+          return await this.queuePush();
+        }
+        this.syncState.set('synced');
+        this.syncError.set('');
+        this.lastSyncedAt.set('');
+        return true;
+      } catch (e) {
+        if (startEpoch === this.mutationEpoch && !this.pushPromise && !this.pushDirty) {
+          this.syncState.set('error');
+          this.syncError.set(errMsg(e));
+        }
+        return false;
+      } finally {
+        this.syncPromise = null;
+      }
+    })();
+
+    return this.syncPromise;
+  }
+
+  private queuePush(): Promise<boolean> {
+    if (!this.remote) return Promise.resolve(false);
+    const remote = this.remote;
+    this.pushDirty = true;
+    if (this.pushPromise) return this.pushPromise;
+
+    this.pushPromise = (async () => {
+      let ok = true;
+      try {
+        while (this.pushDirty) {
+          this.pushDirty = false;
+          this.pushPendingRetry = false;
+          this.syncState.set('saving');
+          const snapshot: PoolRemoteState = {
+            version: 2,
+            nodes: this.nodes(),
+            rules: this.rules(),
+          };
+          const resp = await remote.save(snapshot);
+          if (!resp?.ok) throw new Error('保存服务端共享池失败');
+          if (!this.pushDirty) {
+            this.clearLegacyLocal();
+            this.syncState.set('synced');
+            this.syncError.set('');
+            this.lastSyncedAt.set(resp.updatedAt ?? '');
+          }
+        }
+      } catch (e) {
+        ok = false;
+        this.pushDirty = false;
+        this.pushPendingRetry = true;
+        this.syncState.set('error');
+        this.syncError.set(errMsg(e));
+        // 远端暂时写入失败时写回本机缓存防止刷新丢数据，待重试成功后清理
+        this.writeLocalFallback(this.nodes(), this.rules());
+      } finally {
+        this.pushPromise = null;
+      }
+      return ok;
+    })();
+
+    return this.pushPromise;
+  }
+
+  /** 等待进行中的同步请求结束 */
+  async flushSync(): Promise<boolean> {
+    if (this.pushPromise) return this.pushPromise;
+    return !this.pushPendingRetry;
+  }
+
+  /** 同步失败后的手动重试（有未上传修改则推到后端，否则重新拉取） */
+  async retrySync(): Promise<boolean> {
+    if (this.pushPendingRetry || this.pushDirty || this.pushPromise || this.hasLegacyLocalData) {
+      return this.queuePush();
+    }
+    return this.syncFromServer();
+  }
+
   private save(next: { nodes?: PoolNode[]; rules?: PoolRules[] } = {}): void {
     const nodes = next.nodes ?? this.nodes();
     const rules = next.rules ?? this.rules();
+    this.mutationEpoch += 1;
     this.nodes.set(nodes);
     this.rules.set(rules);
-    storageSet(KEY, JSON.stringify({ version: 2, nodes, rules } satisfies PoolState));
-    storageRemove(KEY_V1);
+    if (!this.remote) {
+      this.writeLocalFallback(nodes, rules);
+      return;
+    }
+    void this.queuePush();
   }
 
   /** 加入池子：同一来源 + 同 tag 视为同一条（覆盖旧内容）；返回是否新加入 */
@@ -370,12 +528,12 @@ export class SharedPoolService {
   /** 导入 JSON（与导出的格式一致；同来源同 tag 覆盖） */
   importJson(text: string): { ok: boolean; added: number; error?: string } {
     try {
-      const st = JSON.parse(text) as Partial<PoolState>;
+      const st = JSON.parse(text) as Partial<PoolRemoteState>;
       const incoming = Array.isArray(st?.nodes) ? (st!.nodes as PoolNode[]) : [];
       const valid = incoming.filter(
         (n) => n && typeof n.tag === 'string' && n.node && typeof n.node === 'object',
       );
-      const incomingRulesRaw = Array.isArray((st as PoolState)?.rules) ? (st as PoolState).rules : [];
+      const incomingRulesRaw = Array.isArray((st as PoolRemoteState)?.rules) ? (st as PoolRemoteState).rules : [];
       const incomingRules = incomingRulesRaw.filter(
         (r) => r && typeof r.group === 'string' && Array.isArray(r.refs),
       );
