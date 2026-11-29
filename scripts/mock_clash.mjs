@@ -518,6 +518,133 @@ const server = createServer(async (req, res) => {
       scannedFiles: sorted.length, truncated: false, files,
     });
   }
+  if (path === '/rule-set/duplicates') {
+    const t0 = Date.now();
+    let drafts = {};
+    if (req.method === 'POST') {
+      try {
+        const b = JSON.parse((await readBody(req)) || '{}');
+        if (b && typeof b.drafts === 'object' && b.drafts) drafts = b.drafts;
+      } catch {
+        return json(res, { ok: false, error: 'bad body' }, 400);
+      }
+    }
+    const merged = new Map(MOCK_BUCKETS);
+    for (const [k, v] of Object.entries(drafts)) {
+      if (typeof v === 'string') merged.set(k, v);
+    }
+    const normVal = (kind, raw) => {
+      const s = String(raw || '').trim();
+      if (kind === 'domain') return s.replace(/\.+$/, '').toLowerCase();
+      if (kind === 'domain_suffix') return s.replace(/^\.+|\.+$/g, '').toLowerCase();
+      if (kind === 'domain_keyword') return s.toLowerCase();
+      const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?$/.exec(s);
+      if (m) {
+        const bits = m[5] !== undefined ? Number(m[5]) : 32;
+        const ip = (((+m[1] << 24) | (+m[2] << 16) | (+m[3] << 8) | +m[4]) >>> 0);
+        const mask = bits === 0 ? 0 : ((0xffffffff << (32 - bits)) >>> 0);
+        const net = (ip & mask) >>> 0;
+        return `${(net >>> 24) & 255}.${(net >>> 16) & 255}.${(net >>> 8) & 255}.${net & 255}/${bits}`;
+      }
+      return s.toLowerCase();
+    };
+    const entries = [];
+    const exact = new Map();
+    const suffixes = new Map();
+    let bucketsScanned = 0;
+    const sorted = [...merged.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    for (const [bucket, text] of sorted) {
+      let doc;
+      try { doc = JSON.parse(text); } catch { continue; }
+      bucketsScanned++;
+      const lines = text.split('\n');
+      const findPos = (val, afterLine) => {
+        const needle = `"${val}"`;
+        for (let i = afterLine; i < lines.length; i++) {
+          const idx = lines[i].indexOf(needle);
+          if (idx >= 0) return { line: i + 1, col: idx + 2, length: val.length, nextLine: i };
+        }
+        return { line: 1, col: 1, length: val.length, nextLine: afterLine };
+      };
+      let cursor = 0;
+      for (const r of (doc.rules || [])) {
+        if (!r || typeof r !== 'object') continue;
+        for (const kind of ['domain', 'domain_suffix', 'domain_keyword', 'ip_cidr']) {
+          const arr = Array.isArray(r[kind]) ? r[kind] : [];
+          for (const raw of arr) {
+            if (typeof raw !== 'string') continue;
+            const norm = normVal(kind, raw);
+            if (!norm) continue;
+            const pos = findPos(raw, cursor);
+            cursor = pos.nextLine;
+            const occ = { bucket, line: pos.line, col: pos.col, length: pos.length, value: raw, kind };
+            entries.push({ occ, norm });
+            const ek = `${kind}\x00${norm}`;
+            if (!exact.has(ek)) exact.set(ek, { kind, norm, occs: [] });
+            exact.get(ek).occs.push(occ);
+            if (kind === 'domain_suffix') {
+              if (!suffixes.has(norm)) suffixes.set(norm, []);
+              suffixes.get(norm).push(occ);
+            }
+          }
+        }
+      }
+    }
+    const items = [];
+    let intraExactGroups = 0, crossExactGroups = 0;
+    for (const g of exact.values()) {
+      if (g.occs.length < 2) continue;
+      const bCounts = new Map();
+      let hasIntra = false;
+      for (const o of g.occs) {
+        const n = (bCounts.get(o.bucket) || 0) + 1;
+        bCounts.set(o.bucket, n);
+        if (n >= 2) hasIntra = true;
+      }
+      const scope = bCounts.size === 1 ? 'intra' : (hasIntra ? 'both' : 'cross');
+      if (scope === 'intra' || scope === 'both') intraExactGroups++;
+      if (scope === 'cross' || scope === 'both') crossExactGroups++;
+      items.push({
+        id: `exact:${g.kind}:${g.norm}`,
+        type: 'exact', scope, kind: g.kind, norm: g.norm, occurrences: g.occs,
+        reason: scope === 'intra' ? `同桶内重复 ${g.occs.length} 次（${g.kind}）` : `跨 ${bCounts.size} 个规则桶重复（${g.kind}）`,
+      });
+    }
+    let intraCoveredCount = 0, crossCoveredCount = 0;
+    for (const e of entries) {
+      if (e.occ.kind !== 'domain' && e.occ.kind !== 'domain_suffix') continue;
+      const parts = e.norm.split('.');
+      const startIdx = e.occ.kind === 'domain' ? 0 : 1;
+      for (let i = startIdx; i < parts.length; i++) {
+        const parent = parts.slice(i).join('.');
+        const owners = suffixes.get(parent);
+        if (!owners?.length) continue;
+        const cover = owners.find((o) => o.bucket === e.occ.bucket) || owners[0];
+        const scope = cover.bucket === e.occ.bucket ? 'intra' : 'cross';
+        if (scope === 'intra') intraCoveredCount++;
+        else crossCoveredCount++;
+        items.push({
+          id: `covered:${e.occ.kind}:${e.norm}:${e.occ.bucket}:${e.occ.line}:${e.occ.col}`,
+          type: 'covered', scope, kind: e.occ.kind, norm: e.norm, cover, target: e.occ,
+          reason: `已被 ${cover.bucket} 中的 domain_suffix "${cover.value}" 覆盖`,
+        });
+        break;
+      }
+    }
+    return json(res, {
+      ok: true,
+      algorithm: '归一化哈希索引 + 倒序域名后缀 Trie + IPv4/IPv6 CIDR 二进制前缀树 + 关键词子串包含检测',
+      summary: {
+        bucketsScanned, entriesScanned: entries.length,
+        exactGroups: intraExactGroups + crossExactGroups,
+        intraExactGroups, crossExactGroups,
+        coveredCount: intraCoveredCount + crossCoveredCount,
+        intraCoveredCount, crossCoveredCount,
+        elapsedMs: Date.now() - t0,
+      },
+      items,
+    });
+  }
   if (path.startsWith('/rule-set/') && path.endsWith('.json') && req.method === 'GET') {
     const name = path.slice('/rule-set/'.length, -'.json'.length);
     if (!MOCK_BUCKETS.has(name)) return json(res, { error: 'not found' }, 404);

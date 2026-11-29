@@ -97,4 +97,84 @@ const out = []; const ok = (n, c, x = '') => out.push([n, !!c, x]);
   ok('越界钳位安全', p.before === '' && p.hit === 'hello' && p.after === '');
 }
 
+// 6) normalizeRuleEntryValue / filterDuplicateItems / removeRuleEntryFromJson / cleanIntraBucketDuplicates
+{
+  ok('domain 归一化去尾点并小写', m.normalizeRuleEntryValue('domain', 'Example.COM.') === 'example.com');
+  ok('domain_suffix 归一化去首尾点并小写', m.normalizeRuleEntryValue('domain_suffix', '.Shared.NET.') === 'shared.net');
+  ok('ip_cidr 归一化裸 IP 与非网络地址',
+    m.normalizeRuleEntryValue('ip_cidr', '1.1.1.1') === '1.1.1.1/32' &&
+    m.normalizeRuleEntryValue('ip_cidr', '10.1.0.5/16') === '10.1.0.0/16');
+
+  const doc = JSON.stringify({
+    version: 1,
+    rules: [
+      {
+        domain: ['Example.COM.', 'example.com', 'api.github.com'],
+        domain_suffix: ['github.com'],
+      },
+    ],
+  }, null, 2);
+
+  // keepFirst=true：保留首条，删除第二条同值副本并保留 api.github.com
+  const deduped = m.removeRuleEntryFromJson(doc, 'domain', 'example.com', { keepFirst: true });
+  ok('keepFirst 删除重复副本保留首条', deduped.ok && deduped.removed === 1, JSON.stringify(deduped));
+  const parsed1 = JSON.parse(deduped.text);
+  ok('keepFirst 保留数组顺序及非目标条目',
+    JSON.stringify(parsed1.rules[0].domain) === JSON.stringify(['Example.COM.', 'api.github.com']));
+
+  // 触发空 rules 防护
+  const singleDoc = '{"version":1,"rules":[{"domain":["only.com"]}]}';
+  const blocked = m.removeRuleEntryFromJson(singleDoc, 'domain', 'only.com', { keepFirst: false });
+  ok('阻止清空 rules 数组', !blocked.ok && blocked.removed === 0 && blocked.text === singleDoc);
+
+  // cleanIntraBucketDuplicates + filterDuplicateItems
+  const items = [
+    {
+      id: 'exact:domain:example.com',
+      type: 'exact',
+      scope: 'both',
+      kind: 'domain',
+      norm: 'example.com',
+      occurrences: [
+        { bucket: 'rs-a', line: 1, col: 1, length: 12, value: 'Example.COM.', kind: 'domain' },
+        { bucket: 'rs-a', line: 1, col: 15, length: 11, value: 'example.com', kind: 'domain' },
+        { bucket: 'rs-b', line: 2, col: 1, length: 11, value: 'example.com', kind: 'domain' },
+      ],
+      reason: 'both',
+    },
+    {
+      id: 'covered:domain:api.github.com',
+      type: 'covered',
+      scope: 'intra',
+      kind: 'domain',
+      norm: 'api.github.com',
+      cover: { bucket: 'rs-a', line: 3, col: 1, length: 10, value: 'github.com', kind: 'domain_suffix' },
+      target: { bucket: 'rs-a', line: 1, col: 30, length: 14, value: 'api.github.com', kind: 'domain' },
+      reason: 'intra covered',
+    },
+    {
+      id: 'covered:domain:mail.github.com',
+      type: 'covered',
+      scope: 'cross',
+      kind: 'domain',
+      norm: 'mail.github.com',
+      cover: { bucket: 'rs-a', line: 3, col: 1, length: 10, value: 'github.com', kind: 'domain_suffix' },
+      target: { bucket: 'rs-b', line: 4, col: 1, length: 15, value: 'mail.github.com', kind: 'domain' },
+      reason: 'cross covered',
+    },
+  ];
+  ok('filter=intra 包含 both 和 intra', m.filterDuplicateItems(items, 'intra').length === 2);
+  ok('filter=cross 包含 both 和 cross', m.filterDuplicateItems(items, 'cross').length === 2);
+  ok('filter=covered 仅含 covered', m.filterDuplicateItems(items, 'covered').length === 2);
+  ok('onlyBucket=rs-b 仅保留涉及 rs-b 项', m.filterDuplicateItems(items, 'all', 'rs-b').length === 2);
+
+  const cleaned = m.cleanIntraBucketDuplicates(doc, 'rs-a', items);
+  ok('cleanIntraBucketDuplicates 清理 2 处同桶冗余而不触碰跨桶项',
+    cleaned.ok && cleaned.removed === 2, JSON.stringify(cleaned));
+  const parsed2 = JSON.parse(cleaned.text);
+  ok('清理后保留首个 example.com 与 github.com，移除副本及 api.github.com',
+    JSON.stringify(parsed2.rules[0].domain) === JSON.stringify(['Example.COM.']) &&
+    JSON.stringify(parsed2.rules[0].domain_suffix) === JSON.stringify(['github.com']));
+}
+
 export const results = out;

@@ -251,3 +251,253 @@ export function splitHighlightParts(
     after: text.slice(e),
   };
 }
+
+export type RuleKind = 'domain' | 'domain_suffix' | 'domain_keyword' | 'ip_cidr';
+export type RuleDupScope = 'intra' | 'cross' | 'both';
+export type RuleDupFilter = 'all' | 'intra' | 'cross' | 'covered';
+
+export interface RuleDupOccurrence {
+  bucket: string;
+  line: number;
+  col: number;
+  length: number;
+  value: string;
+  kind: RuleKind | string;
+}
+
+export interface RuleDupItem {
+  id: string;
+  type: 'exact' | 'covered';
+  scope: RuleDupScope;
+  kind: RuleKind | string;
+  norm: string;
+  occurrences?: RuleDupOccurrence[];
+  cover?: RuleDupOccurrence;
+  target?: RuleDupOccurrence;
+  reason: string;
+}
+
+export interface RuleDupSummary {
+  bucketsScanned: number;
+  entriesScanned: number;
+  exactGroups: number;
+  intraExactGroups: number;
+  crossExactGroups: number;
+  coveredCount: number;
+  intraCoveredCount: number;
+  crossCoveredCount: number;
+  elapsedMs: number;
+  keywordCheckSkipped?: boolean;
+  truncated?: boolean;
+  parseErrors?: string[];
+}
+
+export interface RuleDupResp {
+  ok: boolean;
+  algorithm: string;
+  summary: RuleDupSummary;
+  items: RuleDupItem[];
+}
+
+function normalizeIPv4Cidr(s: string): string | null {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?$/.exec(s);
+  if (!m) return null;
+  const octets = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+  if (octets.some((n) => n < 0 || n > 255)) return null;
+  const bits = m[5] !== undefined ? Number(m[5]) : 32;
+  if (bits < 0 || bits > 32) return null;
+  const ip = (((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0);
+  const mask = bits === 0 ? 0 : ((0xffffffff << (32 - bits)) >>> 0);
+  const net = (ip & mask) >>> 0;
+  return `${(net >>> 24) & 255}.${(net >>> 16) & 255}.${(net >>> 8) & 255}.${net & 255}/${bits}`;
+}
+
+/** 规则值语义归一化（与服务端 Go normalizeRuleValue 口径对齐） */
+export function normalizeRuleEntryValue(kind: string, raw: string): string {
+  const s = raw.trim();
+  switch (kind) {
+    case 'domain':
+      return s.replace(/\.+$/, '').toLowerCase();
+    case 'domain_suffix':
+      return s.replace(/^\.+|\.+$/g, '').toLowerCase();
+    case 'domain_keyword':
+      return s.toLowerCase();
+    case 'ip_cidr': {
+      const v4 = normalizeIPv4Cidr(s);
+      if (v4) return v4;
+      return s.toLowerCase();
+    }
+    default:
+      return s.toLowerCase();
+  }
+}
+
+export function itemInvolvesBucket(item: RuleDupItem, bucket: string): boolean {
+  if (!bucket) return true;
+  if (item.type === 'exact') {
+    return (item.occurrences ?? []).some((o) => o.bucket === bucket);
+  }
+  return item.target?.bucket === bucket || item.cover?.bucket === bucket;
+}
+
+/** 按筛选视图过滤查重列表 */
+export function filterDuplicateItems(
+  items: RuleDupItem[],
+  filter: RuleDupFilter,
+  onlyBucket = '',
+): RuleDupItem[] {
+  return items.filter((it) => {
+    if (onlyBucket && !itemInvolvesBucket(it, onlyBucket)) return false;
+    switch (filter) {
+      case 'intra':
+        return it.scope === 'intra' || it.scope === 'both';
+      case 'cross':
+        return it.scope === 'cross' || it.scope === 'both';
+      case 'covered':
+        return it.type === 'covered';
+      default:
+        return true;
+    }
+  });
+}
+
+export interface RemoveRuleEntryResult {
+  ok: boolean;
+  text: string;
+  removed: number;
+  error?: string;
+}
+
+/**
+ * 从单个规则桶 JSON 文本中安全移除指定条目：
+ * - keepFirst=true：保留第一条（用于完全重复去重），删除后续同值副本
+ * - keepFirst=false：删除全部匹配条目（用于被覆盖子规则清理或跨桶去重）
+ * - 自动裁剪空数组与空规则对象；若结果会导致 rules[] 为空则拒绝删除。
+ */
+export function removeRuleEntryFromJson(
+  jsonText: string,
+  kind: string,
+  normTarget: string,
+  opts: { keepFirst?: boolean; matchRawValues?: string[] } = {},
+): RemoveRuleEntryResult {
+  let doc: unknown;
+  try {
+    doc = JSON.parse(jsonText);
+  } catch (e) {
+    return { ok: false, text: jsonText, removed: 0, error: `JSON 语法错误：${(e as Error).message}` };
+  }
+  if (typeof doc !== 'object' || doc === null || Array.isArray(doc)) {
+    return { ok: false, text: jsonText, removed: 0, error: '根节点必须是 JSON 对象' };
+  }
+  const obj = doc as Record<string, unknown>;
+  if (!Array.isArray(obj['rules'])) {
+    return { ok: false, text: jsonText, removed: 0, error: 'rules 必须是数组' };
+  }
+
+  const rawSet = new Set((opts.matchRawValues ?? []).map((v) => v.trim()));
+  const normExpected = normalizeRuleEntryValue(kind, normTarget);
+  const keepFirst = !!opts.keepFirst;
+  let seenFirst = false;
+  let removed = 0;
+
+  const isMatch = (val: string): boolean => {
+    if (normalizeRuleEntryValue(kind, val) === normExpected) return true;
+    return rawSet.has(val.trim());
+  };
+
+  const nextRules: Record<string, unknown>[] = [];
+  for (const ruleItem of obj['rules']) {
+    if (typeof ruleItem !== 'object' || ruleItem === null || Array.isArray(ruleItem)) {
+      return { ok: false, text: jsonText, removed: 0, error: 'rules 中存在非对象元素' };
+    }
+    const ruleCopy: Record<string, unknown> = { ...(ruleItem as Record<string, unknown>) };
+    const field = ruleCopy[kind];
+    if (Array.isArray(field)) {
+      const kept: unknown[] = [];
+      for (const entry of field) {
+        if (typeof entry === 'string' && isMatch(entry)) {
+          if (keepFirst && !seenFirst) {
+            seenFirst = true;
+            kept.push(entry);
+          } else {
+            removed++;
+          }
+        } else {
+          kept.push(entry);
+        }
+      }
+      if (kept.length > 0) {
+        ruleCopy[kind] = kept;
+      } else {
+        delete ruleCopy[kind];
+      }
+    } else if (typeof field === 'string' && isMatch(field)) {
+      if (keepFirst && !seenFirst) {
+        seenFirst = true;
+      } else {
+        delete ruleCopy[kind];
+        removed++;
+      }
+    }
+    if (Object.keys(ruleCopy).length > 0) {
+      nextRules.push(ruleCopy);
+    }
+  }
+
+  if (removed === 0) {
+    return { ok: true, text: jsonText, removed: 0 };
+  }
+  if (nextRules.length === 0) {
+    return {
+      ok: false,
+      text: jsonText,
+      removed: 0,
+      error: '移除后 rules 将为空，sing-box 不允许空规则集，已阻止本次删除',
+    };
+  }
+  const nextDoc = { ...obj, rules: nextRules };
+  return { ok: true, text: JSON.stringify(nextDoc, null, 2) + '\n', removed };
+}
+
+/** 一键安全清理当前规则桶内的冗余（桶内重复副本保留首条 + 桶内已被更宽泛规则覆盖的子条目） */
+export function cleanIntraBucketDuplicates(
+  jsonText: string,
+  bucket: string,
+  items: RuleDupItem[],
+): RemoveRuleEntryResult {
+  let curText = jsonText;
+  let totalRemoved = 0;
+
+  // 1) 先清理桶内已被覆盖的条目（scope === 'intra'）
+  for (const it of items) {
+    if (it.type !== 'covered' || it.scope !== 'intra' || it.target?.bucket !== bucket) continue;
+    const res = removeRuleEntryFromJson(curText, it.kind, it.norm, {
+      keepFirst: false,
+      matchRawValues: it.target?.value ? [it.target.value] : [],
+    });
+    if (!res.ok) return { ok: false, text: jsonText, removed: 0, error: res.error };
+    if (res.removed > 0) {
+      curText = res.text;
+      totalRemoved += res.removed;
+    }
+  }
+
+  // 2) 再对本桶出现 >= 2 次的完全重复组保留首条、清理多余副本
+  for (const it of items) {
+    if (it.type !== 'exact') continue;
+    const inBucket = (it.occurrences ?? []).filter((o) => o.bucket === bucket);
+    if (inBucket.length < 2) continue;
+    const res = removeRuleEntryFromJson(curText, it.kind, it.norm, {
+      keepFirst: true,
+      matchRawValues: inBucket.map((o) => o.value),
+    });
+    if (!res.ok) return { ok: false, text: jsonText, removed: 0, error: res.error };
+    if (res.removed > 0) {
+      curText = res.text;
+      totalRemoved += res.removed;
+    }
+  }
+
+  return { ok: true, text: curText, removed: totalRemoved };
+}
+

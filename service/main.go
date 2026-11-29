@@ -14,6 +14,7 @@ package main
 //   GET  /static/                    Monaco 等本地静态资源     files.go
 //   GET  /rule-set/index             规则桶清单（名字+大小/时间）  buckets.go
 //   GET  /rule-set/search            规则桶多文件关键字检索      buckets.go
+//   GET/POST /rule-set/duplicates    规则桶查重与覆盖包含检测      buckets_dedup.go
 //   POST /rule-set/create            新建空桶（只写 .json，需密钥） buckets.go
 //   POST /rule-set/rename            重命名桶（.json+.srs 一起搬） buckets.go
 //   GET  /rule-set/<桶>.{json,srs}   NAS 规则桶只读源（SMB/SFTP）files.go
@@ -138,6 +139,8 @@ func main() {
 	mux.HandleFunc("GET /static/", serveStatic)
 	mux.HandleFunc("GET /rule-set/index", handleRuleSetIndex)
 	mux.HandleFunc("GET /rule-set/search", handleRuleSetSearch)
+	mux.HandleFunc("GET /rule-set/duplicates", handleRuleSetDuplicates)
+	mux.HandleFunc("POST /rule-set/duplicates", handleRuleSetDuplicates)
 	mux.HandleFunc("POST /rule-set/create", handleRuleSetCreate)
 	mux.HandleFunc("POST /rule-set/rename", handleRuleSetRename)
 	mux.HandleFunc("GET /rule-set/", serveRuleSet)

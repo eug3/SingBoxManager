@@ -15,14 +15,23 @@ import { RuleCheck, VaultService } from './vault.service';
 import type { BucketInfo } from './vault.service';
 import { PublishResp } from './models';
 import { ConfirmService } from './confirm.service';
+import { ToastService } from './toast.service';
 import {
+  RemoveRuleEntryResult,
+  RuleDupFilter,
+  RuleDupItem,
+  RuleDupOccurrence,
+  RuleDupResp,
   RuleSearchFileResult,
   RuleSearchMatch,
+  cleanIntraBucketDuplicates,
   closeOtherTabsOrder,
   closeTabOrder,
+  filterDuplicateItems,
   isTabDirty,
   mergeSearchWithDrafts,
   openTabOrder,
+  removeRuleEntryFromJson,
   renameTabInOrder,
   splitHighlightParts,
 } from './rule-editor-model';
@@ -117,6 +126,7 @@ export class RuleEditor implements OnInit, OnDestroy {
   private readonly vault = inject(VaultService);
   private readonly bsvc = inject(BackendsService);
   private readonly ui = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   /** 文件树：唯一来源是服务端 /rule-set/index（NAS 目录实时列） */
@@ -136,8 +146,8 @@ export class RuleEditor implements OnInit, OnDestroy {
 
   /** 根节点折叠 */
   readonly folded = signal(false);
-  /** 侧栏模式：文件树 | 全文检索（类似 VS Code Explorer / Search） */
-  readonly sideMode = signal<'files' | 'search'>('files');
+  /** 侧栏底部工具面板：无 | 关键字检索 | 重复去重 */
+  readonly toolPanel = signal<'none' | 'search' | 'dedup'>('none');
 
   /** 新建 / 重命名 / 右键菜单 */
   readonly creating = signal(false);
@@ -169,6 +179,14 @@ export class RuleEditor implements OnInit, OnDestroy {
   private searchSeq = 0;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** 重复与覆盖检测状态 */
+  readonly dedupLoading = signal(false);
+  readonly dedupErr = signal('');
+  readonly dedupReport = signal<RuleDupResp | null>(null);
+  readonly dedupFilter = signal<RuleDupFilter>('all');
+  readonly dedupOnlyCurrent = signal(false);
+  private dedupSeq = 0;
+
   readonly key = computed(() => this.bsvc.globalKey());
   readonly activeTab = computed<RuleTabState | null>(() => {
     const b = this.bucket();
@@ -188,17 +206,54 @@ export class RuleEditor implements OnInit, OnDestroy {
     return !!b && this.publishingBucket() === b;
   });
 
-  /** 把当前浏览器里脏标签的未保存修改实时叠加进检索结果 */
-  readonly searchView = computed(() => {
+  private collectDirtyDrafts(): Map<string, string> {
     const drafts = new Map<string, string>();
     for (const [name, st] of Object.entries(this.tabs())) {
       if (isTabDirty(st)) drafts.set(name, st.source);
     }
+    return drafts;
+  }
+
+  /** 把当前浏览器里脏标签的未保存修改实时叠加进检索结果 */
+  readonly searchView = computed(() => {
+    const drafts = this.collectDirtyDrafts();
     return mergeSearchWithDrafts(this.serverSearchFiles(), drafts, this.searchQuery(), {
       caseSensitive: this.searchCase(),
       useRegex: this.searchRegex(),
       maxMatches: 100,
     });
+  });
+
+  /** 过滤后的查重结果列表 */
+  readonly dedupFilteredItems = computed(() =>
+    filterDuplicateItems(
+      this.dedupReport()?.items ?? [],
+      this.dedupFilter(),
+      this.dedupOnlyCurrent() ? this.bucket() : '',
+    ),
+  );
+
+  /** 总查重问题数（完全重复组 + 覆盖条目数） */
+  readonly dedupIssueCount = computed(() => {
+    const s = this.dedupReport()?.summary;
+    return s ? s.exactGroups + s.coveredCount : 0;
+  });
+
+  /** 当前激活桶中可一键安全清理的桶内冗余条目估算 */
+  readonly activeBucketIntraCount = computed(() => {
+    const b = this.bucket();
+    const items = this.dedupReport()?.items ?? [];
+    if (!b || !items.length) return 0;
+    let count = 0;
+    for (const it of items) {
+      if (it.type === 'covered' && it.scope === 'intra' && it.target?.bucket === b) {
+        count++;
+      } else if (it.type === 'exact') {
+        const inB = (it.occurrences ?? []).filter((o) => o.bucket === b).length;
+        if (inB >= 2) count += inB - 1;
+      }
+    }
+    return count;
   });
 
   readonly highlightParts = splitHighlightParts;
@@ -285,29 +340,54 @@ export class RuleEditor implements OnInit, OnDestroy {
     return this.openTabs().includes(name);
   }
 
-  /** 切换侧栏（文件树 / 检索）；进检索时自动聚焦输入框 */
-  switchSideMode(mode: 'files' | 'search'): void {
-    this.sideMode.set(mode);
-    if (mode === 'search') {
-      queueMicrotask(() => {
-        const el = this.searchInput()?.nativeElement;
-        if (el) {
-          el.focus();
-          el.select();
-        }
-      });
-    }
+  private focusSearchInput(): void {
+    queueMicrotask(() => {
+      const el = this.searchInput()?.nativeElement;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    });
   }
 
-  /** 全局快捷键：Ctrl/Cmd+Shift+F 打开检索，Esc 关闭右键菜单 */
+  openSearchPanel(): void {
+    this.toolPanel.set('search');
+    this.focusSearchInput();
+  }
+
+  toggleSearchPanel(): void {
+    if (this.toolPanel() === 'search') {
+      this.closeToolPanel();
+      return;
+    }
+    this.openSearchPanel();
+  }
+
+  toggleDedupPanel(): void {
+    if (this.toolPanel() === 'dedup') {
+      this.closeToolPanel();
+      return;
+    }
+    this.toolPanel.set('dedup');
+    void this.runDedupScan();
+  }
+
+  closeToolPanel(): void {
+    this.toolPanel.set('none');
+  }
+
+  /** 全局快捷键：Ctrl/Cmd+Shift+F 打开检索，Esc 关闭右键菜单/空检索栏 */
   onGlobalKeydown(ev: KeyboardEvent): void {
     if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && ev.key.toLowerCase() === 'f') {
       ev.preventDefault();
-      this.switchSideMode('search');
+      this.openSearchPanel();
       return;
     }
     if (ev.key === 'Escape') {
       this.closeMenu();
+      if (this.toolPanel() === 'search' && !this.searchQuery()) {
+        this.closeToolPanel();
+      }
     }
   }
 
@@ -467,7 +547,15 @@ export class RuleEditor implements OnInit, OnDestroy {
 
   clearSearch(): void {
     this.onSearchInput('');
-    this.switchSideMode('search');
+    this.focusSearchInput();
+  }
+
+  handleSearchCloseClick(): void {
+    if (this.searchQuery()) {
+      this.clearSearch();
+      return;
+    }
+    this.closeToolPanel();
   }
 
   toggleSearchCase(): void {
@@ -524,10 +612,151 @@ export class RuleEditor implements OnInit, OnDestroy {
     );
   }
 
+  /* ── 自动查重与安全去重（仅改编辑器缓冲区，不自动发布） ── */
+
+  setDedupFilter(f: RuleDupFilter): void {
+    this.dedupFilter.set(f);
+  }
+
+  toggleDedupOnlyCurrent(): void {
+    this.dedupOnlyCurrent.update((v) => !v);
+  }
+
+  async runDedupScan(): Promise<void> {
+    const seq = ++this.dedupSeq;
+    this.dedupLoading.set(true);
+    this.dedupErr.set('');
+    const draftsObj: Record<string, string> = {};
+    for (const [k, v] of this.collectDirtyDrafts().entries()) {
+      draftsObj[k] = v;
+    }
+    try {
+      const resp = await this.vault.findDuplicates(draftsObj, this.key());
+      if (seq !== this.dedupSeq) return;
+      this.dedupReport.set(resp);
+    } catch (e) {
+      if (seq !== this.dedupSeq) return;
+      this.dedupErr.set(errMsg(e));
+    } finally {
+      if (seq === this.dedupSeq) this.dedupLoading.set(false);
+    }
+  }
+
+  jumpToOccurrence(occ: RuleDupOccurrence): void {
+    this.openBucket(occ.bucket, { line: occ.line, col: occ.col, length: occ.length });
+  }
+
+  uniqueBucketsOf(item: RuleDupItem): string[] {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const o of item.occurrences ?? []) {
+      if (!seen.has(o.bucket)) {
+        seen.add(o.bucket);
+        out.push(o.bucket);
+      }
+    }
+    return out;
+  }
+
+  bucketOccCount(item: RuleDupItem, bucketName: string): number {
+    let n = 0;
+    for (const o of item.occurrences ?? []) {
+      if (o.bucket === bucketName) n++;
+    }
+    return n;
+  }
+
+  private async ensureTabLoaded(name: string): Promise<RuleTabState | null> {
+    if (!name) return null;
+    const nextTabs = openTabOrder(this.openTabs(), name);
+    if (nextTabs.length !== this.openTabs().length) {
+      this.saveTabsOrder(nextTabs);
+    }
+    this.applyBucket(name);
+    this.ensureTabEntry(name);
+    if (!this.tabs()[name]?.loaded) {
+      await this.loadTab(name);
+    }
+    const st = this.tabs()[name];
+    return st?.loaded ? st : null;
+  }
+
+  private async applyBufferMutation(
+    targetBucket: string,
+    mutate: (src: string) => RemoveRuleEntryResult,
+    okMsg: (removed: number) => string,
+    noopMsg: string,
+  ): Promise<void> {
+    const tab = await this.ensureTabLoaded(targetBucket);
+    if (!tab) {
+      this.toast.error(`未能加载 ${targetBucket}.json，请先检查存储连接`);
+      return;
+    }
+    const res = mutate(tab.source);
+    if (!res.ok) {
+      this.toast.error(res.error ?? '移除失败');
+      return;
+    }
+    if (res.removed === 0) {
+      this.toast.show(noopMsg, 'info');
+      void this.runDedupScan();
+      return;
+    }
+    this.patchTab(targetBucket, {
+      source: res.text,
+      check: this.vault.validate(res.text),
+      result: null,
+    });
+    this.toast.ok(okMsg(res.removed));
+    void this.runDedupScan();
+  }
+
+  async cleanCurrentBucketDuplicates(): Promise<void> {
+    const b = this.bucket();
+    const items = this.dedupReport()?.items ?? [];
+    if (!b) return;
+    await this.applyBufferMutation(
+      b,
+      (src) => cleanIntraBucketDuplicates(src, b, items),
+      (n) => `已从 ${b}.json 缓冲区清理 ${n} 处桶内冗余（尚未发布，核对后请点「发布」）`,
+      `${b}.json 当前没有可安全自动清理的桶内冗余`,
+    );
+  }
+
+  async dedupExactInBucket(item: RuleDupItem, bucketName: string, keepFirst: boolean): Promise<void> {
+    const raws = (item.occurrences ?? [])
+      .filter((o) => o.bucket === bucketName)
+      .map((o) => o.value);
+    await this.applyBufferMutation(
+      bucketName,
+      (src) => removeRuleEntryFromJson(src, item.kind, item.norm, { keepFirst, matchRawValues: raws }),
+      (n) =>
+        keepFirst
+          ? `已在 ${bucketName}.json 保留首条并去重 ${n} 条（尚未发布）`
+          : `已从 ${bucketName}.json 移除 ${item.norm} 共 ${n} 条（尚未发布）`,
+      `${bucketName}.json 中未找到可移除的 ${item.norm}`,
+    );
+  }
+
+  async removeCoveredEntry(item: RuleDupItem): Promise<void> {
+    const target = item.target;
+    if (!target) return;
+    await this.applyBufferMutation(
+      target.bucket,
+      (src) =>
+        removeRuleEntryFromJson(src, item.kind, item.norm, {
+          keepFirst: false,
+          matchRawValues: [target.value],
+        }),
+      (n) => `已从 ${target.bucket}.json 移除被覆盖条目 "${target.value}"（${n} 处，尚未发布）`,
+      `${target.bucket}.json 中未找到 "${target.value}"`,
+    );
+  }
+
   /* ── 新建 / 删除 / 重命名桶 ── */
 
   startCreate(): void {
-    this.sideMode.set('files');
+    this.toolPanel.set('none');
     this.creating.set(true);
     this.newName.set('');
     this.opErr.set('');
@@ -614,7 +843,7 @@ export class RuleEditor implements OnInit, OnDestroy {
   }
 
   startRename(name: string): void {
-    this.sideMode.set('files');
+    this.toolPanel.set('none');
     this.renaming.set(name);
     this.renameName.set(name);
     this.creating.set(false);
@@ -763,6 +992,7 @@ export class RuleEditor implements OnInit, OnDestroy {
         patch.head = await this.vault.head(pubBucket);
         void this.initBuckets();
         if (this.searchQuery()) void this.runSearch();
+        if (this.toolPanel() === 'dedup') void this.runDedupScan();
       }
       if (this.openTabs().includes(pubBucket)) {
         this.patchTab(pubBucket, patch);

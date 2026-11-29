@@ -8,7 +8,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { BackendsService } from './backends.service';
 import { PublishResp } from './models';
-import { RuleSearchOptions, RuleSearchResp } from './rule-editor-model';
+import { RuleDupResp, RuleSearchOptions, RuleSearchResp } from './rule-editor-model';
 
 /** 预校验结果：ok + 概要 msg + 明细 detail */
 export interface RuleCheck {
@@ -63,6 +63,24 @@ export class VaultService {
       this.http.get<RuleSearchResp>('/rule-set/search', {
         params,
         headers: new HttpHeaders({ 'Cache-Control': 'no-cache' }),
+      }),
+    );
+  }
+
+  /** 全量规则桶查重与覆盖检测；传入未保存草稿时通过 POST 实时叠加检测 */
+  async findDuplicates(drafts?: Record<string, string>, key = ''): Promise<RuleDupResp> {
+    if (drafts && Object.keys(drafts).length > 0) {
+      return firstValueFrom(
+        this.http.post<RuleDupResp>(
+          '/rule-set/duplicates',
+          { drafts },
+          { headers: this.keyHeaders(key, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' }) },
+        ),
+      );
+    }
+    return firstValueFrom(
+      this.http.get<RuleDupResp>('/rule-set/duplicates', {
+        headers: this.keyHeaders(key, { 'Cache-Control': 'no-cache' }),
       }),
     );
   }
