@@ -386,14 +386,6 @@ export class OverviewPane implements OnInit, OnDestroy {
     return `${ss} 秒`;
   }
 
-  /** 分组当前选中成员的紧凑列表（按分组名排序） */
-  readonly selectedEntries = computed<{ tag: string; member: string }[]>(() => {
-    const sel = this.apiStatus()?.selected ?? {};
-    return Object.entries(sel)
-      .map(([tag, member]) => ({ tag, member }))
-      .sort((a, b) => a.tag.localeCompare(b.tag, 'zh'));
-  });
-
   /** 拉分组与各节点最新延迟（5s 轮询 + 手动刷新）；失败静默，不打断曲线 */
   async loadGroups(): Promise<void> {
     try {

@@ -126,25 +126,7 @@
     </div>
   }
 
-  <!-- 当前选中成员卡：每个分组此刻用的节点（group list，比 /proxies 更轻） -->
-  @if (apiOk() && selectedEntries().length) {
-    <div class="ovcard">
-      <div class="ovhd">
-        <span>分组当前出口</span>
-        <span class="ovvals"><span class="dim small">{{ selectedEntries().length }} 个分组</span></span>
-      </div>
-      <div class="selgrid">
-        @for (e of selectedEntries(); track e.tag) {
-          <span class="selrow">
-            <span class="selg">{{ e.tag }}</span>
-            <span class="selm">{{ e.member }}</span>
-          </span>
-        }
-      </div>
-    </div>
-  }
-
-  <!-- 分组延时速览卡：各分组当前节点与延迟，全部测速 / 刷新 -->
+  <!-- 分组延时速览卡：各分组当前节点与延迟，全部测速 / 刷新（分组当前出口即此处的「当前节点」列） -->
   <div class="ovcard wide">
     <div class="ovhd">
       <span>分组延时速览</span>
