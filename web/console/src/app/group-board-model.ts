@@ -10,7 +10,7 @@
  * 返回的新 ConfigDoc 交给 ConfigPane.enterReview 用 serializeConfig 按原文缩进/行尾写回文本。
  */
 
-import { AnyObj, ConfigDoc, GROUP_TYPES, SPECIAL_TYPES } from './config-ops';
+import { AnyObj, ConfigDoc, GROUP_TYPES, SPECIAL_TYPES, fixGroupDefault } from './config-ops';
 
 /** 条目元信息（模板渲染 chip 用） */
 export interface BoardMeta {
@@ -110,27 +110,8 @@ export function readBoard(doc: ConfigDoc): BoardData {
   return { groups, pool, meta };
 }
 
-/** 成员变化后修正 default：不在成员里就退回第一个成员；组变空就删掉该键（没有该键则不动） */
-function fixDefault(g: AnyObj): void {
-  if (!Object.prototype.hasOwnProperty.call(g, 'default')) return;
-  const members = memberTags(g);
-  if (!members.length) {
-    delete g['default'];
-    return;
-  }
-  const cur = g['default'];
-  if (typeof cur !== 'string' || !members.includes(cur)) g['default'] = members[0];
-}
-
 /**
  * 拖动一个条目 → 生成新的 ConfigDoc（structuredClone 后改，绝不修改入参）。
- *
- *  · targetGroup 非空：加入该分组（已在组里=无改动；去重、按原顺序追加到末尾）；
- *  · targetGroup 为 null：从所有分组里移除（分组 tag 也可以拖出，那只是取消嵌套，不会造出嵌套）；
- *  · 改完修正受影响分组的 default（见 fixDefault）。
- *
- * 返回 undefined 的两种情形：非法（分组 tag 拖进分组、目标组不存在、条目不存在）
- * 与无改动（已在该组 / 本来就不在任何组）——后者避免拿一份相同的文档去覆盖暂存。
  */
 export function moveMember(
   doc: ConfigDoc,
@@ -157,7 +138,7 @@ export function moveMember(
       if (i < 0) continue;
       members.splice(i, 1);
       g['outbounds'] = members;
-      fixDefault(g);
+      fixGroupDefault(g);
       changed = true;
     }
     return changed ? { root } : undefined;
@@ -173,6 +154,6 @@ export function moveMember(
   if (members.includes(t)) return undefined; // 已在该组：无改动
   members.push(t);
   target['outbounds'] = members;
-  fixDefault(target);
+  fixGroupDefault(target);
   return { root };
 }

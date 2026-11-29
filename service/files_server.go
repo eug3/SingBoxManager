@@ -72,7 +72,6 @@ func filesMux() *http.ServeMux {
 		writeJSON(w, 200, resp)
 	})
 	mux.HandleFunc("GET /rule-set/", handleFilesRuleSet)
-	mux.HandleFunc("HEAD /rule-set/", handleFilesRuleSet)
 	// 其余路径一律 404，绝不暴露 /edit /router /publish
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
@@ -107,7 +106,12 @@ func (f *filesListener) apply(addr string) error {
 		log.Printf("文件服务监听 %s 失败：%v", addr, err)
 		return fmt.Errorf("文件服务监听 %s 失败: %w", addr, err)
 	}
-	srv := &http.Server{Handler: filesMux(), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{
+		Handler:           filesMux(),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
 	f.srv, f.addr = srv, addr
 	go func() {
 		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {

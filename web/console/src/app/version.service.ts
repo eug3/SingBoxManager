@@ -80,9 +80,7 @@ export class VersionService {
   private readonly backends = inject(BackendsService);
 
   private headers(): HttpHeaders {
-    const list = this.backends.backends();
-    const key = list.length ? this.backends.keyFor(list[0]) : '';
-    return new HttpHeaders({ 'X-Vault-Key': key, 'Content-Type': 'application/json' });
+    return this.backends.vaultHeaders(undefined, { 'Content-Type': 'application/json' });
   }
 
   /** 路由现状 + 99 缓存清单 */

@@ -87,7 +87,7 @@
 
       @if (local().length) {
         <div class="vp-local">
-          @for (c of local(); track c.version + '|' + c.arch) {
+          @for (c of local(); track c.version + '|' + c.arch + '|' + c.variant) {
             <span class="vp-pkg" [title]="'来源 ' + (c.source || '—') + ' · 下载于 ' + atOf(c.at) + ' · sha256 ' + (c.sha256 || '—').slice(0, 16)">
               <span class="vp-pkg-ver">{{ c.version }}</span>
               <b>{{ c.arch }}-{{ c.variant || 'default' }}</b>
@@ -203,9 +203,6 @@
         }
         @if (deployVersion() === r.version) {
           <div class="modal-note">目标版本与当前相同：等于原地重装同一版本（可用于验证部署链路）。</div>
-        }
-        @if (deployErr()) {
-          <div class="modal-note bad">✗ {{ deployErr() }}</div>
         }
       </div>
       <div class="modal-ft">

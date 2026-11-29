@@ -11,7 +11,6 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   OnDestroy,
   effect,
   computed,
@@ -20,7 +19,6 @@ import {
   linkedSignal,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { Backend, PAGE_ORIGINS, ProxyNode, RuleEntry } from './models';
 import { BackendsService } from './backends.service';
@@ -28,6 +26,7 @@ import { OverviewPane } from './overview';
 import { ConfigPane } from './config-pane';
 import { Connections } from './connections';
 import { FlowAnim } from './flow-anim';
+import { LogsPane } from './logs-pane';
 import { RuleSetDialog } from './rule-set-dialog';
 import { GroupDialog } from './group-dialog';
 import { RuleOrder } from './rule-order';
@@ -42,25 +41,22 @@ import { ToastService } from './toast.service';
 import { ConfigDoc, groups, validateDoc, serializeConfig } from './config-ops';
 import { readRuleModel } from './rule-model';
 import { ClashService } from './clash.service';
-import { fmtBytes, isNetworkErr, latClass, latText, runPool } from './util';
-import { SaveProgressDialog } from './save-progress';
+import { fmtBytes, latClass, latText, runPool } from './util';
+import { SaveProgressDialog, classifySaveError } from './save-progress';
 
 /** 后端子页签（App 也用它记住每个后端的当前子页） */
 export type PaneTab = 'overview' | 'groups' | 'connections' | 'flow' | 'logs' | 'rules' | 'config';
-/** 一条日志行：级别 + 文本 */
-interface LogLine {
-  type: string;
-  text: string;
-}
 
 @Component({
   selector: 'app-backend-pane',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SaveProgressDialog, 
+  imports: [
+    SaveProgressDialog,
     OverviewPane,
     ConfigPane,
     Connections,
     FlowAnim,
+    LogsPane,
     RuleOrder,
     RuleSetDialog,
     GroupDialog,
@@ -95,13 +91,6 @@ interface LogLine {
       flex-direction: column;
       overflow: hidden;
     }
-    .logpage {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-    }
-    .logpage > .bar { flex: 0 0 auto; }
   `,
 })
 /** 后端面板组件：其余五个子页（分组/连接/流向/日志/规则）的状态与 clash_api 交互都在本组件 */
@@ -190,12 +179,6 @@ export class BackendPane implements OnDestroy {
   readonly loadErr = signal('');
   /** 401：密钥未填或错误（单独横幅提示） */
   readonly unauthorized = signal(false);
-  /** 日志暂停开关：暂停时丢弃新日志行 */
-  readonly paused = signal(false);
-  /** 日志级别（debug/info/warn/error） */
-  readonly level = signal('info');
-  /** 日志行缓冲（最多保留最近 300 行） */
-  readonly logLines = signal<LogLine[]>([]);
   /** 「全部测速」是否进行中 */
   readonly testing = signal(false);
   /** 测速进度文案（已完成/总数） */
@@ -206,8 +189,6 @@ export class BackendPane implements OnDestroy {
   readonly cfgMsg = signal('');
   /** 受信来源清单（CORS 提示文案用） */
   readonly origins = PAGE_ORIGINS;
-  /** 日志级别可选项 */
-  readonly levels = ['debug', 'info', 'warn', 'error'];
 
   /** 配置表单：名称（随后端输入联动，可独立改写） */
   readonly cfgName = linkedSignal(() => this.backend().name);
@@ -215,13 +196,6 @@ export class BackendPane implements OnDestroy {
   readonly cfgApi = linkedSignal(() => this.backend().api);
   /** 配置表单：密钥（留空 = 用全局密钥） */
   readonly cfgKey = linkedSignal(() => this.backend().key);
-
-  /** 日志滚动容器（自动贴底用） */
-  private readonly logBox = viewChild<ElementRef<HTMLDivElement>>('logbox');
-  /** 日志 WebSocket（仅在日志子页连接） */
-  private ws: WebSocket | null = null;
-  /** 日志是否贴底（用户上滚离开底部后停止自动滚动） */
-  private stickToBottom = true;
 
   /** 分组列表：只取 Selector / URLTest（分组与节点子页） */
   readonly groupList = computed(() =>
@@ -258,9 +232,9 @@ export class BackendPane implements OnDestroy {
     });
   }
 
-  /** 清理：断开日志 WebSocket（连接子页的定时器归它自己管） */
+  /** 清理：停止保存计时器与实时连接订阅 */
   ngOnDestroy(): void {
-    this.stopLogs();
+    this.stopSaveClock();
     this.unsubLive?.();
     this.unsubLive = null;
   }
@@ -296,23 +270,15 @@ export class BackendPane implements OnDestroy {
     if (this.tab() === 'rules') await this.loadRules();
   }
 
-  /** 切换日志级别：正停在日志子页时立即按新级别重连 WebSocket */
-  setLevel(l: string): void {
-    this.level.set(l);
-    if (this.tab() === 'logs') this.startLogs();
-  }
-
-  /** 切换子 tab：日志按需连/断，规则懒加载（连接页自己轮询，挂载即拉）；变化回传给 App */
+  /** 切换子 tab：规则懒加载（日志/连接/流向/概览由各自组件管理生命周期）；变化回传给 App */
   setTab(t: PaneTab): void {
     this.tab.set(t);
     this.tabChange.emit(t);
     this.enterTab(t);
   }
 
-  /** 某个子页被激活时的副作用（日志连 WS、规则懒拉；连接/流向/概览由各自组件挂载时自己取数） */
+  /** 某个子页被激活时的副作用 */
   private enterTab(t: PaneTab): void {
-    if (t === 'logs') this.startLogs();
-    else this.stopLogs();
     if (t === 'rules' && !this.rules().length) void this.loadRules();
   }
 
@@ -395,67 +361,6 @@ export class BackendPane implements OnDestroy {
   /** 字节数格式化（模板包装，实现见 util.fmtBytes） */
   fmtB(n?: number): string {
     return fmtBytes(n ?? 0);
-  }
-
-  /* ── 日志 ── */
-  /** 日志 WebSocket：token 走 query（sing-box 只认这种）；暂停时丢弃新行 */
-  private startLogs(): void {
-    this.stopLogs();
-    this.logLines.set([]);
-    try {
-      this.ws = new WebSocket(this.clash.logsUrl(this.backend(), this.level()));
-    } catch (e) {
-      this.pushLog('error', '无法建立 WebSocket：' + ((e as Error)?.message ?? e));
-      return;
-    }
-    this.pushLog('info', `— 已连接 ${this.level()} 日志 —`);
-    this.ws.onmessage = (ev) => {
-      if (this.paused()) return;
-      let type = 'info';
-      let text = String(ev.data);
-      try {
-        const m = JSON.parse(String(ev.data)) as { type?: string; payload?: string };
-        type = m.type ?? 'info';
-        text = m.payload ?? text;
-      } catch {
-        /* 纯文本行 */
-      }
-      this.pushLog(type, text);
-    };
-    this.ws.onerror = () => this.pushLog('error', '— 日志连接出错（密钥不对 / ws 被拦？）—');
-    this.ws.onclose = () => this.pushLog('info', '— 连接已关闭 —');
-  }
-
-  /** 断开日志 WebSocket 并解绑回调（切走日志子页 / 组件销毁时调用） */
-  private stopLogs(): void {
-    if (!this.ws) return;
-    this.ws.onmessage = null;
-    this.ws.onerror = null;
-    this.ws.onclose = null;
-    try {
-      this.ws.close();
-    } catch {
-      /* 忽略关闭异常 */
-    }
-    this.ws = null;
-  }
-
-  /** 追加日志行（保留最近 300 行），贴底时自动滚动 */
-  private pushLog(type: string, text: string): void {
-    this.logLines.update((l) => [...l.slice(-299), { type, text }]);
-    if (this.stickToBottom) {
-      setTimeout(() => {
-        const el = this.logBox()?.nativeElement;
-        if (el) el.scrollTop = el.scrollHeight;
-      }, 0);
-    }
-  }
-
-  /** 用户上滚离开底部 30px 后停止自动贴底 */
-  onLogScroll(): void {
-    const el = this.logBox()?.nativeElement;
-    if (!el) return;
-    this.stickToBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
   }
 
   /* ── 规则 ── */
@@ -563,15 +468,17 @@ export class BackendPane implements OnDestroy {
     }
     const err = this.draft.error();
     if (err) {
-      this.saveFailTitle.set(this.saveFailTitleOf(err));
-      this.saveFailHint.set(this.saveFailHintOf(err));
+      const info = classifySaveError(err);
+      this.saveFailTitle.set(info.title);
+      this.saveFailHint.set(info.hint);
       this.saveError.set(err);
-      this.saveStep.set(this.saveFailStepOf(err)); // 红叉落在真正出错的那一步
+      this.saveStep.set(info.step);
       this.saveState.set('fail');
       return;
     }
     // 成功：草稿已被服务清空
     this.saveStep.set(5);
+    this.saveChanged.set(this.draft.lastChanged() ?? undefined);
     this.saveWarn.set(this.draft.warn());
     this.saveState.set('ok');
     if (this.draft.warn()) this.toast.show(this.draft.warn(), 'bad', 9000);
@@ -603,48 +510,8 @@ export class BackendPane implements OnDestroy {
     }
   }
 
-  /** 失败原文 → 标题（按后端 apply 的失败标记分类） */
-  private saveFailTitleOf(err: string): string {
-    if (isNetworkErr(err)) return '与 99 服务的连接中断';
-    if (/STALE/.test(err)) return '配置已被他人修改';
-    if (/sing-box check 未通过|CHECK_FAILED/i.test(err)) return '语法校验未通过';
-    if (/自动回滚|ROLLBACK_OK/i.test(err)) return '新配置不健康，已自动回滚';
-    if (/凭据|Permission denied|ssh/i.test(err)) return 'SSH 凭据不可用';
-    if (/上传失败/.test(err)) return '上传配置失败';
-    return '保存失败';
-  }
-
-  /** 失败原文 → 出错的步骤序号（对应 SAVE_STEPS：0读取 1上传 2校验 3重启 4健康检查） */
-  private saveFailStepOf(err: string): number {
-    if (isNetworkErr(err)) return 0; // 请求没走完：卡在「读取当前配置」这步如实展示
-    if (/STALE/.test(err)) return 0; // 基准版本不符：卡在读当前配置
-    if (/上传失败/.test(err)) return 1;
-    if (/sing-box check 未通过|CHECK_FAILED/i.test(err)) return 2;
-    if (/自动回滚|ROLLBACK_OK/i.test(err)) return 4; // 重启过但健康检查没过 → 回滚
-    if (/凭据|Permission denied|ssh/i.test(err)) return 1; // SSH 权限问题多发生在写/执行阶段
-    return 2;
-  }
-
-  /** 失败原文 → 可操作建议 */
-  private saveFailHintOf(err: string): string {
-    if (isNetworkErr(err)) {
-      return '请求没完整走完（浏览器报 status 0）：多为页面到 99 的链路瞬断、或服务正在重启，不一定代表没写成功。先看路由上「规则」表是否已是新顺序；不是就点「重试」。';
-    }
-    if (/STALE/.test(err)) return '有人在这期间改过路由配置：点「重试」会先拉取最新版本，再重新应用你的改动。';
-    if (/sing-box check 未通过|CHECK_FAILED/i.test(err)) return '新配置没通过 sing-box 语法检查，路由未被改动。按上面的报错修正后重试。';
-    if (/自动回滚|ROLLBACK_OK/i.test(err)) return '新配置重启后不健康，系统已自动回滚到原配置，路由仍是可用状态。看上面的日志定位问题。';
-    if (/凭据|Permission denied|ssh/i.test(err)) return '99 到路由的 SSH 登录失败：点「重试」并核对用户名/口令（NAS 的 credentials 文件里有登记）。';
-    if (/上传失败/.test(err)) return '写临时文件到路由失败：多为路由磁盘满或 /tmp 只读，登录路由查一下空间。';
-    return '按上面的错误原文排查；路由未被改坏时原配置保持不变。';
-  }
-
   /** 失败弹窗底部说明：只有真回滚过才说回滚，网络类错误如实说「以路由实际为准」 */
-  readonly saveFailFoot = computed(() => {
-    const err = this.saveError();
-    if (isNetworkErr(err)) return '写入结果以路由实际状态为准（规则表 / 分流面板能看出来）';
-    if (/自动回滚|ROLLBACK_OK/i.test(err)) return '已自动回滚到原配置，路由保持可用';
-    return '路由未被改坏时原配置保持不变';
-  });
+  readonly saveFailFoot = computed(() => classifySaveError(this.saveError()).foot);
 
   /** 进度弹窗「重试」：重新走一遍保存 */
   retrySave(): void {

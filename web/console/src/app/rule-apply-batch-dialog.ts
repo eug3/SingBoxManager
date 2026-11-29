@@ -44,9 +44,6 @@ export class RuleApplyBatchDialog implements OnInit {
     return src.filter((s) => s.state === 'pending' || s.state === 'running' || s.state === 'ok' || s.state === 'fail').length;
   });
 
-  /** 真正需要动的路由（confirm 页高亮） */
-  readonly toChange = computed(() => (this.plan()?.steps ?? []).filter((s) => s.state === 'pending'));
-
   /** input.required 在构造函数里还没就绪（会抛 NG0950），必须等 ngOnInit */
   ngOnInit(): void {
     void this.makePlan();

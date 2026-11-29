@@ -50,6 +50,9 @@ function loadMonaco(): Promise<any> {
     };
     script.onerror = () => reject(new Error('Monaco loader.js 加载失败（/static/monaco/vs 未部署？）'));
     document.head.appendChild(script);
+  }).catch((e) => {
+    loading = null;
+    throw e;
   });
   return loading;
 }
@@ -57,7 +60,12 @@ function loadMonaco(): Promise<any> {
 @Component({
   selector: 'app-monaco-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="monaco-host" #host></div>`,
+  template: `
+    @if (error()) {
+      <div class="banner show">✗ {{ error() }}</div>
+    }
+    <div class="monaco-host" #host></div>
+  `,
   styles: `
     /* 默认就是「100% 高度」：撑满父容器（父容器需给出确定高度或 flex 剩余空间）；
        加 .fill 时再显式吃满 flex 剩余空间（编辑器页面用） */
@@ -89,6 +97,7 @@ export class MonacoEditorComponent implements OnDestroy {
   private lastEmitted: string | null = null;
   /** 尺寸观察器：容器变化（窗口缩放 / 布局变化）时通知 Monaco 重新计算 */
   private ro: ResizeObserver | null = null;
+  private destroyed = false;
 
   constructor() {
     afterNextRender(() => void this.init());
@@ -104,6 +113,7 @@ export class MonacoEditorComponent implements OnDestroy {
   private async init(): Promise<void> {
     try {
       const monaco = await loadMonaco();
+      if (this.destroyed) return;
       const el = this.host().nativeElement;
       this.editor = monaco.editor.create(el, {
         value: this.value(),
@@ -130,11 +140,12 @@ export class MonacoEditorComponent implements OnDestroy {
       this.ro.observe(el);
       this.ready.set(true);
     } catch (e) {
-      this.error.set((e as Error).message);
+      if (!this.destroyed) this.error.set((e as Error).message);
     }
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.ro?.disconnect();
     this.ro = null;
     this.editor?.dispose?.();

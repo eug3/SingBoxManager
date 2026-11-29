@@ -13,9 +13,7 @@ package main
 //   · 密码只留在服务端，从不下发浏览器。
 
 import (
-	"crypto/rand"
 	"encoding/base64"
-	"encoding/hex"
 	"fmt"
 	"io"
 	"log"
@@ -116,6 +114,7 @@ type sshSession struct {
 	createdAt  time.Time
 	lastActive time.Time
 	mu         sync.Mutex
+	writeMu    sync.Mutex
 }
 
 func (s *sshSession) touch() {
@@ -151,13 +150,7 @@ var (
 	sshSessions = map[string]*sshSession{}
 )
 
-func newSessID() string {
-	b := make([]byte, 8)
-	if _, err := rand.Read(b); err != nil {
-		return fmt.Sprintf("%d", time.Now().UnixNano())
-	}
-	return hex.EncodeToString(b)
-}
+func newSessID() string { return randomToken(8) }
 
 // openSshSession 建会话并申请 PTY
 func openSshSession(t sshTarget, cols, rows int) (*sshSession, error) {
@@ -214,6 +207,14 @@ func openSshSession(t sshTarget, cols, rows int) (*sshSession, error) {
 		out: make(chan []byte, 256), done: make(chan struct{}),
 		createdAt: time.Now(), lastActive: time.Now(),
 	}
+	sshSessMu.Lock()
+	if len(sshSessions) >= sshMaxSessions {
+		sshSessMu.Unlock()
+		s.Close()
+		return nil, fmt.Errorf("会话数已达上限（%d），先关掉不用的终端", sshMaxSessions)
+	}
+	sshSessions[s.ID] = s
+	sshSessMu.Unlock()
 	// 读循环：把 PTY 输出搬进 out（带背压，慢消费者会拖住远端 —— 这正是终端该有的行为）
 	go func() {
 		buf := make([]byte, 4096)
@@ -230,7 +231,7 @@ func openSshSession(t sshTarget, cols, rows int) (*sshSession, error) {
 			}
 			if rerr != nil {
 				close(s.out) // 远端 shell 结束
-				s.Close()
+				dropSshSession(s.ID)
 				return
 			}
 		}
@@ -238,11 +239,8 @@ func openSshSession(t sshTarget, cols, rows int) (*sshSession, error) {
 	// 等 shell 退出后回收
 	go func() {
 		_ = sess.Wait()
-		s.Close()
+		dropSshSession(s.ID)
 	}()
-	sshSessMu.Lock()
-	sshSessions[s.ID] = s
-	sshSessMu.Unlock()
 	log.Printf("SSH 控制台：打开会话 %s → %s（%s@%s，%dx%d）", s.ID, t.Name, t.User, t.Host, cols, rows)
 	return s, nil
 }
@@ -290,20 +288,12 @@ func sshJanitor() {
 
 // ---- HTTP ----
 
-func sshAuth(w http.ResponseWriter, r *http.Request) bool {
-	if hasVaultKeyHeader(r) || hasSession(r) {
-		return true
-	}
-	fail(w, 401, "未登录或密钥不正确")
-	return false
-}
-
 // handleSshTargets GET /ssh/targets
 func handleSshTargets(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !sshAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "targets": sshTargets()})
@@ -314,7 +304,7 @@ func handleSshOpen(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !sshAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	var req struct {
@@ -340,7 +330,7 @@ func handleSshOpen(w http.ResponseWriter, r *http.Request) {
 
 // handleSshStream GET /ssh/stream?id= —— SSE 输出流（base64 分块）
 func handleSshStream(w http.ResponseWriter, r *http.Request) {
-	if !sshAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	s, ok := getSshSession(strings.TrimSpace(r.URL.Query().Get("id")))
@@ -394,7 +384,7 @@ func handleSshInput(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !sshAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	var req struct {
@@ -419,7 +409,10 @@ func handleSshInput(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.touch()
-	if _, err := s.stdin.Write(raw); err != nil {
+	s.writeMu.Lock()
+	_, err = s.stdin.Write(raw)
+	s.writeMu.Unlock()
+	if err != nil {
 		dropSshSession(s.ID)
 		fail(w, 502, "写入远端失败："+err.Error())
 		return
@@ -432,7 +425,7 @@ func handleSshResize(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !sshAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	var req struct {
@@ -465,7 +458,7 @@ func handleSshClose(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	if !sshAuth(w, r) {
+	if !sessionOrKeyAuth(w, r) {
 		return
 	}
 	var req struct {

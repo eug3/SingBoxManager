@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 // normalizePublicBase 规整「规则路径」：不带文件名的全路径，结尾带 /。
@@ -169,6 +170,7 @@ func applyPublicBaseToRouter(host string, cred routerCred, base string) map[stri
 		return res
 	}
 	// 复用配置应用通道：expectSha 用刚读到的内容算（内容一致才允许写）
+	t0 := time.Now()
 	sha := sha256Hex(cur)
 	ar, aerr := remoteApplyConfig(host, cred, newText, sha)
 	if aerr != nil {
@@ -179,7 +181,7 @@ func applyPublicBaseToRouter(host string, cred routerCred, base string) map[stri
 	res["ok"] = true
 	res["changed"] = ar.Changed
 	res["log"] = ar.Log
-	logApply(host, ar.Changed, sha, sha256Hex(newText), "", 0)
+	logApplyWrap(host, ar.Changed, sha, sha256Hex(newText), ar.Log, time.Since(t0).Milliseconds())
 	return res
 }
 

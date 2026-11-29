@@ -5,8 +5,10 @@
  * 保存前刷新即消失。每台路由的 clash 密钥优先用自己的，空则回落全局密钥
  * （keyFor），供 ClashService / RouterService 统一取用。
  */
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
+import { HttpHeaders } from '@angular/common/http';
 import { Backend } from './models';
+import { storageGet, storageGetJson, storageSet, storageSetJson } from './util';
 
 /** localStorage 键：全局密钥 / 后端列表 */
 const STORE_KEY = 'vaultKey';
@@ -22,24 +24,16 @@ const DEFAULT_BACKENDS: Backend[] = [
 @Injectable({ providedIn: 'root' })
 export class BackendsService {
   readonly backends = signal<Backend[]>(this.load());
-  readonly globalKey = signal<string>(localStorage.getItem(STORE_KEY) ?? '');
-
-  /** 已持久化（非草稿）的后端，供顶栏渲染 */
-  readonly persisted = computed(() => this.backends().filter((b) => !b.draft));
+  readonly globalKey = signal<string>(storageGet(STORE_KEY) ?? '');
 
   /** 从 localStorage 恢复后端列表；坏数据清洗，空则回退两台默认路由 */
   private load(): Backend[] {
-    let raw: unknown = null;
-    try {
-      raw = JSON.parse(localStorage.getItem(STORE_BACKENDS) ?? 'null');
-    } catch {
-      raw = null;
-    }
+    const raw = storageGetJson<unknown>(STORE_BACKENDS, null);
     if (!Array.isArray(raw) || !raw.length) return DEFAULT_BACKENDS.map((b) => ({ ...b }));
     const clean = (raw as Backend[])
       .map((x) => ({ name: x?.name || '后端', api: (x?.api || '').trim(), key: x?.key || '' }))
       .filter((x) => x.api);
-    if (clean.length !== raw.length) localStorage.setItem(STORE_BACKENDS, JSON.stringify(clean));
+    if (clean.length !== raw.length) storageSetJson(STORE_BACKENDS, clean);
     return clean.length ? clean : DEFAULT_BACKENDS.map((b) => ({ ...b }));
   }
 
@@ -48,13 +42,14 @@ export class BackendsService {
     const list = this.backends()
       .filter((b) => !b.draft)
       .map((b) => ({ name: b.name, api: b.api, key: b.key }));
-    localStorage.setItem(STORE_BACKENDS, JSON.stringify(list));
+    storageSetJson(STORE_BACKENDS, list);
   }
 
   /** 全局密钥（顶部输入框 / 连接页提交都会写这里） */
   setGlobalKey(v: string): void {
-    this.globalKey.set(v.trim());
-    if (v.trim()) localStorage.setItem(STORE_KEY, v.trim());
+    const trimmed = v.trim();
+    this.globalKey.set(trimmed);
+    if (trimmed) storageSet(STORE_KEY, trimmed);
   }
 
   /** 写入某个后端的 clash 密钥（按 api 匹配，持久化） */
@@ -70,6 +65,18 @@ export class BackendsService {
   /** 某后端实际使用的密钥：自己的优先，空则用全局 */
   keyFor(b: Backend): string {
     return (b.key || '').trim() || this.globalKey();
+  }
+
+  /** 取管理接口鉴权密钥（传后端则优先用该后端自己的密钥，否则全局密钥 → 首台后端密钥） */
+  vaultKey(b?: Backend): string {
+    if (b) return this.keyFor(b);
+    const list = this.backends();
+    return this.globalKey() || (list.length ? this.keyFor(list[0]) : '');
+  }
+
+  /** 构造带 X-Vault-Key 的 HttpHeaders（供 /router /vps /ssh /share /version /publish 共用） */
+  vaultHeaders(b?: Backend, extra?: Record<string, string>): HttpHeaders {
+    return new HttpHeaders({ 'X-Vault-Key': this.vaultKey(b), ...extra });
   }
 
   /** api 是否为合法 http(s) 地址（保存/连接前的基本校验） */

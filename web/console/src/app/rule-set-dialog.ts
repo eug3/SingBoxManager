@@ -7,7 +7,6 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { Backend } from './models';
 import { AnyObj, ConfigDoc, RuleInsertPosition, addRuleSetRef, groups, ruleSetRefs } from './config-ops';
 import { ConfigDraftService } from './config-draft.service';
 
@@ -29,7 +28,6 @@ import { ConfigDraftService } from './config-draft.service';
 })
 export class RuleSetDialog {
   readonly group = input.required<string>();
-  readonly backend = input.required<Backend>();
   readonly closed = output<void>();
 
   private readonly draft = inject(ConfigDraftService);

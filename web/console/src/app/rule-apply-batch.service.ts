@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Backend } from './models';
 import { RouterService } from './router.service';
-import { ConfigDoc, applyGroupRefs, detachGroupRefs, parseConfig, routeRules, ruleSetRefs, serializeConfig } from './config-ops';
+import { applyGroupRefs, detachGroupRefs, parseConfig, serializeConfig } from './config-ops';
 import { errMsg } from './util';
 
 /** 一台路由在一个批次里的执行状态 */
@@ -110,11 +110,6 @@ export class RuleApplyBatchService {
     return { group, refs, mode, steps };
   }
 
-  /** 有几台真的要动（决定「开始」按钮是否可点） */
-  pendingCount(plan: ApplyPlan): number {
-    return plan.steps.filter((s) => s.state === 'pending').length;
-  }
-
   cancel(): void {
     this.cancelRequested = true;
   }
@@ -129,7 +124,6 @@ export class RuleApplyBatchService {
     this.running.set(true);
     this.summary.set(null);
     this.steps.set(plan.steps.map((s) => ({ ...s, ms: 0 })));
-    const t0All = Date.now();
 
     for (let i = 0; i < plan.steps.length; i += 1) {
       const step = this.steps()[i];
@@ -160,7 +154,6 @@ export class RuleApplyBatchService {
     this.summary.set(summary);
     this.running.set(false);
     this.currentIdx.set(0);
-    void t0All;
     return summary;
   }
 
@@ -203,17 +196,5 @@ export class RuleApplyBatchService {
     if (out && out.ok === false) throw new Error(`应用失败：${(out.log || '').trim().slice(0, 300) || '路由返回 ok=false'}`);
     // changed=false：内容其实没变（99 侧比对），未重启 —— 如实告诉用户
     progress(out.changed === false ? `${what} · 内容未变，未重启` : `${what} · 已重启并健康`);
-  }
-
-  /** 供测试/展示：一份文档套用后规则集合是否与目标一致 */
-  static isConsistent(doc: ConfigDoc, group: string, refs: string[]): boolean {
-    const cur: string[] = [];
-    for (const rule of routeRules(doc)) {
-      if (String(rule['outbound'] ?? '') !== group) continue;
-      for (const x of ruleSetRefs(rule)) if (!cur.includes(x)) cur.push(x);
-    }
-    const a = [...cur].sort().join('\n');
-    const b = [...new Set(refs)].sort().join('\n');
-    return a === b;
   }
 }

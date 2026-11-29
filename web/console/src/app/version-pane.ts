@@ -50,14 +50,6 @@ export class VersionPane implements OnInit {
   /** 部署弹窗：对哪台路由开着 */
   readonly deployFor = signal<RouterVersion | null>(null);
   readonly deployVersion = signal('');
-  readonly deployErr = signal('');
-
-  /** 已缓存的「版本|架构」集合，模板里快速判断 */
-  readonly cachedKeys = computed(() => {
-    const m = new Map<string, CachedVersion>();
-    for (const c of this.local()) m.set(`${c.version}|${c.arch}`, c);
-    return m;
-  });
 
   /**
    * 路由 libc 决定该下哪个变体（实测：默认包是 glibc 动态链接，推到 OpenWrt/GL.iNet 会 not found）。
@@ -109,13 +101,6 @@ export class VersionPane implements OnInit {
   hasPkg(version: string, arch: string, variant: string): boolean {
     return this.local().some((c) => c.version === version && c.arch === arch && c.variant === variant);
   }
-
-  /** 两台路由需要哪些架构（下载按钮只列这些，避免下一堆没用的） */
-  readonly neededArches = computed(() => {
-    const s = new Set<string>();
-    for (const r of this.routers()) if (r.arch) s.add(r.arch);
-    return [...s].sort();
-  });
 
   ngOnInit(): void {
     void this.refresh();
@@ -188,7 +173,6 @@ export class VersionPane implements OnInit {
   /** 打开部署弹窗（默认选最新且架构匹配的缓存版本） */
   openDeploy(r: RouterVersion): void {
     this.deployFor.set(r);
-    this.deployErr.set('');
     const cand = this.cachedForArch(r.arch, this.variantFor(r));
     this.deployVersion.set(cand.length ? cand[0].version : '');
   }
@@ -210,7 +194,6 @@ export class VersionPane implements OnInit {
     const r = this.deployFor();
     const v = this.deployVersion();
     if (!r || !v) return;
-    this.deployErr.set('');
     this.deploying.set(r.host);
     this.deployFor.set(null);
     this.deployResult.set(null);
@@ -259,11 +242,6 @@ export class VersionPane implements OnInit {
   push(kind: LogLine['kind'], text: string): void {
     const at = new Date().toLocaleTimeString('zh-CN', { hour12: false });
     this.log.update((l) => [{ at, kind, text }, ...l].slice(0, 40));
-  }
-
-  /** 路由是否已是某版本 */
-  isCurrent(r: RouterVersion, version: string): boolean {
-    return r.version === version;
   }
 
   mbOf(n?: number): string {

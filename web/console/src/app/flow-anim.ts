@@ -14,8 +14,6 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
 import type { Backend, Connection } from './models';
 import { BackendsService } from './backends.service';
 import { ClashService } from './clash.service';
@@ -66,8 +64,6 @@ const IDLE_MS = 4000;
 const MINI_POINTS = 60;
 /** 微型图 WS 断线重连间隔 */
 const MINI_RETRY_MS = 3000;
-/** 微型图高度（px） */
-const MINI_H = 36;
 /** 粒子走完全程的时长 */
 const PARTICLE_MS = 1800;
 /** 同时存在的粒子上限（超出丢最旧的） */
@@ -119,14 +115,6 @@ export function parseMemoryMsg(raw: string): number | null {
   }
 }
 /* #mini-pure-end */
-
-/** `GET /router/clients` 的响应（service 侧新接口；这里只声明用到的字段） */
-interface RouterClientsResp {
-  ok?: boolean;
-  host?: string;
-  clients?: { ip?: string; mac?: string; name?: string }[];
-  ms?: number;
-}
 
 /** 模板里用的节点块（几何 + hover/强调派生状态 + 是否可点开编辑弹窗） */
 interface NodeView extends FlowNodeGeom {
@@ -259,7 +247,6 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   /** 全站唯一的连接快照轮询服务（本组件按 1.5s 订阅，取到就重排流向图） */
   private readonly live = inject(LiveStatService);
   private readonly router = inject(RouterService);
-  private readonly http = inject(HttpClient);
   private readonly backends = inject(BackendsService);
   private readonly toast = inject(ToastService);
   private readonly canvas = viewChild<ElementRef<HTMLDivElement>>('canvas');
@@ -510,12 +497,17 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     };
   });
 
+  private lastResetKey = '';
+
   constructor() {
-    // 后端切换（含首次）：清空历史并重新拉配置/采样；首次由 ngOnInit 触发，避免视图未就绪时白跑
+    // 后端或全局 clash 密钥变化：清空历史并重新拉配置/采样；首次由 ngOnInit 触发，避免视图未就绪时白跑
     effect(() => {
       const b = this.backend();
+      const key = `${b.api}|${this.backends.globalKey()}`;
       untracked(() => {
-        if (this.started && !this.destroyed) this.reset(b);
+        if (!this.started || this.destroyed || key === this.lastResetKey) return;
+        this.lastResetKey = key;
+        this.reset(b);
       });
     });
     // 共享连接快照：新快照就重排流向图（轮询由 LiveStatService 统一做，这里按 1.5s 订阅）
@@ -535,7 +527,9 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.started = true;
-    this.reset(this.backend());
+    const b = this.backend();
+    this.lastResetKey = `${b.api}|${this.backends.globalKey()}`;
+    this.reset(b);
   }
 
   ngAfterViewInit(): void {
@@ -571,6 +565,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   /** 后端切换：状态清零 + 立刻拉一次 config/version/连接（定时器与 rAF 只起一次） */
   private reset(b: Backend): void {
     this.seen.clear();
+    this.emitted.clear();
     this.particles = [];
     this.dotsSig.set([]);
     this.err.set('');
@@ -763,7 +758,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   private async loadVersion(b: Backend): Promise<void> {
     try {
       const v = await this.clash.version(b);
-      if (this.destroyed) return;
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       this.version = (v?.version ?? '').trim();
       if (!this.version) return;
       this.stat.set({ ...this.stat(), routerSub: this.versionLabel() });
@@ -778,14 +773,14 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     const name = this.hostOf(b);
     try {
       const resp = await this.router.config(b);
-      if (this.destroyed) return;
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const st = buildStatic(resp?.config ?? '');
       // 次行在 await 之后再取版本：/version 与 /router/config 谁先回来都不丢版本号
       this.stat.set({ ...st, routerName: name, routerSub: this.versionLabel() });
       this.cfgErr.set(st.ok ? '' : (st.err ?? '配置解析失败'));
       this.rebuild();
     } catch (e) {
-      if (this.destroyed) return;
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const msg = errMsg(e);
       this.stat.set({ ...emptyStatic(name, this.versionLabel()), err: msg });
       this.cfgErr.set(`配置读取失败：${msg}`);
@@ -795,19 +790,13 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
 
   /**
    * 拉一次局域网名册 `GET /router/clients?host=` → ip→{mac,name}。
-   * 用与 `/router/config` 同一套鉴权头（X-Vault-Key = 该后端的 clash 密钥）。
    * 失败/后端未更新一律静默：名册为空时 ① 完全回落到按源 IP 的老行为。
    */
   private async loadClients(b: Backend): Promise<void> {
     if (!b?.api) return;
     try {
-      const resp = await firstValueFrom(
-        this.http.get<RouterClientsResp>('/router/clients', {
-          headers: new HttpHeaders({ 'X-Vault-Key': this.backends.keyFor(b) }),
-          params: { host: this.router.host(b) },
-        }),
-      );
-      if (this.destroyed) return;
+      const resp = await this.router.clients(b);
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const map = new Map<string, ClientInfo>();
       for (const c of resp?.clients ?? []) {
         const ip = (c?.ip ?? '').trim();
@@ -832,7 +821,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     if (!b?.api) return;
     try {
       const resp = await this.clash.proxies(b);
-      if (this.destroyed) return;
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const map = new Map<string, number>();
       const groups = new Map<string, { type: string; now: string }>();
       for (const [tag, p] of Object.entries(resp?.proxies ?? {})) {
@@ -1029,18 +1018,20 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     this.pickErr.set(false);
     try {
       await this.clash.select(b, c.group, c.member);
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       // 先乐观更新（按钮立刻变「已激活」），再回读 /proxies 以引擎为准
       this.groupRuntime.update((m) => new Map(m).set(c.group, { type: 'Selector', now: c.member }));
       this.pickMsg.set(`已激活 ${c.member}`);
       this.toast.ok(`已把「${c.group}」切到 ${c.member}`);
       void this.loadDelays(b);
     } catch (e) {
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const msg = errMsg(e);
       this.pickErr.set(true);
       this.pickMsg.set('激活失败：' + msg);
       this.toast.error('激活失败：' + msg);
     } finally {
-      this.pickBusy.set(null);
+      if (!this.destroyed) this.pickBusy.set(null);
     }
   }
 
@@ -1054,6 +1045,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     this.pickErr.set(false);
     try {
       const d = await this.clash.delay(b, c.member);
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const ms = Number.isFinite(d) ? Math.max(0, Math.round(d)) : 0;
       this.delays = new Map(this.delays).set(c.member, ms);
       if (ms > 0) this.pickMsg.set(`测速结果 ${ms} ms`);
@@ -1063,13 +1055,14 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
       }
       this.rebuild();
     } catch (e) {
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const msg = errMsg(e);
       this.delays = new Map(this.delays).set(c.member, 0);
       this.pickErr.set(true);
       this.pickMsg.set('测速失败：' + msg);
       this.rebuild();
     } finally {
-      this.pickBusy.set(null);
+      if (!this.destroyed) this.pickBusy.set(null);
     }
   }
 

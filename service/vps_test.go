@@ -405,7 +405,35 @@ func TestDeployScriptRestartsWithStaleGuard(t *testing.T) {
 		}
 	}
 	// 注释里提到过这个词是正常的；只禁止真的执行 `systemctl enable --now`
-	if strings.Contains(strings.ReplaceAll(script, " ", " "), "systemctl enable --now") {
+	if strings.Contains(strings.Join(strings.Fields(script), " "), "systemctl enable --now") {
 		t.Fatal("不该再用 systemctl enable --now（对已运行服务无效）")
+	}
+}
+
+// SNI 带单引号/命令替换字符时必须被单引号转义，且 CHECK_FAILED 会还原旧配置
+func TestVpsDeployScriptQuotesSNIAndRestoresOnCheckFail(t *testing.T) {
+	plan := vpsDeployPlan{
+		Host: "h", SNI: `evil"$(id)'x`, ListenPort: 443, AddrPool: "172.20.0.1/24",
+		MasquePassword: "pw", CertMode: "self", RemoteBin: vpsRemoteBin, RemoteDir: vpsRemoteDir,
+	}
+	cfg, err := masqueServerConfigJSON(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := vpsDeployScript(plan, cfg)
+	if strings.Contains(script, `-subj "/CN=`) {
+		t.Fatalf("-subj 不应直接拼在双引号里（有注入风险）：%s", script)
+	}
+	if !strings.Contains(script, `-subj `+shq("/CN="+plan.SNI)) {
+		t.Fatalf("-subj 未用 shq 安全转义：%s", script)
+	}
+	if !strings.Contains(script, `if [ -n "$BAK" ]; then cp -a "$BAK" "$DIR/config.json"`) {
+		t.Fatal("CHECK_FAILED 分支缺少恢复 $BAK 逻辑")
+	}
+	if got := deployFailReason("...MKDIR_FAILED..."); !strings.Contains(got, "目录") {
+		t.Fatalf("deployFailReason 未识别 MKDIR_FAILED：%q", got)
+	}
+	if got := deployFailReason("STALE_SERVICE=200s"); !strings.Contains(got, "进程") {
+		t.Fatalf("deployFailReason 未识别 STALE_SERVICE：%q", got)
 	}
 }

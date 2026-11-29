@@ -15,37 +15,37 @@
           <button type="button" class="ntab" [class.on]="mode() === 'pool'" (click)="setMode('pool')">
             共享池{{ poolTotal() ? '（' + poolTotal() + '）' : '' }}
           </button>
-          @if (mode() === 'pool') {
-        <div class="shp-pick">
-          <div class="dim small shp-pick-hd">
-            从其它路由共享过来的节点，点「导入」直接写进当前配置（tag 冲突自动加来源前缀）；
-            池子为空时先去右上角「⇄ 共享编辑」把节点拖进去。
-          </div>
-          @for (g of poolGroups(); track g.sourceApi) {
-            <div class="shp-pick-src">来自 <b>{{ g.sourceName }}</b></div>
-            @for (n of g.items; track n.id) {
-              <div class="shp-pick-row">
-                <span class="shp-tag">{{ n.tag }}</span>
-                <span class="shp-type">{{ n.node['type'] }}</span>
-                <span class="shp-server">{{ n.node['server'] }}:{{ n.node['server_port'] }}</span>
-                <span class="spacer"></span>
-                <button class="acc mini" (click)="importPool(n)">导入</button>
-              </div>
-            }
-          } @empty {
-            <div class="dim small">共享池是空的：右上角「⇄ 共享编辑」里把节点拖进去。</div>
-          }
-        </div>
-      }
-
-      @if (mode() === 'links') {
+          @if (mode() === 'links') {
             <span class="dim small">每行一条，支持 ss / vmess / vless / trojan / hysteria2 / socks</span>
           }
         </div>
       }
 
-      @if (mode() === 'form') {
-        <div class="cfgform">
+      @switch (mode()) {
+        @case ('pool') {
+          <div class="shp-pick">
+            <div class="dim small shp-pick-hd">
+              从其它路由共享过来的节点，点「导入」直接写进当前配置（tag 冲突自动加来源前缀）；
+              池子为空时先去右上角「⇄ 共享编辑」把节点拖进去。
+            </div>
+            @for (g of poolGroups(); track g.sourceApi) {
+              <div class="shp-pick-src">来自 <b>{{ g.sourceName }}</b></div>
+              @for (n of g.items; track n.id) {
+                <div class="shp-pick-row">
+                  <span class="shp-tag">{{ n.tag }}</span>
+                  <span class="shp-type">{{ n.node['type'] }}</span>
+                  <span class="shp-server">{{ n.node['server'] }}:{{ n.node['server_port'] }}</span>
+                  <span class="spacer"></span>
+                  <button class="acc mini" (click)="importPool(n)">导入</button>
+                </div>
+              }
+            } @empty {
+              <div class="dim small">共享池是空的：右上角「⇄ 共享编辑」里把节点拖进去。</div>
+            }
+          </div>
+        }
+        @case ('form') {
+          <div class="cfgform">
           <label>
             <span>标签 tag</span>
             <input
@@ -177,63 +177,78 @@
             }
           }
         </div>
-      } @else {
-        <textarea
-          class="cfgimport"
-          rows="6"
-          placeholder="ss://... &#10;vmess://... &#10;vless://...#香港节点"
-          [value]="linksText()"
-          (input)="onLinks($any($event.target).value)"
-        ></textarea>
-        @if (parsed().length) {
-          <div class="cfgimpres">
-            @for (r of parsed(); track $index) {
-              <div [class.bad]="!r.ok">
-                {{ r.ok ? '✓' : '✗' }} {{ r.ok ? r.node?.['tag'] : r.error }}
-                <span class="dim small">
-                  {{ r.ok ? r.node?.['type'] + ' · ' + r.node?.['server'] + ':' + r.node?.['server_port'] : r.link.slice(0, 60) }}
-                </span>
-              </div>
-            }
-          </div>
+        }
+        @case ('links') {
+          <textarea
+            class="cfgimport"
+            rows="6"
+            placeholder="ss://... &#10;vmess://... &#10;vless://...#香港节点"
+            [value]="linksText()"
+            (input)="onLinks($any($event.target).value)"
+          ></textarea>
+          @if (parsed().length) {
+            <div class="cfgimpres">
+              @for (r of parsed(); track $index) {
+                <div [class.bad]="!r.ok">
+                  {{ r.ok ? '✓' : '✗' }} {{ r.ok ? r.node?.['tag'] : r.error }}
+                  <span class="dim small">
+                    {{ r.ok ? r.node?.['type'] + ' · ' + r.node?.['server'] + ':' + r.node?.['server_port'] : r.link.slice(0, 60) }}
+                  </span>
+                </div>
+              }
+            </div>
+          }
         }
       }
 
-      <div class="cfgimpgroups">
-        <span class="dim small">加入分组：</span>
-        @for (g of groupNames(); track g) {
-          <label class="chk">
-            <input type="checkbox" [checked]="isGroupOn(g)" (change)="toggleGroup(g, $any($event.target).checked)" />
-            {{ g }}
-          </label>
-        } @empty {
-          <span class="dim small">当前没有分组（可先去 ④ 新建分组）</span>
-        }
-      </div>
+      @if (mode() !== 'pool') {
+        <div class="cfgimpgroups">
+          <span class="dim small">加入分组：</span>
+          @for (g of groupNames(); track g) {
+            <label class="chk">
+              <input type="checkbox" [checked]="isGroupOn(g)" (change)="toggleGroup(g, $any($event.target).checked)" />
+              {{ g }}
+            </label>
+          } @empty {
+            <span class="dim small">当前没有分组（可先去 ④ 新建分组）</span>
+          }
+        </div>
+      }
 
       @if (err()) {
         <div class="modal-note bad">✗ {{ err() }}</div>
       }
 
       <div class="hint dim">
-        @if (mode() === 'form') {
-          保存只是把新文档交给调用方暂存：流向页会出现在顶部「待保存条」，点「保存并重启」才写回路由。
-        } @else {
-          同名 tag 会自动加 -2 后缀；导入后同样先暂存，点「保存并重启」才写回路由。
+        @switch (mode()) {
+          @case ('form') {
+            保存只是把新文档交给调用方暂存：流向页会出现在顶部「待保存条」，点「保存并重启」才写回路由。
+          }
+          @case ('links') {
+            同名 tag 会自动加 -2 后缀；导入后同样先暂存，点「保存并重启」才写回路由。
+          }
+          @case ('pool') {
+            点「导入」直接把节点并入当前文档并暂存，同名 tag 会自动加上来源前缀。
+          }
         }
       </div>
     </div>
 
     <div class="modal-ft">
-      @if (mode() === 'form') {
-        <button class="acc" (click)="submitForm()" [disabled]="!base()">{{ isEdit() ? '保存修改' : '创建并暂存' }}</button>
-      } @else {
-        <button class="acc" (click)="submitLinks()" [disabled]="!base() || !importable()">
-          导入 {{ importable() }} 个
-        </button>
+      @switch (mode()) {
+        @case ('form') {
+          <button class="acc" (click)="submitForm()" [disabled]="!base()">{{ isEdit() ? '保存修改' : '创建并暂存' }}</button>
+        }
+        @case ('links') {
+          <button class="acc" (click)="submitLinks()" [disabled]="!base() || !importable()">
+            导入 {{ importable() }} 个
+          </button>
+        }
       }
       <button (click)="close()">取消</button>
-      <span class="dim small">{{ isEdit() ? 'tag 不可改（改名请删了重建）' : '表单与导入二选一，都可以勾分组' }}</span>
+      <span class="dim small">
+        {{ isEdit() ? 'tag 不可改（改名请删了重建）' : mode() === 'pool' ? '直接从共享池选一个节点导入' : '表单与导入二选一，都可以勾分组' }}
+      </span>
     </div>
   </div>
 </div>

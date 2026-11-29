@@ -28,7 +28,7 @@
       }
     </button>
     <span class="spacer"></span>
-    <button (click)="reload()" [disabled]="section() === 'nodes' ? nodeLoading() : ruleLoading()">刷新</button>
+    <button (click)="reload()" [disabled]="refreshing()">刷新</button>
   </div>
 
   @if (draftSvc.dirty()) {
@@ -99,11 +99,11 @@
                       }
                       <button
                         class="shp-view-btn"
-                        (click)="focusRouter(b); toggleView(n, $event)"
+                        (click)="focusRouter(b); toggleView(b, n, $event)"
                         [title]="'查看这个节点的完整配置'"
-                      >{{ viewTag() === n.tag ? '收起' : '查看' }}</button>
+                      >{{ viewTag() === viewKey(b.api, n.tag) ? '收起' : '查看' }}</button>
                     </label>
-                    @if (viewTag() === n.tag) {
+                    @if (viewTag() === viewKey(b.api, n.tag)) {
                       <div class="shp-view">
                         <div class="shp-view-hd">
                           <b>{{ n.tag }}</b>
@@ -303,41 +303,13 @@
               <button class="acc" (click)="saveNewRule()" [disabled]="!newRuleGroup().trim()">保存到共享池</button>
               <button (click)="newRuleOpen.set(false)">取消</button>
             </div>
-                  <div class="shp-picker">
-              <div class="shp-picker-hd">
-                <b>从后端规则集选</b>
-                <span class="dim small">{{ buckets().length }} 个桶</span>
-                <span class="spacer"></span>
-                <input
-                  class="shp-picker-q"
-                  type="search"
-                  [value]="bucketQuery()"
-                  (input)="bucketQuery.set($any($event.target).value)"
-                  placeholder="搜索规则集…"
-                />
-                <button class="mini" type="button" (click)="loadBuckets()" title="重新拉取 NAS 规则桶清单">刷新</button>
-              </div>
-              @if (bucketsErr()) {
-                <div class="dim small shp-picker-err">没拉到后端规则集（{{ bucketsErr() }}）—— 可以直接在下面手动填 tag。</div>
-              } @else if (!buckets().length) {
-                <div class="dim small">正在读取后端规则集…</div>
-              } @else {
-                <div class="shp-picker-list">
-                  @for (b of bucketsFiltered(); track b.name) {
-                    <button
-                      type="button"
-                      class="shp-bucket"
-                      [class.on]="bucketInNew(b.name)"
-                      (click)="toggleBucketInNew(b.name)"
-                      [title]="b.name + (b.srsSize ? '（已编译 .srs）' : '（只有 .json，未编译）')"
-                    >{{ b.name }}</button>
-                  } @empty {
-                    <span class="dim small">没有匹配「{{ bucketQuery() }}」的规则集</span>
-                  }
-                </div>
-                <div class="dim small shp-picker-tip">点一下加入，再点移除；绿色 = 已选。也可以在下面手动填。</div>
-              }
-            </div>
+            <app-bucket-picker
+              [buckets]="buckets()"
+              [error]="bucketsErr()"
+              [selected]="newRuleRefs()"
+              (toggle)="toggleBucketInNew($event)"
+              (refresh)="loadBuckets()"
+            />
             @if (newRuleErr()) {
               <div class="shp-edit-err">✗ {{ newRuleErr() }}</div>
             }
@@ -404,41 +376,13 @@
               </div>
               @if (editRuleId() === r.id) {
                 <div class="shp-edit shp-rule-edit">
-                  <div class="shp-picker">
-                    <div class="shp-picker-hd">
-                      <b>从后端规则集选</b>
-                      <span class="dim small">{{ buckets().length }} 个桶</span>
-                      <span class="spacer"></span>
-                      <input
-                        class="shp-picker-q"
-                        type="search"
-                        [value]="bucketQuery()"
-                        (input)="bucketQuery.set($any($event.target).value)"
-                        placeholder="搜索规则集…"
-                      />
-                      <button class="mini" type="button" (click)="loadBuckets()" title="重新拉取 NAS 规则桶清单">刷新</button>
-                    </div>
-                    @if (bucketsErr()) {
-                      <div class="dim small shp-picker-err">没拉到后端规则集（{{ bucketsErr() }}）—— 可以直接在下面手动填 tag。</div>
-                    } @else if (!buckets().length) {
-                      <div class="dim small">正在读取后端规则集…</div>
-                    } @else {
-                      <div class="shp-picker-list">
-                        @for (b of bucketsFiltered(); track b.name) {
-                          <button
-                            type="button"
-                            class="shp-bucket"
-                            [class.on]="bucketInEdit(b.name)"
-                            (click)="toggleBucketInEdit(b.name)"
-                            [title]="b.name + (b.srsSize ? '（已编译 .srs）' : '（只有 .json，未编译）')"
-                          >{{ b.name }}</button>
-                        } @empty {
-                          <span class="dim small">没有匹配「{{ bucketQuery() }}」的规则集</span>
-                        }
-                      </div>
-                      <div class="dim small shp-picker-tip">点一下加入，再点移除；绿色 = 已选。也可以在下面手动填。</div>
-                    }
-                  </div>
+                  <app-bucket-picker
+                    [buckets]="buckets()"
+                    [error]="bucketsErr()"
+                    [selected]="editRefs()"
+                    (toggle)="toggleBucketInEdit($event)"
+                    (refresh)="loadBuckets()"
+                  />
                   <textarea
                     [value]="editRuleText()"
                     (input)="editRuleText.set($any($event.target).value)"

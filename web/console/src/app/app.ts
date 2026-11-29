@@ -63,21 +63,21 @@ export class App {
     const i = m ? Number(m[1]) : -1;
     return i >= 0 && i < this.backends().length ? i : null;
   });
-  /** 记录最近停留的后端（给共享编辑页做默认来源） */
-  private readonly keepLastBackend = effect(() => {
-    const i = this.activeIndex();
-    if (i !== null) this.lastBackendIdx.set(i);
-  });
 
-  /** 每个后端各自记住的子页（切走再切回来不跳回「概览」；按后端下标存，刷新页面后回默认概览） */
-  private readonly panes = signal<Record<number, PaneTab>>({});
+  /** 每个后端各自记住的子页（优先按 backend.api 键存，未保存草稿按序号兜底） */
+  private readonly panes = signal<Record<string, PaneTab>>({});
+  private paneKey(i: number): string {
+    const b = this.backends()[i];
+    return b?.api || `draft:${i}`;
+  }
   /** 某后端当前应落在的子页 */
   paneOf(i: number): PaneTab {
-    return this.panes()[i] ?? 'overview';
+    return this.panes()[this.paneKey(i)] ?? 'overview';
   }
   /** 记录某后端切到了哪个子页 */
   onPaneChange(i: number, t: PaneTab): void {
-    this.panes.update((m) => ({ ...m, [i]: t }));
+    const k = this.paneKey(i);
+    this.panes.update((m) => ({ ...m, [k]: t }));
   }
   /** 当前页面来源是否受信（不受信时模板显示横幅提示） */
   readonly originOk = PAGE_ORIGINS.includes(location.origin);
@@ -131,26 +131,36 @@ export class App {
     if (ev.changed) void this.shareHealth.probe();
   }
 
+  private lastVerKey = '';
+
   constructor() {
     this.shareHealth.start(); // 每 30s 体检一次文件通道 + 公网 URL
-    // 生效后端变化时重新探测 sing-box 版本（供页脚展示）
+    // 记录最近停留的后端（给共享编辑页做默认来源）
+    effect(() => {
+      const i = this.activeIndex();
+      if (i !== null) this.lastBackendIdx.set(i);
+    });
+    // 生效后端（或它的密钥）变化时重新探测 sing-box 版本（按 api|key 去重）
     effect(() => {
       const b = this.backends().find((x) => this.bsvc.valid(x));
-      void this.loadVersion(b);
+      const key = b ? `${b.api}|${this.bsvc.keyFor(b)}` : '';
+      if (key === this.lastVerKey) return;
+      this.lastVerKey = key;
+      void this.loadVersion(b, key);
     });
   }
 
   /** 底部信息条的 sing-box 版本：取第一个有效后端探测 */
-  private async loadVersion(b: Backend | undefined): Promise<void> {
+  private async loadVersion(b: Backend | undefined, verKey: string): Promise<void> {
     if (!b) {
       this.sbVersion.set('');
       return;
     }
     try {
       const v = await this.clash.version(b);
-      this.sbVersion.set(v?.version ?? '');
+      if (verKey === this.lastVerKey) this.sbVersion.set(v?.version ?? '');
     } catch {
-      this.sbVersion.set('');
+      if (verKey === this.lastVerKey) this.sbVersion.set('');
     }
   }
 

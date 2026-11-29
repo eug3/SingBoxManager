@@ -6,8 +6,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { BackendsService } from './backends.service';
 import { PublishResp } from './models';
-import { fmtBytes } from './util';
 
 /** 预校验结果：ok + 概要 msg + 明细 detail */
 export interface RuleCheck {
@@ -17,19 +17,7 @@ export interface RuleCheck {
 }
 
 /** 桶规则允许的匹配键（与服务端 ruleKeys 口径一致；非法键服务端拒收） */
-const ALLOWED = new Set([
-  'domain',
-  'domain_suffix',
-  'domain_keyword',
-  'domain_regex',
-  'ip_cidr',
-  'ip_is_private',
-  'source_ip_cidr',
-  'port',
-  'port_range',
-  'network',
-  'protocol',
-]);
+const ALLOWED = new Set(['domain', 'domain_suffix', 'domain_keyword', 'ip_cidr']);
 
 /** 一个规则桶的元信息（GET /rule-set/index；缺 .json 或 .srs 时对应字段省略） */
 export interface BucketInfo {
@@ -44,6 +32,14 @@ export interface BucketInfo {
 @Injectable({ providedIn: 'root' })
 export class VaultService {
   private readonly http = inject(HttpClient);
+  private readonly backends = inject(BackendsService);
+
+  private keyHeaders(key: string, extra?: Record<string, string>): HttpHeaders {
+    const trimmed = key.trim();
+    return trimmed
+      ? new HttpHeaders({ 'X-Vault-Key': trimmed, ...extra })
+      : this.backends.vaultHeaders(undefined, extra);
+  }
 
   /** 拉 NAS 上的桶清单（服务端直接列目录，桶增删后自动跟上）；失败抛错由调用方回退内置清单 */
   async listBuckets(): Promise<BucketInfo[]> {
@@ -61,7 +57,7 @@ export class VaultService {
       this.http.post(
         '/rule-set/create',
         { bucket },
-        { headers: new HttpHeaders({ 'Content-Type': 'application/json', 'X-Vault-Key': key }) },
+        { headers: this.keyHeaders(key, { 'Content-Type': 'application/json' }) },
       ),
     );
   }
@@ -72,7 +68,7 @@ export class VaultService {
       this.http.post(
         '/rule-set/rename',
         { from, to },
-        { headers: new HttpHeaders({ 'Content-Type': 'application/json', 'X-Vault-Key': key }) },
+        { headers: this.keyHeaders(key, { 'Content-Type': 'application/json' }) },
       ),
     );
   }
@@ -80,7 +76,7 @@ export class VaultService {
   /** 删除桶（服务端同时删 .json 与 .srs；需要密钥） */
   async deleteBucket(bucket: string, key: string): Promise<void> {
     await firstValueFrom(
-      this.http.delete(`/rule-set/${bucket}.json`, { headers: new HttpHeaders({ 'X-Vault-Key': key }) }),
+      this.http.delete(`/rule-set/${bucket}.json`, { headers: this.keyHeaders(key) }),
     );
   }
 
@@ -112,7 +108,7 @@ export class VaultService {
 
   /** 发布桶内容：服务端校验→编译 .srs→成对写回存储 */
   async publish(bucket: string, content: string, key: string): Promise<PublishResp> {
-    const headers = new HttpHeaders({ 'Content-Type': 'application/json', 'X-Vault-Key': key });
+    const headers = this.keyHeaders(key, { 'Content-Type': 'application/json' });
     return firstValueFrom(this.http.post<PublishResp>('/publish', { bucket, content }, { headers }));
   }
 
@@ -156,10 +152,5 @@ export class VaultService {
   /** 格式化（2 空格缩进），不合法时抛错 */
   format(text: string): string {
     return JSON.stringify(JSON.parse(text), null, 2);
-  }
-
-  /** 字节格式化（转发 util.fmtBytes，保持模板口径统一） */
-  formatBytes(n: number): string {
-    return fmtBytes(n);
   }
 }

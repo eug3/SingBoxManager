@@ -96,7 +96,7 @@ func defaultShareConfig() ShareConfig {
 			Path: env("SFTP_PATH", "/volume1/WebEdit/rule-set"),
 		},
 		Local: LocalConfig{
-			Dir: env("SHARE_LOCAL_DIR", "/usr/local/share/vault-edit/rule-set"),
+			Dir: env("SHARE_LOCAL_DIR", env("SHARE_DIR", "/usr/local/share/vault-edit/rule-set")),
 		},
 		PublicBase:  normalizePublicBase(env("PUBLIC_BASE", "https://router.guaishoudejia.com/rule-set/")),
 		FilesListen: defaultFilesListen(),
@@ -188,8 +188,7 @@ func currentShareFS() ShareFS {
 }
 
 // applyShareConfig 热替换后端（保存/启动时调用）：
-// 先规整并记录配置，再按新配置构造 ShareFS 原子替换全局引用。
-// 旧后端都是惰性连接，丢引用即可，无需显式关闭。
+// 先规整并记录配置，再按新配置构造 ShareFS 原子替换全局引用，并释放旧连接。
 func applyShareConfig(c ShareConfig) {
 	shareCfgMu.Lock()
 	shareCfg = normalizeShareConfig(c)
@@ -198,8 +197,12 @@ func applyShareConfig(c ShareConfig) {
 
 	fs := shareFSFromConfig(cfg)
 	shareFSMu.Lock()
+	oldFS := shareFS
 	shareFS = fs
 	shareFSMu.Unlock()
+	if oldFS != nil {
+		_ = oldFS.Close()
+	}
 }
 
 // keepStoredPasswords 口令留空 → 沿用旧值（页面不回显口令，也不该覆盖）。
@@ -302,6 +305,7 @@ func handleShareProbe(w http.ResponseWriter, r *http.Request) {
 	old := currentShareCfg()
 	c := keepStoredPasswords(normalizeShareConfig(req.Config), old)
 	fs := shareFSFromConfig(c)
+	defer fs.Close()
 	resp := probeShare(fs, c.PublicBase, c.Sample)
 	resp["mode"] = c.Mode
 	writeJSON(w, 200, resp)

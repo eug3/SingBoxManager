@@ -13,16 +13,12 @@ package main
 //   · 密码只写不读：GET 列表回 masked。
 
 import (
-	"crypto/rand"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"log"
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // ---- 默认落点（与 2026-11-15 手工部署口径一致）----
@@ -89,11 +85,6 @@ type vpsDeployPlan struct {
 }
 
 // ---- 纯函数（单测覆盖）----
-
-// shq 把任意字符串安全地塞进单引号上下文：' → '\”，其余原样；空串返回 ”
-func shq(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
-}
 
 var vpsTagRe = regexp.MustCompile(`[^a-z0-9._-]+`)
 
@@ -301,8 +292,10 @@ VER=$("$BIN.new" version 2>&1 | head -1) || { rm -f "$BIN.new"; echo VERIFY_FAIL
 mv -f "$BIN.new" "$BIN" || { echo INSTALL_FAILED; exit 25; }
 echo "BIN_VERSION=$VER"
 # 2) 备份已有配置
+BAK=""
 if [ -f "$DIR/config.json" ]; then
-  cp -a "$DIR/config.json" "$DIR/config.json.bak-$(date +%Y%m%d-%H%M%S)" || true
+  BAK="$DIR/config.json.bak-$(date +%Y%m%d-%H%M%S)"
+  cp -a "$DIR/config.json" "$BAK" || BAK=""
 fi
 # 3) 证书：self 缺失才生成（不覆盖已有）；existing 则校验路径存在
 ` + func() string {
@@ -310,7 +303,7 @@ fi
 			return `if [ ! -s "$DIR/cert.pem" ] || [ ! -s "$DIR/key.pem" ]; then
   if command -v openssl >/dev/null 2>&1; then
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -days 3650 -nodes \
-      -keyout "$DIR/key.pem" -out "$DIR/cert.pem" -subj "/CN=` + p.SNI + `" >/dev/null 2>&1 \
+      -keyout "$DIR/key.pem" -out "$DIR/cert.pem" -subj ` + shq("/CN="+p.SNI) + ` >/dev/null 2>&1 \
       || { echo CERT_FAILED; exit 27; }
   else
     ( cd "$DIR" && "$BIN" generate tls-keypair ` + shq(p.SNI) + ` >/dev/null 2>&1 ) || { echo CERT_FAILED; exit 27; }
@@ -325,11 +318,13 @@ echo CERT=self`
 echo CERT=existing`
 	}() + `
 # 4) 写配置（base64 解码，避免任何转义问题）
-echo '` + b64 + `' | base64 -d > "$DIR/config.json" || { echo CFG_WRITE_FAILED; exit 28; }
+echo '` + b64 + `' | base64 -d > "$DIR/config.json" || { echo CFG_WRITE_FAILED; [ -n "$BAK" ] && cp -a "$BAK" "$DIR/config.json" 2>/dev/null || true; exit 28; }
 chmod 600 "$DIR/config.json" 2>/dev/null || true
-# 5) 校验配置（不过就停：远端仍是旧状态）
+# 5) 校验配置（不过就恢复备份，远端保持原状态）
 "$BIN" check -c "$DIR/config.json" >/tmp/sb-masque-check.log 2>&1 || {
-  echo CHECK_FAILED; head -5 /tmp/sb-masque-check.log; exit 29; }
+  echo CHECK_FAILED; head -5 /tmp/sb-masque-check.log;
+  if [ -n "$BAK" ]; then cp -a "$BAK" "$DIR/config.json" 2>/dev/null || true; else rm -f "$DIR/config.json"; fi;
+  exit 29; }
 echo CHECK_OK
 # 6) systemd unit
 cat > /etc/systemd/system/` + vpsUnitName + `.service <<'UNIT'
@@ -373,125 +368,7 @@ echo OK_DEPLOYED`
 }
 
 // vpsMasquePW 随机 masque 用户密码（16 字节 hex）
-func vpsMasquePW() string {
-	b := make([]byte, 16)
-	if _, err := rand.Read(b); err != nil {
-		return fmt.Sprintf("%d", time.Now().UnixNano())
-	}
-	return hex.EncodeToString(b)
-}
-
-// ---- 存储 ----
-
-const vpsSchemaSQL = `
-CREATE TABLE IF NOT EXISTS vps (
-  host         TEXT PRIMARY KEY,
-  name         TEXT NOT NULL DEFAULT '',
-  user         TEXT NOT NULL DEFAULT 'root',
-  password     TEXT NOT NULL DEFAULT '',
-  port         INTEGER NOT NULL DEFAULT 22,
-  sni          TEXT NOT NULL DEFAULT '',
-  listen_port  INTEGER NOT NULL DEFAULT 443,
-  addr_pool    TEXT NOT NULL DEFAULT '',
-  cert_mode    TEXT NOT NULL DEFAULT 'self',
-  cert_path    TEXT NOT NULL DEFAULT '',
-  key_path     TEXT NOT NULL DEFAULT '',
-  version      TEXT NOT NULL DEFAULT '',
-  state        TEXT NOT NULL DEFAULT 'new',
-  last_deploy_at TEXT NOT NULL DEFAULT '',
-  last_error   TEXT NOT NULL DEFAULT '',
-  last_log     TEXT NOT NULL DEFAULT '',
-  node_json    TEXT NOT NULL DEFAULT '',
-  updated_at   TEXT NOT NULL
-);
-`
-
-// loadVpsList 读全部 VPS（密码保留在内存里供部署用；对外输出前要 maskVps）
-func loadVpsList() ([]vpsRec, error) {
-	conn, err := db()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := conn.Exec(vpsSchemaSQL); err != nil {
-		return nil, err
-	}
-	rows, err := conn.Query(`SELECT host,name,user,password,port,sni,listen_port,addr_pool,
-		cert_mode,cert_path,key_path,version,state,last_deploy_at,last_error,last_log,node_json,updated_at
-		FROM vps ORDER BY name, host`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []vpsRec{}
-	for rows.Next() {
-		var v vpsRec
-		if err := rows.Scan(&v.Host, &v.Name, &v.User, &v.Password, &v.Port, &v.SNI, &v.ListenPort,
-			&v.AddrPool, &v.CertMode, &v.CertPath, &v.KeyPath, &v.Version, &v.State,
-			&v.LastDeployAt, &v.LastError, &v.LastLog, &v.NodeJSON, &v.UpdatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, v)
-	}
-	return out, rows.Err()
-}
-
-// getVps 取一台
-func getVps(host string) (vpsRec, bool) {
-	list, err := loadVpsList()
-	if err != nil {
-		return vpsRec{}, false
-	}
-	for _, v := range list {
-		if v.Host == host {
-			return v, true
-		}
-	}
-	return vpsRec{}, false
-}
-
-// saveVps 新增/更新
-func saveVps(v vpsRec) error {
-	conn, err := db()
-	if err != nil {
-		return err
-	}
-	if _, err := conn.Exec(vpsSchemaSQL); err != nil {
-		return err
-	}
-	if v.UpdatedAt == "" {
-		v.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
-	}
-	_, err = conn.Exec(`INSERT INTO vps(host,name,user,password,port,sni,listen_port,addr_pool,cert_mode,
-		cert_path,key_path,version,state,last_deploy_at,last_error,last_log,node_json,updated_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-		ON CONFLICT(host) DO UPDATE SET name=excluded.name,user=excluded.user,password=excluded.password,
-		port=excluded.port,sni=excluded.sni,listen_port=excluded.listen_port,addr_pool=excluded.addr_pool,
-		cert_mode=excluded.cert_mode,cert_path=excluded.cert_path,key_path=excluded.key_path,
-		version=excluded.version,state=excluded.state,last_deploy_at=excluded.last_deploy_at,
-		last_error=excluded.last_error,last_log=excluded.last_log,node_json=excluded.node_json,
-		updated_at=excluded.updated_at`,
-		v.Host, v.Name, v.User, v.Password, v.Port, v.SNI, v.ListenPort, v.AddrPool, v.CertMode,
-		v.CertPath, v.KeyPath, v.Version, v.State, v.LastDeployAt, v.LastError, v.LastLog,
-		v.NodeJSON, v.UpdatedAt)
-	if err != nil {
-		return err
-	}
-	log.Printf("VPS 台账已保存：%s（%s）", v.Host, v.State)
-	return nil
-}
-
-// deleteVps 只删台账，不动远端
-func deleteVps(host string) error {
-	conn, err := db()
-	if err != nil {
-		return err
-	}
-	if _, err := conn.Exec(vpsSchemaSQL); err != nil {
-		return err
-	}
-	_, err = conn.Exec(`DELETE FROM vps WHERE host=?`, host)
-	return err
-}
+func vpsMasquePW() string { return randomToken(16) }
 
 // maskVps 对外输出：抹掉密码
 func maskVps(v vpsRec) vpsRec {
@@ -527,6 +404,9 @@ func planFromReq(req vpsReq) (vpsDeployPlan, vpsRec, error) {
 	if rec.Password == "" {
 		return vpsDeployPlan{}, rec, fmt.Errorf("首次添加必须填 SSH 密码")
 	}
+	if req.Port > 65535 {
+		return vpsDeployPlan{}, rec, fmt.Errorf("SSH 端口不合法：%d", req.Port)
+	}
 	rec.Port = req.Port
 	if rec.Port <= 0 {
 		rec.Port = 22
@@ -534,6 +414,9 @@ func planFromReq(req vpsReq) (vpsDeployPlan, vpsRec, error) {
 	rec.SNI = strings.TrimSpace(req.SNI)
 	if rec.SNI == "" {
 		rec.SNI = host
+	}
+	if req.ListenPort > 65535 {
+		return vpsDeployPlan{}, rec, fmt.Errorf("监听端口不合法：%d", req.ListenPort)
 	}
 	rec.ListenPort = req.ListenPort
 	if rec.ListenPort <= 0 {

@@ -28,9 +28,16 @@ package main
 //   GET  /router/config              读路由 config.json        router_http.go
 //   GET  /router/rules               路由规则结构摘要          rules_summary.go
 //   GET  /router/clients             LAN 客户端名册(IP→MAC)    router_clients.go
+//   GET  /router/apistatus           gRPC API 服务运行状态     router_apistatus.go
+//   GET  /router/versions            缓存与路由版本探测        version.go
+//   GET  /router/versions/available  上游 release tag 清单     version.go
+//   POST /router/versions/download   下载包到 99 缓存          version.go
+//   POST /router/versions/deploy     推送部署到路由            version.go
+//   POST /router/versions/remove     删除 99 缓存包            version.go
 //   POST /router/check               路由上跑 sing-box check   router_http.go
 //   POST /router/apply               备份→替换→重启→健康→回滚  router_http.go
 //   POST /router/restart             仅重启 sing-box           router_http.go
+//   POST /router/dns/status|takeover|release  DNS 接管（dnsmasq→sing-box）  router_dns.go
 //   GET|POST|DELETE /router/credentials  路由 SSH 凭据管理     router_store.go
 //   GET  /vps/list                   远程 VPS 台账 + 99 可用包   vps_http.go
 //   POST /vps/save|preview|probe|deploy  VPS 台账 / dry-run / 探测 / 部署 masque  vps_http.go
@@ -42,8 +49,9 @@ package main
 // 另有独立只读文件端口（默认 :9098，见 files_server.go）：只挂 /rule-set/ 与 /health。
 //
 // 鉴权：
-//   /publish   只认 X-Vault-Key = VAULT_KEY；
-//   /router/*  认 VAULT_KEY 或目标路由 clash_api 认可的 secret（见 router_http.go）。
+//   /publish   认 VAULT_KEY 或管理台白名单同源 Origin/Referer；
+//   /router/*  认 VAULT_KEY 或目标路由 clash_api 认可的 secret（见 router_http.go）；
+//   /vps/* /ssh/*  认登录会话 Cookie 或 VAULT_KEY。
 //
 // 部署：99 号机 /usr/local/bin/vault-edit（systemd: vault-edit.service，
 //       EnvironmentFile=/etc/vault-edit.env），见 scripts/deploy_service.sh。
@@ -51,7 +59,6 @@ package main
 import (
 	"log"
 	"net/http"
-	"os"
 	"time"
 )
 
@@ -92,15 +99,15 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	// 健康自检：目录与凭据文件是否就绪（check.sh / 部署脚本断言用）
+	// 健康自检：目录与凭据库是否就绪（check.sh / 部署脚本断言用）
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		_, rerr := os.Stat(routersFile())
+		routers, rerr := routersFromDB()
 		shareInfo, shareErr := currentShareFS().List()
 		dbOK, dbMsg := dbHealthy()
 		writeJSON(w, 200, map[string]any{
 			"ok": true, "lang": "go", "share": currentShareFS().Describe(), "shareMode": currentShareCfg().Mode, "page": pageDir, "static": staticDir,
 			"files": filesSrv.current(), "db": dbFile(), "dbOK": dbOK, "dbError": dbMsg,
-			"routers": routersFile(), "routersReady": rerr == nil,
+			"routers": routersFile(), "routersReady": rerr == nil && len(routers) > 0,
 			"shareReady": shareErr == nil, "shareFiles": len(shareInfo), "shareError": errText(shareErr),
 		})
 	})
@@ -118,7 +125,6 @@ func main() {
 
 	// 静态三类
 	mux.HandleFunc("GET /edit/", servePage)
-	mux.HandleFunc("GET /edit/index.html", servePage)
 	mux.HandleFunc("GET /static/", serveStatic)
 	mux.HandleFunc("GET /rule-set/index", handleRuleSetIndex)
 	mux.HandleFunc("POST /rule-set/create", handleRuleSetCreate)
@@ -181,6 +187,11 @@ func main() {
 	mux.HandleFunc("POST /vps/probe", handleVpsProbe)
 	mux.HandleFunc("POST /vps/deploy", handleVpsDeploy)
 
+	// DNS 接管：把路由器 dnsmasq 上游切到 sing-box 的本地 DNS（见 router_dns.go）
+	mux.HandleFunc("POST /router/dns/status", handleRouterDnsStatus)
+	mux.HandleFunc("POST /router/dns/takeover", handleRouterDnsTakeover)
+	mux.HandleFunc("POST /router/dns/release", handleRouterDnsRelease)
+
 	// 浏览器里的 SSH 控制台：SSE 收输出 + POST 发输入（见 ssh_console.go）
 	mux.HandleFunc("GET /ssh/targets", handleSshTargets)
 	mux.HandleFunc("POST /ssh/open", handleSshOpen)
@@ -208,7 +219,7 @@ func main() {
 		ReadTimeout:       2 * time.Minute, // 含请求体读取（apply 要收整份配置）
 		IdleTimeout:       120 * time.Second,
 	}
-	log.Printf("vault-edit (go) listening on %s · share=%s · page=%s · static=%s", listen, shareDir, pageDir, staticDir)
+	log.Printf("vault-edit (go) listening on %s · share=%s · page=%s · static=%s", listen, currentShareFS().Describe(), pageDir, staticDir)
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}

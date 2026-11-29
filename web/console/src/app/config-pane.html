@@ -106,6 +106,9 @@
         <button (click)="termOpen.update((v) => !v); moreOpen.set(false)" [disabled]="!host()" title="直接 SSH 到本路由（真 PTY 终端）">
           {{ termOpen() ? '收起终端' : '终端' }}
         </button>
+        <button (click)="toggleDns(); moreOpen.set(false)" [disabled]="!host()" title="把本路由 dnsmasq 的 DNS 交给 sing-box（解决被投毒/解析错乱）">
+          {{ dnsOpen() ? '收起 DNS 接管' : 'DNS 接管' }}
+        </button>
         <button (click)="toggleCreds(); moreOpen.set(false)" [disabled]="busy()">路由凭据</button>
       </div>
     }
@@ -228,15 +231,15 @@
   <div class="cfg-ro">
   <!-- 分流规则（只读开关；基准=当前文档） -->
   @if (rulesOpen()) {
-    <app-rule-selector [base]="workDoc()" (docChange)="onRulesDoc($event)" />
+    <app-rule-selector [base]="doc()" (docChange)="onRulesDoc($event)" />
   }
   <!-- 分组看板（拖拽改分组成员；基准=当前文档） -->
   @if (boardOpen()) {
-    <app-group-board [base]="workDoc()" (docChange)="onBoardDoc($event)" />
+    <app-group-board [base]="doc()" (docChange)="onBoardDoc($event)" />
   }
   <!-- TUN 私网排除（inbounds[type=tun].route_exclude_address；不是规则桶） -->
   @if (tunOpen()) {
-    <app-tun-exclude-panel [base]="workDoc()" (docChange)="onTunDoc($event)" />
+    <app-tun-exclude-panel [base]="doc()" (docChange)="onTunDoc($event)" />
   }
 
   <!-- 节点表：检索 + 新增（新增/编辑走与流向 ⑤ 同一套弹窗） -->
@@ -310,6 +313,59 @@
 @if (log()) {
   <pre class="cfglog">{{ log() }}</pre>
 }
+}
+
+<!-- DNS 接管：把 dnsmasq 上游切到 sing-box 的本地 DNS（不依赖 TUN，排除列表怎么加都不受影响） -->
+@if (dnsOpen()) {
+  <div class="csdns">
+    <div class="csdns-hd">
+      <b>🌐 DNS 接管</b>
+      <span class="dim small">dnsmasq 的上游改指向 sing-box（127.0.0.1#5335）</span>
+      <span class="spacer"></span>
+      @if (dnsStatus(); as s) {
+        <span class="csdns-badge" [class.on]="s.takenOver">{{ s.takenOver ? '已接管' : '未接管' }}</span>
+      }
+      <button (click)="loadDns()" [disabled]="dnsBusy()">刷新</button>
+    </div>
+
+    @if (dnsMsg()) { <div class="vp-msg" [class.bad]="dnsMsg().includes('失败') || dnsMsg().includes('拒绝')">{{ dnsMsg() }}</div> }
+
+    @if (dnsStatus(); as s) {
+      <div class="csdns-grid">
+        <div class="csdns-kv"><span>dnsmasq noresolv</span><b>{{ s.noResolv || '?' }}</b></div>
+        <div class="csdns-kv"><span>dnsmasq 上游</span><b>{{ s.servers.length ? s.servers.join('、') : '（未设置，走系统 resolv）' }}</b></div>
+        <div class="csdns-kv"><span>sing-box 本地 DNS</span><b [class.bad]="!s.singboxDns">{{ s.singboxDns ? '127.0.0.1:5335 在监听' : '未监听 5335（不能接管）' }}</b></div>
+        <div class="csdns-kv"><span>53 端口重定向</span><b>{{ s.redirectRules }} 条</b></div>
+        <div class="csdns-kv"><span>实测 www.google.com</span><b>{{ s.probeLocal.length ? s.probeLocal.join('、') : '（无应答）' }}</b></div>
+        <div class="csdns-kv"><span>解析判定</span><b [class.bad]="s.verdict !== 'ok'">{{ dnsVerdictLabel(s.verdict) }}</b></div>
+      </div>
+
+      <details class="csdns-det">
+        <summary class="dim small">生效的 dnsmasq 配置（{{ s.effectiveFile || '未知文件' }}）</summary>
+        <pre class="vp-pre">{{ s.effective.join('
+') || '（读取不到）' }}</pre>
+      </details>
+
+      <div class="csdns-note dim small">
+        为什么需要它：本路由防火墙会把所有 53 端口的查询强制重定向到 dnsmasq。若 dnsmasq 的上游是运营商下发的<b>明文 DNS</b>，
+        查询就会带病出网被投毒（典型现象：<code>www.google.com</code> 被解析成 Facebook 的 IP，网页打不开）。
+        走 TUN 劫持也能解析，但只要把该 DNS 的地址段写进 TUN 的 <code>route_exclude_address</code>（例如排除 <code>2400:3200::/32</code> = 阿里 IPv6 DNS），
+        劫持就失效。接管后 DNS 走本机回环，<b>与排除列表完全无关</b>。
+      </div>
+
+      <div class="csdns-act">
+        <button class="acc" (click)="dnsTakeover()" [disabled]="dnsBusy() || s.takenOver || !s.singboxDns"
+                [title]="s.singboxDns ? '改远端 dnsmasq 配置（会先备份，失败自动回滚）' : 'sing-box 未在 5335 提供 DNS，无法接管'">
+          开启接管
+        </button>
+        <button (click)="dnsRelease()" [disabled]="dnsBusy() || (!s.takenOver && !s.backup)">恢复原状</button>
+        @if (s.backup) { <span class="dim small">接管前备份：{{ s.backup }}</span> }
+        @if (dnsBusy()) { <span class="dim small">执行中…</span> }
+      </div>
+    } @else {
+      <div class="dim small" style="padding: 8px">读取中或读取失败…</div>
+    }
+  </div>
 }
 
 <!-- 本路由的 SSH 终端（固定目标，进来就自动连；xterm 走 @defer 懒加载） -->

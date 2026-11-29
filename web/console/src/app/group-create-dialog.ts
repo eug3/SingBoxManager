@@ -1,20 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { ConfigDoc, addGroup, groups, nodes } from './config-ops';
-
-/** urltest 缺省参数（与 group-dialog 同一口径：sing-box 官方默认） */
-const URLTEST_DEFAULT_URL = 'https://www.gstatic.com/generate_204';
-const URLTEST_DEFAULT_INTERVAL = '3m';
-const URLTEST_DEFAULT_TOLERANCE = 50;
-
-/** 候选成员行 */
-interface MemberCandidate {
-  tag: string;
-  type: string;
-  /** 其它分组（可嵌套） */
-  isGroup: boolean;
-  /** direct/block/dns 这类特殊出站 */
-  special: boolean;
-}
+import { ConfigDoc, addGroup } from './config-ops';
+import {
+  MemberCandidate,
+  URLTEST_DEFAULT_TOLERANCE,
+  URLTEST_DEFAULT_URL,
+  buildMemberCandidates,
+  filterMemberCandidates,
+} from './group-form';
 
 /**
  * ④ 列头「＋」新建分组弹窗 — 建一个 selector / urltest 出站并直接勾好成员。
@@ -53,33 +45,12 @@ export class GroupCreateDialog {
   readonly err = signal('');
 
   /** 候选成员：非分组条目 + 其它分组 */
-  readonly candidates = computed<MemberCandidate[]>(() => {
-    const d = this.base();
-    if (!d) return [];
-    const list: MemberCandidate[] = nodes(d).map((n) => ({
-      tag: n.tag,
-      type: n.type,
-      isGroup: false,
-      special: n.special,
-    }));
-    for (const g of groups(d)) {
-      list.push({ tag: String(g['tag']), type: String(g['type']), isGroup: true, special: false });
-    }
-    return list;
-  });
+  readonly candidates = computed<MemberCandidate[]>(() => buildMemberCandidates(this.base()));
 
   /** 检索后的候选成员 */
-  readonly candidatesFiltered = computed<MemberCandidate[]>(() => {
-    const kw = this.q().trim().toLowerCase();
-    const all = this.candidates();
-    if (!kw) return all;
-    return all.filter(
-      (c) =>
-        c.tag.toLowerCase().includes(kw) ||
-        c.type.toLowerCase().includes(kw) ||
-        (c.isGroup && '分组'.includes(kw)),
-    );
-  });
+  readonly candidatesFiltered = computed<MemberCandidate[]>(() =>
+    filterMemberCandidates(this.candidates(), this.q()),
+  );
 
   /** 是否 urltest（含 balance 预设） */
   readonly isAuto = computed(() => this.type() !== 'selector');

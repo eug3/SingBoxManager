@@ -16,15 +16,29 @@ import {
   OnInit,
   WritableSignal,
   computed,
+  effect,
   inject,
   input,
   signal,
 } from '@angular/core';
 import { AreaChartComponent, ChartSeries } from './area-chart';
 import { Backend, ProxyNode } from './models';
+import { BackendsService } from './backends.service';
 import { ClashService } from './clash.service';
 import { RouterApiStatus, RouterService } from './router.service';
-import { fmtBytes, fmtMib, fmtRate, latClass, latText, mibToBytes, runPool } from './util';
+import {
+  fmtBytes,
+  fmtMib,
+  fmtRate,
+  latClass,
+  latText,
+  mibToBytes,
+  runPool,
+  storageGet,
+  storageGetJson,
+  storageSet,
+  storageSetJson,
+} from './util';
 import { ConfirmService } from './confirm.service';
 import { ToastService } from './toast.service';
 
@@ -48,6 +62,7 @@ export class OverviewPane implements OnInit, OnDestroy {
   /** 当前后端（曲线数据源，也是 hist 缓存的隔离依据） */
   readonly backend = input.required<Backend>();
   private readonly router = inject(RouterService);
+  private readonly bsvc = inject(BackendsService);
   /** sing-box API 服务（gRPC 9092）的运行时状态：运行时长 / 协程 / 入出连接数。null=未取到，err 里有原因 */
   readonly apiStatus = signal<RouterApiStatus | null>(null);
   /** 该能力是否可用（路由没启用 service/api 时不显示卡片，不打扰） */
@@ -116,6 +131,11 @@ export class OverviewPane implements OnInit, OnDestroy {
   private apiTimer: ReturnType<typeof setInterval> | null = null;
   /** hist 落盘定时器（2s 一次） */
   private histTimer: ReturnType<typeof setInterval> | null = null;
+  private destroyed = false;
+  private lastConnKey = '';
+  private lastHistKey = '';
+  /** 手动全员测速的最近延迟与时间戳（防止 /proxies 里陈旧 history 覆盖新测结果） */
+  private readonly manualLat = new Map<string, { delay: number; at: number }>();
 
   /** 速率历史缓存键（按路由主机区分，存 localStorage，切 tab 不丢曲线） */
   private readonly histKey = computed(() => {
@@ -125,6 +145,37 @@ export class OverviewPane implements OnInit, OnDestroy {
       return 'sbmHist:' + this.backend().api;
     }
   });
+
+  constructor() {
+    effect(() => {
+      const b = this.backend();
+      const key = `${b.api}|${this.bsvc.keyFor(b)}`;
+      if (!b.api || this.destroyed || key === this.lastConnKey) return;
+      if (this.lastHistKey) this.saveHist(this.lastHistKey);
+      this.lastConnKey = key;
+      this.lastHistKey = this.histKey();
+      this.closeSockets();
+      this.manualLat.clear();
+      this.downPts.set([]);
+      this.upPts.set([]);
+      this.connPts.set([]);
+      this.memPts.set([]);
+      this.rateDown.set(0);
+      this.rateUp.set(0);
+      this.connCount.set(0);
+      this.memInuse.set(0);
+      this.totals.set({ down: 0, up: 0 });
+      this.mode.set('');
+      this.groups.set([]);
+      this.nodeLat.set({});
+      this.apiStatus.set(null);
+      this.err.set('');
+      this.loadHist();
+      this.openSockets(b);
+      void this.loadStatic();
+      void this.loadApiStatus();
+    });
+  }
 
   /** 窗口格数 = 窗口秒数 / 2（10 分钟 → 300 格） */
   bucketCount = computed(() => Math.round((this.windowMin() * 60) / BUCKET_SECONDS));
@@ -182,43 +233,36 @@ export class OverviewPane implements OnInit, OnDestroy {
     return '每 2 秒 1 格 × ' + this.bucketCount();
   }
 
-  /** 初始化：恢复 hist 缓存 → 拉静态信息 → 开三条采样 WebSocket → 启动分组轮询与 hist 落盘 */
+  /** 初始化：启动分组轮询、API 状态轮询与 hist 落盘（连接与缓存由 constructor effect 按当前后端管理） */
   ngOnInit(): void {
-    this.loadHist(); // 先恢复上次的曲线，切 tab 回来不空白
-    void this.loadStatic();
-    this.openWs('/traffic', (raw) => {
+    this.apiTimer = setInterval(() => void this.loadApiStatus(), 30000); // 运行时长/协程是慢变量，30s 足够
+    this.timer = setInterval(() => void this.loadGroups(), 5000);
+    this.histTimer = setInterval(() => this.saveHist(), 2000); // 每 2s 落盘一次历史
+  }
+
+  private openSockets(b: Backend): void {
+    this.openWs(b, '/traffic', (raw) => {
       const m = JSON.parse(raw) as { up?: number; down?: number };
       this.rateDown.set(m.down ?? 0);
       this.rateUp.set(m.up ?? 0);
       this.push(this.downPts, m.down ?? 0);
       this.push(this.upPts, m.up ?? 0);
     });
-    this.openWs('/memory', (raw) => {
+    this.openWs(b, '/memory', (raw) => {
       const m = JSON.parse(raw) as { inuse?: number };
       this.memInuse.set(m.inuse ?? 0);
       this.push(this.memPts, m.inuse ?? 0);
     });
-    this.openWs('/connections', (raw) => {
+    this.openWs(b, '/connections', (raw) => {
       const m = JSON.parse(raw) as { connections?: unknown[]; downloadTotal?: number; uploadTotal?: number };
       const n = m.connections?.length ?? 0;
       this.connCount.set(n);
       this.totals.set({ down: m.downloadTotal ?? 0, up: m.uploadTotal ?? 0 });
       this.push(this.connPts, n);
     });
-    void this.loadApiStatus();
-    this.apiTimer = setInterval(() => void this.loadApiStatus(), 30000); // 运行时长/协程是慢变量，30s 足够
-    this.timer = setInterval(() => void this.loadGroups(), 5000);
-    this.histTimer = setInterval(() => this.saveHist(), 2000); // 每 2s 落盘一次历史
   }
 
-  /** 清理：再落盘一次 hist，停两个定时器，关闭全部 WebSocket 并解绑回调 */
-  ngOnDestroy(): void {
-    if (this.apiTimer) clearInterval(this.apiTimer);
-    this.saveHist(); // 离开前再存一次，保证切 tab 时是最新的
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
-    if (this.histTimer) clearInterval(this.histTimer);
-    this.histTimer = null;
+  private closeSockets(): void {
     for (const ws of this.sockets.splice(0)) {
       ws.onmessage = null;
       ws.onerror = null;
@@ -231,46 +275,54 @@ export class OverviewPane implements OnInit, OnDestroy {
     }
   }
 
+  /** 清理：再落盘一次 hist，停定时器，关闭全部 WebSocket 并解绑回调 */
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    if (this.apiTimer) clearInterval(this.apiTimer);
+    this.apiTimer = null;
+    this.saveHist(); // 离开前再存一次，保证切 tab 时是最新的
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    if (this.histTimer) clearInterval(this.histTimer);
+    this.histTimer = null;
+    this.closeSockets();
+  }
+
   /**
    * 从 localStorage 恢复四条曲线（最近 MAX_POINTS=600 个 1s 采样 = 10 分钟 = 300 格）。
    * 超过 10 分钟的旧数据已整段滑出窗口，直接丢弃避免把陈旧数据当当前显示。
    */
   private loadHist(): void {
-    try {
-      const raw = localStorage.getItem(this.histKey());
-      if (!raw) return;
-      const h = JSON.parse(raw) as { t?: number; down?: number[]; up?: number[]; conn?: number[]; mem?: number[]; win?: number; mode?: 'line' | 'bar' };
-      if (!h?.t || Date.now() - h.t > MAX_POINTS * 1000) return;
-      const cap = (a?: number[]) => (Array.isArray(a) ? a.slice(-MAX_POINTS) : []);
-      this.downPts.set(cap(h.down));
-      this.upPts.set(cap(h.up));
-      this.connPts.set(cap(h.conn));
-      this.memPts.set(cap(h.mem));
-      if (h.win !== undefined && WINDOW_OPTIONS.includes(h.win)) this.windowMin.set(h.win);
-      if (h.mode === 'line' || h.mode === 'bar') this.chartMode.set(h.mode);
-    } catch {
-      /* 缓存损坏忽略，从空白开始 */
-    }
+    const h = storageGetJson<{
+      t?: number;
+      down?: number[];
+      up?: number[];
+      conn?: number[];
+      mem?: number[];
+      win?: number;
+      mode?: 'line' | 'bar';
+    } | null>(this.histKey(), null);
+    if (!h?.t || Date.now() - h.t > MAX_POINTS * 1000) return;
+    const cap = (a?: number[]) => (Array.isArray(a) ? a.slice(-MAX_POINTS) : []);
+    this.downPts.set(cap(h.down));
+    this.upPts.set(cap(h.up));
+    this.connPts.set(cap(h.conn));
+    this.memPts.set(cap(h.mem));
+    if (h.win !== undefined && WINDOW_OPTIONS.includes(h.win)) this.windowMin.set(h.win);
+    if (h.mode === 'line' || h.mode === 'bar') this.chartMode.set(h.mode);
   }
 
   /** 把四条曲线 + 视图偏好写入 localStorage（按主机隔离） */
-  private saveHist(): void {
-    try {
-      localStorage.setItem(
-        this.histKey(),
-        JSON.stringify({
-          t: Date.now(),
-          down: this.downPts(),
-          up: this.upPts(),
-          conn: this.connPts(),
-          mem: this.memPts(),
-          win: this.windowMin(),
-          mode: this.chartMode(),
-        }),
-      );
-    } catch {
-      /* 存储满 / 隐私模式忽略 */
-    }
+  private saveHist(key = this.histKey()): void {
+    storageSetJson(key, {
+      t: Date.now(),
+      down: this.downPts(),
+      up: this.upPts(),
+      conn: this.connPts(),
+      mem: this.memPts(),
+      win: this.windowMin(),
+      mode: this.chartMode(),
+    });
   }
 
   /** 追加一个 1s 采样点，环形保留最近 MAX_POINTS 个 */
@@ -279,9 +331,9 @@ export class OverviewPane implements OnInit, OnDestroy {
   }
 
   /** 打开一条 clash WebSocket（/traffic /memory /connections），单条解析失败不影响后续 */
-  private openWs(path: string, onMessage: (msg: string) => void): void {
+  private openWs(b: Backend, path: string, onMessage: (msg: string) => void): void {
     try {
-      const ws = new WebSocket(this.clash.wsUrl(this.backend(), path));
+      const ws = new WebSocket(this.clash.wsUrl(b, path));
       ws.onmessage = (ev) => {
         try {
           onMessage(String(ev.data));
@@ -334,13 +386,13 @@ export class OverviewPane implements OnInit, OnDestroy {
     return `${ss} 秒`;
   }
 
-  /** 分组当前选中成员的紧凑列表（按分组名排序，前 n 个 + 剩余计数） */
-  selectedEntries(): { tag: string; member: string }[] {
+  /** 分组当前选中成员的紧凑列表（按分组名排序） */
+  readonly selectedEntries = computed<{ tag: string; member: string }[]>(() => {
     const sel = this.apiStatus()?.selected ?? {};
     return Object.entries(sel)
       .map(([tag, member]) => ({ tag, member }))
       .sort((a, b) => a.tag.localeCompare(b.tag, 'zh'));
-  }
+  });
 
   /** 拉分组与各节点最新延迟（5s 轮询 + 手动刷新）；失败静默，不打断曲线 */
   async loadGroups(): Promise<void> {
@@ -351,9 +403,16 @@ export class OverviewPane implements OnInit, OnDestroy {
       for (const p of Object.values(map)) {
         if (p.type === 'Selector' || p.type === 'URLTest') continue;
         const h = p.history ?? [];
-        if (h.length) lat[p.name] = h[h.length - 1].delay ?? 0;
+        const histDelay = h.length ? (h[h.length - 1].delay ?? 0) : undefined;
+        const manual = this.manualLat.get(p.name);
+        const histAt = h.length && h[h.length - 1].time ? Date.parse(h[h.length - 1].time) : 0;
+        if (manual && (!histDelay || !Number.isFinite(histAt) || histAt < manual.at)) {
+          lat[p.name] = manual.delay;
+        } else if (histDelay !== undefined) {
+          lat[p.name] = histDelay;
+        }
       }
-      // 保留手动测速结果（比 history 新）
+      // 保留手动测速结果（history 里没有该节点时）
       for (const [name, d] of Object.entries(this.nodeLat())) if (lat[name] === undefined) lat[name] = d;
       this.nodeLat.set(lat);
       this.groups.set(Object.values(map).filter((p) => p.type === 'Selector' || p.type === 'URLTest'));
@@ -398,6 +457,7 @@ export class OverviewPane implements OnInit, OnDestroy {
         } catch {
           d = 0; // 超时/不可达记 0
         }
+        this.manualLat.set(name, { delay: d, at: Date.now() });
         this.nodeLat.update((m) => ({ ...m, [name]: d }));
         done++;
         this.testProgress.set(`${done}/${names.length}`);
@@ -432,7 +492,7 @@ export class OverviewPane implements OnInit, OnDestroy {
 
   /** 从 localStorage 读手填带宽；缺失 / 非法时回退默认千兆 */
   private loadBandwidth(): number {
-    const raw = Number(localStorage.getItem(BW_STORE_KEY));
+    const raw = Number(storageGet(BW_STORE_KEY));
     return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_BANDWIDTH_MIB;
   }
 
@@ -442,7 +502,7 @@ export class OverviewPane implements OnInit, OnDestroy {
     if (!Number.isFinite(n) || n <= 0) return;
     const clamped = Math.min(1_000_000, Math.max(1, n));
     this.bandwidth.set(clamped);
-    localStorage.setItem(BW_STORE_KEY, String(clamped));
+    storageSet(BW_STORE_KEY, String(clamped));
     if (this.rateScale() === 'auto') this.rateScale.set('fixed');
   }
 

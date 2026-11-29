@@ -135,9 +135,8 @@ export class NodeCreateDialog {
       return;
     }
     const doc: ConfigDoc = structuredClone(base);
-    let tag = '';
     try {
-      tag = this.poolSvc.importInto(doc, found);
+      this.poolSvc.importInto(doc, found);
     } catch (e) {
       this.err.set((e as Error)?.message ?? String(e));
       return;
@@ -145,7 +144,6 @@ export class NodeCreateDialog {
     this.err.set('');
     this.docChange.emit(doc);
     this.closed.emit();
-    void tag;
   }
 
   /** 表单提交：buildNode 校验 → addNode / updateNode → 抛新文档 */
@@ -192,9 +190,8 @@ export class NodeCreateDialog {
       return;
     }
     const doc: ConfigDoc = structuredClone(base);
-    const added: string[] = [];
     try {
-      for (const r of good) added.push(addNode(doc, r.node as AnyObj, this.groupsSel()));
+      for (const r of good) addNode(doc, r.node as AnyObj, this.groupsSel());
     } catch (e) {
       this.err.set((e as Error)?.message ?? String(e));
       return;

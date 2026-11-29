@@ -151,30 +151,9 @@
     />
   }
 
-  <!-- 日志子页：级别选择 / 暂停 / 清空；切走即断开 WebSocket；日志窗口撑满剩余高度 -->
+  <!-- 日志子页：级别选择 / 暂停 / 清空；切走即断开 WebSocket -->
   @case ('logs') {
-    <div class="logpage">
-    <div class="bar">
-      <select [value]="level()" (change)="setLevel($any($event.target).value)">
-        @for (l of levels; track l) {
-          <option [value]="l">{{ l }}</option>
-        }
-      </select>
-      <button (click)="paused.set(!paused())">{{ paused() ? '继续' : '暂停' }}</button>
-      <button (click)="logLines.set([])">清空</button>
-      <span class="dim small">切走该 tab 即断开 WebSocket</span>
-    </div>
-    <!-- 日志窗口：贴底自动滚动，用户上滚离开底部即停止贴底 -->
-    <div class="logbox" #logbox (scroll)="onLogScroll()">
-      @for (l of logLines(); track $index) {
-        <div class="logline">
-          <span class="lv {{ l.type }}">{{ l.type }}</span>{{ l.text }}
-        </div>
-      } @empty {
-        <div class="dim small">等待日志…</div>
-      }
-    </div>
-    </div>
+    <app-logs-pane [backend]="backend()" />
   }
 
   <!-- 配置子页：独立组件（连接门禁 + config.json 读取 / 编辑 / 暂存复核 / 应用并重启） -->
@@ -232,10 +211,10 @@
 
 <!-- 流向图编辑弹窗（fixed 遮罩，跨子 tab 挂在面板根部）：改动即时暂存到 draft -->
 @if (editRuleTag(); as tag) {
-  <app-rule-set-dialog [group]="tag" [backend]="backend()" (closed)="editRuleTag.set(null)" />
+  <app-rule-set-dialog [group]="tag" (closed)="editRuleTag.set(null)" />
 }
 @if (editGroupTag(); as tag) {
-  <app-group-dialog [group]="tag" [backend]="backend()" (closed)="editGroupTag.set(null)" />
+  <app-group-dialog [group]="tag" (closed)="editGroupTag.set(null)" />
 }
 <!-- ③④⑤ 列头「＋」的新建弹窗：产出新文档 → 暂存到全局草稿（与编辑弹窗同一条待保存条） -->
 @if (createRuleOpen()) {
