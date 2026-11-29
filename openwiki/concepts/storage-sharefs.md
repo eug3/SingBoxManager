@@ -2,62 +2,48 @@
 type: concept
 title: Rule Storage (ShareFS)
 description: The ShareFS storage abstraction (share.go) — smb/sftp/local implementations, atomic tmp+rename writes, session reuse and retry, hot-swappable runtime config (sharecfg), and the separate read-only file port.
-tags: [sharefs, smb, sftp, atomic-write, hot-swap, files-server]
+tags: [sharefs, smb, sftp, atomic-write, hot-swap, files-port]
 ---
 
 # Rule Storage (ShareFS)
 
-`share.go` defines the minimal interface the whole service codes
-against:
+## Interface contract (share.go)
 
-```go
-type ShareFS interface {
-    ReadFile(name string) ([]byte, os.FileInfo, error) // FileInfo for Last-Modified
-    WriteFile(name string, data []byte) error          // MUST be atomic
-    Stat(name string) (os.FileInfo, error)
-    List() ([]os.FileInfo, error)
-    Remove(name string) error
-    Describe() string
-}
-```
-
-**WriteFile contract**: implementations write to a temp name then
-rename, so routers never pull a half-written file. Three
-implementations selected by `SHARE_MODE` (or the hot config):
+`ReadFile` returns content + FileInfo (Last-Modified), `WriteFile`
+**must be atomic** (temp-name + rename so routers never pull a
+half-written file), plus Stat/List/Remove/Describe. Three
+implementations chosen by `SHARE_MODE` / runtime config:
 
 | Mode | Implementation | Notes |
 |---|---|---|
-| `smb` (default) | cloudsoda/go-smb2, direct to NAS :445 | pure Go, no kernel mount; session kept in-process, dropped and rebuilt once on failure (NAS reboot self-heal) |
-| `sftp` | pkg/sftp + x/crypto/ssh | when the NAS only exposes SSH |
-| `local` | plain directory (old cifs-mount usage) | simplest; public reads need reverse-proxying instead |
+| `smb` (default) | `cloudsoda/go-smb2`, direct NAS :445 | pure Go, **no kernel mount**; guest (`sec=none`) works with zero credentials, `SMB_USER/PASS/DOMAIN` optional |
+| `sftp` | `pkg/sftp` + `x/crypto/ssh` | pure Go; for NAS-with-SSH-only |
+| `local` | local directory | legacy cifs-mount equivalent |
+
+Session resilience: the SMB session is kept in-process and dropped +
+rebuilt once on failure (NAS reboot/network blip self-heal);
+publishes return **503** when the share is unavailable.
 
 ## Hot-swappable runtime config (sharecfg.go)
 
-Config persists in SQLite kv (`shareConfig`), surfaced as
-`GET/POST /share/config`, `POST /share/probe` (test-without-save), and
+Config persisted in SQLite kv (`shareConfig`), surfaced as
+`GET/POST /share/config` (passwords never echoed — only
+`configured`/`passSet` flags), `POST /share/probe` (test-without-save),
 `POST /share/import` (copy current share into local dir before
-switching). `applyShareConfig` swaps the FS live — **no restart** — and
-even restarts the :9098 file listener when `filesListen` changes. Env
-vars remain the fallback defaults for old deployments.
+switching). Save applies live via `applyShareConfig` — **no
+restart**, including a hot restart of the :9098 file listener. Env
+vars remain the fallback default when no kv record exists.
 
 ## The port split
 
-The **:9099 main port** stays internal (console + API + publish). The
-**:9098 read-only port** (files_server.go) mounts only `/rule-set/*` +
-`/health` — no auth surface, no directory traversal (whitelist regex),
-CORS open for read-only GETs. This is what "files outward, console
-inward" reverse-proxying means in practice; never expose 9099.
-
-## Health surface
-
-`/share/health` (share_health.go) probes List + sample Stat (file
-channel) and a cache-busted GET of `${PUBLIC_BASE}<sample>` (public
-channel); the same function powers the dialog's probe-with-candidate.
-If the share is down, publishes return 503 and the status dot goes red.
+`:9099` console+API stays internal; `:9098` (`files_server.go`)
+serves **only** `/rule-set/*` (GET/HEAD, CORS open for reads, regex
+whitelist, no directory listing) and `/health` — so "files对外、控制台对内"
+can be reverse-proxied independently. Never expose 9099.
 
 ## Related pages
 
-- [Storage Rewire & Public Rules Flow](../workflows/storage-rewire-public-rules.md) — the hot-swap walkthrough.
-- [SQLite Persistence](persistence-sqlite.md) — where the config is stored.
-- [Publish Rule Bucket Flow](../workflows/publish-rule-bucket.md) — the atomic write consumer.
-- [Deployment & Release Units](../operations/deployment.md) — env vars per mode.
+- [Storage Rewire & Public Rules Flow](../workflows/storage-rewire-public-rules.md) — the hot-swap sequence.
+- [Publish Rule Bucket Flow](../workflows/publish-rule-bucket.md) — the atomic write in action.
+- [SQLite Persistence](persistence-sqlite.md) — where the config lives.
+- [Health Checks & Rollback](../operations/health-checks-and-rollback.md) — how the channel is probed.

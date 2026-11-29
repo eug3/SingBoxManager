@@ -1,65 +1,56 @@
 ---
 type: workflow
 title: Publish Rule Bucket Flow
-description: End-to-end publish flow — console or CLI, then POST /publish with auth, whitelist, structure validation, local sing-box rule-set compile, atomic write to ShareFS, publish_log, and routers picking up within 60s — plus failure semantics at each stage.
-tags: [publish, rule-bucket, compile, atomic-write, validation, cli]
+description: End-to-end publish flow — console/CLI → POST /publish → auth → whitelist → structure validation → local sing-box rule-set compile → atomic write to ShareFS → publish_log → routers pick up within 60s; plus failure semantics at each stage.
+tags: [publish, rule-buckets, compile, zero-downtime, audit]
 ---
 
 # Publish Rule Bucket Flow
 
 ```mermaid
 sequenceDiagram
-    participant ED as Editor (rule-editor / publish.sh)
-    participant VE as vault-edit /publish
-    participant FS as ShareFS (NAS)
-    participant RT as Router sing-box
-    ED->>VE: POST /publish bucket + content
-    VE->>VE: auth (X-Vault-Key or page origin) then whitelist then parseRules
-    VE->>VE: sing-box rule-set compile in temp dir
-    VE->>FS: WriteFile .json then .srs (tmp + rename)
-    VE->>VE: publish_log row (bytes sha actor)
-    VE-->>ED: ok json srs sha256 hint
-    RT->>FS: remote rule-set pull within 60s
+    participant ED as editor or publish.sh
+    participant PU as publish.go
+    participant FS as ShareFS NAS
+    participant RT as routers sing-box
+    ED->>PU: POST publish bucket content
+    PU->>PU: auth then whitelist then parseRules
+    PU->>PU: compile srs in temp dir
+    PU->>FS: write json and srs pair
+    PU->>PU: publish_log row
+    RT->>FS: pull remote rule-set within 60s
 ```
 
-*Compile before any NAS write: a failed compile never lands, so routers
-never pull a half-finished bucket (compile failure does not land on NAS).*
+*Auth → validate → compile → write → log → 60s pull. A failed
+compile never lands on the NAS.*
 
 ## Stage-by-stage failure semantics
 
-| Stage | Failure | HTTP |
-|---|---|---|
-| auth | no/wrong `X-Vault-Key`, non-whitelisted origin | 401 |
-| bucket name | outside `^(rs-[a-z0-9-]+|bard-domains)$` | 400 |
-| structure | `parseRules` errors are per-index (`rules[3]: unknown key …`) | 400 |
-| share probe | SMB/SFTP/local unreachable | 503 |
-| compile | sing-box error (tail 400 bytes kept) or 2-min timeout | 500 |
-| write | NAS write failure (json first, then srs) | 500 |
-
-Compile runs in a temp dir with a 2-minute context timeout (a hung
-compiler used to hang requests forever). Output is normalized
-(`version:1`, 2-space indent, trailing newline) before compiling, so
-re-publishing after formatting produces byte-stable hashes.
+- **401** without `X-Vault-Key` (page same-origin calls are exempt);
+- **400** for bad body / bucket whitelist rejection / parseRules
+  errors (per-index messages preserved for script debugging);
+- **503** when the share is unreachable;
+- **500** for compile or write failure. Compile runs in a temp dir
+  first (2-minute timeout guard) — "编译失败不落 NAS"; the write is
+  tmp+rename; a publish_log row lands only on success.
 
 ## Request-shape compatibility
 
-`content` may be an object **or a JSON-encoded string** — the CLI
-(`scripts/publish.sh`) sends the string form (`json.dump({"bucket",
-"content"})` with content as text); the console sends an object. The
-server sniffs the leading `"` and unwraps one layer.
+`content` may be an object or a JSON-encoded string (CLI
+`publish.sh` sends the string form; `parseRules` unwraps it).
 
-## Front-end pre-validation and verification loop
+## Frontend pre-validation & the verification loop
 
-`vault.service.ts validate()` mirrors the server checks for instant
-feedback (JSON parse, `version===1`, `rules` array, key whitelist,
-non-empty string arrays) — but the server remains authoritative. After
-publishing: re-fetch the bucket to confirm, optionally check zashboard
-connections for `rule=rule_set:<bucket>` hits, wait ≤60 s, and run
-`scripts/check.sh`.
+`vault.service.ts validate()` mirrors the server's checks (version=1,
+rules array, key whitelist, non-empty string arrays) for instant
+feedback. After publishing: re-fetch confirm in the editor, watch
+zashboard `rule=rule_set:<bucket>` hits, allow ≤60 s, run
+`scripts/check.sh`. Remember: content-unchanged publishes are
+no-ops on routers (hash-based), and NAS nginx caches handles ~1 min.
 
 ## Related pages
 
-- [Rule-Set Bucket Model](../concepts/rule-set-buckets.md) — naming/ordering rules.
-- [Rule Storage (ShareFS)](../concepts/storage-sharefs.md) — the atomic write layer.
-- [SQLite Persistence](../concepts/persistence-sqlite.md) — publish_log.
-- [Router Config Apply Flow](router-config-apply.md) — the other write channel.
+- [Rule-Set Bucket Model](../concepts/rule-set-buckets.md) — what a bucket is.
+- [Rule Storage (ShareFS)](../concepts/storage-sharefs.md) — the write target.
+- [SQLite Persistence](../concepts/persistence-sqlite.md) — the audit row.
+- [Health Checks & Rollback](../operations/health-checks-and-rollback.md) — the check loop.

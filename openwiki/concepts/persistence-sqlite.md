@@ -1,55 +1,50 @@
 ---
 type: concept
 title: SQLite Persistence
-description: The service's SQLite backend (db.go) — table schema (kv, routers, publish_log, apply_log, vps), WAL single-writer choices, the one-time migration from legacy share.json and routers.json, and what each table is consumed by.
-tags: [sqlite, persistence, audit-log, migration, single-writer]
+description: The service's SQLite backend (db.go) — table schema (kv/routers/publish_log/apply_log/vps), WAL/single-writer choices, the one-time migration from legacy share.json/routers.json, and what each table is consumed by.
+tags: [sqlite, persistence, audit-trail, wal, migration]
 ---
 
 # SQLite Persistence
 
-`db.go` consolidates all state into `/etc/vault-edit/sbm.db` (0600,
-WAL) using **modernc.org/sqlite** (no CGO → trivially
-cross-compilable), opened lazily via `sync.Once` with
-`SetMaxOpenConns(1)` (single-writer serialization — the simple correct
-choice). Migration failure is warn-and-continue; only `VAULT_KEY`
-absence is fatal at startup.
+## Schema (db.go)
 
-```mermaid
-erDiagram
-    kv ||--o| sharecfg : shareConfig
-    routers ||--o{ router_ssh : credentials
-    publish_log }o--|| publish : records
-    apply_log }o--|| router-apply : records
-    vps ||--o{ vps-deploy : ledger
-```
-
-*Each table is owned by one flow; writers are best-effort — a failed
-log write never aborts the operation it records.*
-
-| Table | Owner / writer | Consumed by |
+| Table | Owner | Consumer |
 |---|---|---|
-| `kv(key,value,updated_at)` | sharecfg.go hot swap | applyShareConfig at boot; env defaults when empty |
-| `routers(host,name,user,password,port)` | router_store.go | SSH orchestration; never echoed |
-| `publish_log(bucket,json_bytes,srs_bytes,sha256,ts)` | publish.go on every /publish | `/db/info` recent publishes |
-| `apply_log(host,changed,sha_from,sha_to,backup,ms,ts)` | router_http.go | rollback forensics; /db/info stats |
-| `vps(...)` (vps.go, own schema SQL) | VPS ledger + masque deployments | vps-pane; password write-only, masked on read |
+| `kv` | sharecfg.go hot-swap | storage config (`shareConfig`); future settings need no new files |
+| `routers` | router_store.go | SSH credentials (host/user/port/name); 0600, never echoed |
+| `publish_log` | publish.go | every /publish: bucket, json/srs bytes, sha, ts — audit trail |
+| `apply_log` | router_http.go | every apply/restart: host, changed, sha_from/to, backup, ms — rollback forensics |
+| `vps` | vps.go | VPS ledger: credentials (password write-only, masked out), masque params, deploy state/log, generated client endpoint |
 
-**One-time migration**: empty `kv.shareConfig` → import legacy
-`share.json`; empty `routers` → import `routers.json`. Old files are
-kept for rollback, never read again afterwards.
+## Operational choices
 
-**Permission hardening** (db_perm_test.go encodes it): directory 0700
-before file creation so `-wal`/`-shm` sidecars inherit it — an earlier
-version chmod'd only the main db, leaving the WAL 0644 and readable by
-any local user (real incident).
+- `modernc.org/sqlite` — no CGO, cross-compilable.
+- DB file `/etc/vault-edit/sbm.db` (0600, WAL; `DB_FILE` overrides).
+  Directory is **0700** and sidecars (`-wal`/`-shm`) re-chmodded
+  0600 — the original 0755-dir bug left `sbm.db-wal` world-readable
+  with plaintext SSH passwords (regression-tested in
+  db_perm_test.go).
+- `SetMaxOpenConns(1)` — single writer, serialized; lazy
+  `sync.Once` open; busy_timeout 5000.
+- Migration failure is **warn-and-continue**; old `share.json` /
+  `routers.json` are imported once when the corresponding tables are
+  empty, then only the DB is authoritative (old files kept for
+  rollback).
 
-**Audit trail**: `GET /db/info` exposes table row counts + last 5
-publishes; check scripts and console use it to eyeball health without
-reading the db directly.
+## Audit-trail role
+
+`GET /db/info` exposes table row counts + last publish/apply
+timestamps + the 5 most recent publishes — consumed by the console
+and check scripts. `apply_log`'s `backup` column (extracted from
+`BACKUP=` markers) is what makes manual rollback forensics possible.
+
+Log writes are best-effort: a DB outage never breaks publishing or
+applying — it only loses the audit row (logged).
 
 ## Related pages
 
-- [Rule Storage (ShareFS)](storage-sharefs.md) — the kv-stored config's consumer.
-- [Router Config Apply Flow](../workflows/router-config-apply.md) — the apply_log writer.
-- [Publish Rule Bucket Flow](../workflows/publish-rule-bucket.md) — the publish_log writer.
-- [Auth, Secrets & CORS Model](auth-and-cors.md) — why credential files are 0600.
+- [Rule Storage (ShareFS)](storage-sharefs.md) — the kv config's consumer.
+- [Publish Rule Bucket Flow](../workflows/publish-rule-bucket.md) — publish_log producer.
+- [Router Config Apply Flow](../workflows/router-config-apply.md) — apply_log producer.
+- [Storage Rewire & Public Rules Flow](../workflows/storage-rewire-public-rules.md) — kv hot swap.
