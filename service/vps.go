@@ -138,8 +138,18 @@ func nextAddrPool(used []string) string {
 	return ""
 }
 
-// masqueServerConfigJSON 生成 masque-server 端点的完整 config.json（含 log/endpoints）
+// masqueServerConfigJSON 全新部署用的配置（等价于 buildMasqueConfig 传空 base）
 func masqueServerConfigJSON(p vpsDeployPlan) (string, error) {
+	return buildMasqueConfig(p, "")
+}
+
+// buildMasqueConfig 生成 masque-server 配置。
+//
+//	· baseRaw 为空（新装）：产出最小可用配置（log + 一个 masque-server endpoint）；
+//	· baseRaw 非空（接管已有部署）：**以远端现有配置为底**，只替换/插入 type=masque-server
+//	  的那个 endpoint，其它顶层段（outbounds/route/dns/inbounds）与其它 endpoints 一律原样保留。
+//	  这样重装不会悄悄丢掉用户对 route/outbounds 的定制。
+func buildMasqueConfig(p vpsDeployPlan, baseRaw string) (string, error) {
 	if p.ListenPort <= 0 || p.ListenPort > 65535 {
 		return "", fmt.Errorf("监听端口不合法：%d", p.ListenPort)
 	}
@@ -158,28 +168,49 @@ func masqueServerConfigJSON(p vpsDeployPlan) (string, error) {
 	if strings.TrimSpace(certPath) == "" || strings.TrimSpace(keyPath) == "" {
 		return "", fmt.Errorf("证书路径不能为空")
 	}
-	cfg := map[string]any{
-		"log": map[string]any{"level": "warn", "timestamp": true},
-		"endpoints": []any{
-			map[string]any{
-				"type":             "masque-server",
-				"tag":              "masque-server",
-				"listen":           "::",
-				"listen_port":      p.ListenPort,
-				"version":          []int{3},
-				"users":            []any{map[string]any{"username": vpsMasqueUser, "password": p.MasquePassword}},
-				"address":          []string{p.AddrPool},
-				"advertise_routes": []string{"0.0.0.0/0", "::/0"},
-				"mtu":              1280,
-				"tls": map[string]any{
-					"enabled":          true,
-					"certificate_path": certPath,
-					"key_path":         keyPath,
-					"server_name":      p.SNI,
-				},
-			},
+	var cfg map[string]any
+	if strings.TrimSpace(baseRaw) != "" {
+		if err := json.Unmarshal([]byte(baseRaw), &cfg); err != nil {
+			return "", fmt.Errorf("远端已有配置不是合法 JSON，拒绝覆盖：%v", err)
+		}
+	}
+	if cfg == nil {
+		cfg = map[string]any{}
+	}
+	if _, ok := cfg["log"]; !ok {
+		cfg["log"] = map[string]any{"level": "warn", "timestamp": true}
+	}
+	entry := map[string]any{
+		"type":             "masque-server",
+		"tag":              "masque-server",
+		"listen":           "::",
+		"listen_port":      p.ListenPort,
+		"version":          []int{3},
+		"users":            []any{map[string]any{"username": vpsMasqueUser, "password": p.MasquePassword}},
+		"address":          []string{p.AddrPool},
+		"advertise_routes": []string{"0.0.0.0/0", "::/0"},
+		"mtu":              1280,
+		"tls": map[string]any{
+			"enabled":          true,
+			"certificate_path": certPath,
+			"key_path":         keyPath,
+			"server_name":      p.SNI,
 		},
 	}
+	// 替换已有 masque-server（保留其它 endpoints，例如 tailscale）
+	eps, _ := cfg["endpoints"].([]any)
+	replaced := false
+	for i, e := range eps {
+		if m, ok := e.(map[string]any); ok && m["type"] == "masque-server" {
+			eps[i] = entry
+			replaced = true
+			break
+		}
+	}
+	if !replaced {
+		eps = append(eps, entry)
+	}
+	cfg["endpoints"] = eps
 	b, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return "", err
@@ -211,7 +242,8 @@ func masqueClientEndpoint(tag, server, sni string, port int, password string) ma
 
 // vpsProbeScript 只读探测：架构 / libc / 权限 / systemd / 端口占用 / 是否已装
 func vpsProbeScript(listenPort int) string {
-	return `set -u
+	port := strconv.Itoa(listenPort)
+	tpl := `set -u
 echo "ARCH=$(uname -m 2>/dev/null)"
 if command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | head -1 | grep -qi musl; then
   echo "LIBC=musl"
@@ -222,15 +254,28 @@ else
 fi
 echo "ROOT=$(id -u 2>/dev/null)"
 if command -v systemctl >/dev/null 2>&1; then echo "HAS_SYSTEMD=1"; else echo "HAS_SYSTEMD=0"; fi
-if command -v ss >/dev/null 2>&1 && ss -lun 2>/dev/null | awk '{print $5}' | grep -q ':` + strconv.Itoa(listenPort) + `$'; then
+# ss 列序：State Recv-Q Send-Q Local Peer —— Local Address:Port 是第 4 列（$4），不是 $5
+if command -v ss >/dev/null 2>&1 && ss -lunH 2>/dev/null | awk '{print $4}' | grep -q ':@@PORT@@$'; then
   echo "PORT_INUSE=1"
+  # 占用者是不是我们自己的 sing-box-masque（可安全重装）还是别的服务（必须拒绝）
+  OWNER=$(ss -lunpH 2>/dev/null | awk '$4 ~ /:@@PORT@@$/ {print $0}' | grep -o 'users:(("[^"]*"' | sed 's/.*("//' | tr -d '"' | head -1)
+  if [ "$OWNER" = "sing-box" ] && systemctl is-active --quiet sing-box-masque 2>/dev/null; then
+    echo "PORT_OWNER=ours"
+  else
+    echo "PORT_OWNER=other:${OWNER:-unknown}"
+  fi
 else
   echo "PORT_INUSE=0"
+  echo "PORT_OWNER=none"
 fi
 echo "OS=$(. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME" || echo unknown)"
-echo "EXISTING=$( [ -f ` + vpsRemoteDir + `/config.json ] && echo 1 || echo 0 )"
-echo "EXISTING_VER=$( [ -x ` + vpsRemoteBin + ` ] && ` + vpsRemoteBin + ` version 2>/dev/null | head -1 || echo none )"
+echo "EXISTING=$( [ -f @@DIR@@/config.json ] && echo 1 || echo 0 )"
+echo "EXISTING_VER=$( [ -x @@BIN@@ ] && @@BIN@@ version 2>/dev/null | head -1 || echo none )"
 echo PROBE_DONE`
+	out := strings.ReplaceAll(tpl, "@@PORT@@", port)
+	out = strings.ReplaceAll(out, "@@DIR@@", vpsRemoteDir)
+	out = strings.ReplaceAll(out, "@@BIN@@", vpsRemoteBin)
+	return out
 }
 
 // vpsDeployScript 幂等部署脚本：装二进制 → 备份 → 证书 → 配置 → check → systemd → 校验
@@ -304,11 +349,21 @@ LimitNOFILE=65535
 WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload || { echo START_FAILED; exit 30; }
-systemctl enable --now ` + vpsUnitName + ` >/dev/null 2>&1 || { echo START_FAILED; exit 30; }
+systemctl enable ` + vpsUnitName + ` >/dev/null 2>&1 || { echo START_FAILED; exit 30; }
+# 必须 restart：对已在运行的服务 ` + "`enable --now`" + ` 是空操作，新二进制不会生效
+systemctl restart ` + vpsUnitName + ` >/dev/null 2>&1 || { echo START_FAILED; exit 30; }
 # 7) 回读校验
 sleep 2
 systemctl is-active --quiet ` + vpsUnitName + ` || { echo NOT_ACTIVE; systemctl status ` + vpsUnitName + ` --no-pager -n 5 2>&1 | tail -6; exit 31; }
-if command -v ss >/dev/null 2>&1 && ss -lun 2>/dev/null | awk '{print $5}' | grep -q ":$PORT\$"; then
+# 进程必须是刚起的（防止重装后仍跑旧 inode）
+ACT=$(systemctl show -p ActiveEnterTimestampMonotonic --value ` + vpsUnitName + ` 2>/dev/null | cut -d. -f1)
+if [ -n "$ACT" ] && [ "$ACT" -gt 0 ] 2>/dev/null; then
+  NOWUS=$(awk '{printf "%.0f", $1*1000000}' /proc/uptime)
+  AGE=$(( (NOWUS - ACT) / 1000000 ))
+  if [ "$AGE" -gt 180 ]; then echo "STALE_SERVICE=${AGE}s"; exit 32; fi
+  echo "SERVICE_AGE=${AGE}s"
+fi
+if command -v ss >/dev/null 2>&1 && ss -lunH 2>/dev/null | awk '{print $4}' | grep -q ":$PORT\$"; then
   echo "LISTEN_OK=$PORT/udp"
 else
   echo "LISTEN_MISSING=$PORT/udp（可能被云安全组/其他服务占用）"

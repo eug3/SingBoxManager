@@ -209,31 +209,46 @@ export class VpsPane implements OnInit {
     }
   }
 
-  /** 部署成功 → 自动写进共享节点池（tag 冲突自动改名） */
+  /** 部署成功 → 自动写进共享节点池 */
   private addToPool(r: VpsDeployResp): void {
     const item = this.items().find((i) => i.host === r.host);
-    const srcApi = 'vps:' + r.host;
-    const taken = this.pool.nodes().filter((n) => n.sourceApi !== srcApi).map((n) => n.tag);
-    const built = buildPoolNode(r.host, r.node, taken);
-    if (!built.ok) {
-      this.poolMsg.set('未能入池：' + (built.reason ?? '未知原因'));
-      return;
-    }
-    const add = this.pool.addNode(
-      { api: srcApi, name: 'VPS ' + (item?.name || r.host) },
-      built.node!,
-      'endpoint',
-    );
-    if (!add.ok) {
-      this.poolMsg.set('入池失败：' + (add.reason ?? '未知原因'));
-      return;
-    }
-    this.poolMsg.set(
-      built.renamed
-        ? `已加入共享节点池（tag 与其它来源冲突，已改名为 ${built.tag}）`
-        : `已加入共享节点池：${built.tag}（kind=endpoint）`,
-    );
+    this.poolMsg.set(this.addNodeToPool(r.host, item?.name || r.host, r.node));
   }
+
+  /** 共用：把一个 endpoint 写进池，返回给人看的提示 */
+  private addNodeToPool(host: string, name: string, node: unknown): string {
+    const srcApi = 'vps:' + host;
+    const taken = this.pool.nodes().filter((n) => n.sourceApi !== srcApi).map((n) => n.tag);
+    const built = buildPoolNode(host, node as Record<string, unknown> | null, taken);
+    if (!built.ok) return '未能入池：' + (built.reason ?? '未知原因');
+    const add = this.pool.addNode({ api: srcApi, name: 'VPS ' + name }, built.node!, 'endpoint');
+    if (!add.ok) return '入池失败：' + (add.reason ?? '未知原因');
+    return built.renamed
+      ? `已加入共享节点池（tag 与其它来源冲突，已改名为 ${built.tag}）`
+      : `已加入共享节点池：${built.tag}（kind=endpoint）`;
+  }
+
+  /** 台账里已有 nodeJson（例如老部署只是登记进来的）：直接把节点导入共享池，不重装 */
+  async importToPool(): Promise<void> {
+    const host = this.selectedHost();
+    const item = this.items().find((i) => i.host === host);
+    if (!item) return;
+    let node: unknown;
+    try {
+      node = JSON.parse(item.nodeJson || 'null');
+    } catch {
+      this.poolMsg.set('台账里的 nodeJson 不是合法 JSON，无法导入');
+      return;
+    }
+    const r = this.addNodeToPool(host, item.name, node as Record<string, unknown> | null);
+    this.poolMsg.set(r);
+  }
+
+  /** 当前选中项是否可以「导入共享池」（已部署且台账里有节点 JSON） */
+  readonly canImportToPool = computed(() => {
+    const it = this.items().find((i) => i.host === this.selectedHost());
+    return !!it && it.state === 'deployed' && !!String(it.nodeJson || '').trim();
+  });
 
   /** 删除台账（不动远端），二次确认 */
   async remove(v: VpsItem): Promise<void> {

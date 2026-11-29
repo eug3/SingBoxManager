@@ -201,7 +201,10 @@ const MOCK_VPS_ITEMS = [
     sni: 'tokyo.example.com', listenPort: 443, addrPool: '172.20.0.1/24',
     certMode: 'self', certPath: '', keyPath: '', version: '1.15.0-alpha.15',
     state: 'deployed', lastDeployAt: '2026-11-29T00:40:00Z', lastError: '', lastLog: '',
-    nodeJson: '', updatedAt: '2026-11-29T00:40:00Z',
+    nodeJson: JSON.stringify({ type: 'masque-client', tag: 'vps-mock', server: 'tokyo.example.com', server_port: 443,
+      username: 'masque', password: 'mock-pw', version: 3,
+      tls: { enabled: true, server_name: 'tokyo.example.com', insecure: true }, mtu: 1280 }),
+    updatedAt: '2026-11-29T00:40:00Z',
   },
 ];
 

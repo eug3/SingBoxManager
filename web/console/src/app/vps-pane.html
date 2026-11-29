@@ -12,6 +12,7 @@
 
   @if (err()) { <div class="vp-msg bad">{{ err() }}</div> }
   @if (note()) { <div class="vp-msg ok">{{ note() }}</div> }
+  @if (poolMsg()) { <div class="vp-msg ok">{{ poolMsg() }}</div> }
 
   <div class="vp-cols">
     <!-- 左：台账 -->
@@ -97,6 +98,8 @@
       <div class="vp-act">
         <button type="button" (click)="save()" [disabled]="busy()">保存台账</button>
         <button type="button" (click)="probe()" [disabled]="busy()">探测（只读）</button>
+        <button type="button" (click)="importToPool()" [disabled]="busy() || !canImportToPool()"
+                title="老部署只要登记进台账就能用这个把节点导进共享池，不用重装">导入共享池</button>
         <button type="button" (click)="preview()" [disabled]="busy()">预览脚本（dry-run）</button>
         <button class="acc" type="button" (click)="deploy()" [disabled]="!canDeploy()"
                 [title]="canDeploy() ? '在远端安装并启动 masque server' : '请先「预览脚本」；改任何参数都要重新预览'">
@@ -147,7 +150,6 @@
             <button type="button" (click)="showLog.set(!showLog())">{{ showLog() ? '收起日志' : '看日志' }}</button>
           </div>
           @if (d.error) { <div class="vp-msg bad">{{ d.error }}</div> }
-          @if (poolMsg()) { <div class="vp-msg ok">{{ poolMsg() }}</div> }
           @if (d.ok && d.node) {
             <div class="vp-t">已生成的节点（已按此写入共享节点池）</div>
             <pre class="vp-pre">{{ d.node | json }}</pre>

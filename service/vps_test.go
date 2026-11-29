@@ -219,3 +219,193 @@ func TestCleanANSI(t *testing.T) {
 		t.Fatalf("cleanANSI = %q", got)
 	}
 }
+
+// 接管现网配置：解析 masque-server 的密码/证书/端口/地址池
+func TestParseMasqueServerConfig(t *testing.T) {
+	raw := `{
+	  "log": {"level": "info"},
+	  "endpoints": [
+	    {"type": "tailscale", "tag": "x"},
+	    {"type": "masque-server", "tag": "masque-server", "listen_port": 443,
+	     "address": ["172.20.2.1/24"],
+	     "users": [{"username": "masque", "password": "abcdef123456"}],
+	     "tls": {"certificate_path": "/root/.acme.sh/ali/fullchain.cer",
+	             "key_path": "/root/.acme.sh/ali/ali.key", "server_name": "ali.onino.xyz"}}
+	  ]
+	}`
+	a, ok := parseMasqueServerConfig(raw)
+	if !ok {
+		t.Fatal("应能解析出 masque-server")
+	}
+	if a.Password != "abcdef123456" || a.CertPath != "/root/.acme.sh/ali/fullchain.cer" ||
+		a.KeyPath != "/root/.acme.sh/ali/ali.key" || a.SNI != "ali.onino.xyz" ||
+		a.ListenPort != 443 || a.AddrPool != "172.20.2.1/24" {
+		t.Fatalf("解析结果不对：%+v", a)
+	}
+	if _, ok := parseMasqueServerConfig(""); ok {
+		t.Fatal("空配置应返回 false")
+	}
+	if _, ok := parseMasqueServerConfig("{not json"); ok {
+		t.Fatal("坏 JSON 应返回 false")
+	}
+	if _, ok := parseMasqueServerConfig(`{"endpoints":[{"type":"tailscale"}]}`); ok {
+		t.Fatal("没有 masque-server 应返回 false")
+	}
+}
+
+// mergeAdopt：密码必须沿用；证书/端口/地址池只在用户没指定时沿用
+func TestMergeAdopt(t *testing.T) {
+	base := func() vpsDeployPlan {
+		return vpsDeployPlan{Host: "h", SNI: "new.example", ListenPort: 443,
+			AddrPool: "172.20.9.1/24", MasquePassword: "NEWPASS", CertMode: "self"}
+	}
+	remote := adoptedVpsCfg{
+		Password: "OLDPASS", CertPath: "/acme/full.cer", KeyPath: "/acme/k.key",
+		SNI: "ali.onino.xyz", ListenPort: 443, AddrPool: "172.20.2.1/24",
+	}
+	// 用户什么都没指定 → 全部沿用（密码一定沿用）
+	{
+		p := base()
+		ad := mergeAdopt(&p, remote, false, false, false)
+		if p.MasquePassword != "OLDPASS" {
+			t.Fatalf("密码应沿用现网：%s", p.MasquePassword)
+		}
+		if p.CertMode != "existing" || p.CertPath != "/acme/full.cer" || p.SNI != "ali.onino.xyz" {
+			t.Fatalf("证书/SNI 应沿用：%+v", p)
+		}
+		if ad["password"] != true || ad["cert"] != "/acme/full.cer" {
+			t.Fatalf("adopted 元信息不对：%v", ad)
+		}
+	}
+	// 用户显式给了证书 → 以用户为准，但密码仍沿用
+	{
+		p := base()
+		p.CertMode, p.CertPath, p.KeyPath = "existing", "/mine/c.pem", "/mine/k.pem"
+		mergeAdopt(&p, remote, true, true, true)
+		if p.CertPath != "/mine/c.pem" || p.MasquePassword != "OLDPASS" {
+			t.Fatalf("用户证书应优先、密码仍沿用：%+v", p)
+		}
+	}
+	// 远端没有密码（新装）→ 保持新生成
+	{
+		p := base()
+		mergeAdopt(&p, adoptedVpsCfg{}, false, false, false)
+		if p.MasquePassword != "NEWPASS" {
+			t.Fatalf("无现网密码时应保留新密码：%s", p.MasquePassword)
+		}
+	}
+}
+
+// 探测脚本必须用 ss 的第 4 列（Local），并报告端口占用者
+func TestVpsProbeScriptPortOwner(t *testing.T) {
+	s := vpsProbeScript(443)
+	if strings.Contains(s, "print $5") {
+		t.Fatal("不该再用 $5（那是 Peer 列）")
+	}
+	for _, want := range []string{"print $4", "PORT_OWNER=ours", "PORT_OWNER=none", "':443$'"} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("探测脚本缺少：%s", want)
+		}
+	}
+}
+
+// 合并式配置：接管已有部署时必须保留 outbounds/route/log 与其它 endpoints
+func TestBuildMasqueConfigMerge(t *testing.T) {
+	plan := vpsDeployPlan{
+		Host: "ali.onino.xyz", SNI: "ali.onino.xyz", ListenPort: 443,
+		AddrPool: "172.20.2.1/24", MasquePassword: "pw", CertMode: "existing",
+		CertPath: "/acme/full.cer", KeyPath: "/acme/k.key", RemoteDir: vpsRemoteDir,
+	}
+	base := `{
+	  "log": {"level": "info", "timestamp": true},
+	  "outbounds": [{"type": "direct", "tag": "direct"}],
+	  "route": {"final": "direct"},
+	  "dns": {"servers": [{"tag": "local", "address": "223.5.5.5"}]},
+	  "endpoints": [
+	    {"type": "tailscale", "tag": "ts0"},
+	    {"type": "masque-server", "tag": "masque-server", "listen_port": 9999,
+	     "users": [{"username": "masque", "password": "OLD"}]}
+	  ]
+	}`
+	out, err := buildMasqueConfig(plan, base)
+	if err != nil {
+		t.Fatalf("合并失败：%v", err)
+	}
+	var cfg map[string]any
+	if err := json.Unmarshal([]byte(out), &cfg); err != nil {
+		t.Fatalf("产物不是合法 JSON：%v", err)
+	}
+	// 保留的顶层段
+	if _, ok := cfg["outbounds"]; !ok {
+		t.Fatal("outbounds 被丢了")
+	}
+	if _, ok := cfg["route"]; !ok {
+		t.Fatal("route 被丢了")
+	}
+	if _, ok := cfg["dns"]; !ok {
+		t.Fatal("dns 被丢了")
+	}
+	// log 保留用户原值（不降级成 warn）
+	if cfg["log"].(map[string]any)["level"] != "info" {
+		t.Fatalf("log.level 被改了：%v", cfg["log"])
+	}
+	// endpoints：tailscale 保留，masque-server 被替换成新的
+	eps := cfg["endpoints"].([]any)
+	if len(eps) != 2 {
+		t.Fatalf("endpoints 数量应为 2，实际 %d", len(eps))
+	}
+	var ms map[string]any
+	for _, e := range eps {
+		m := e.(map[string]any)
+		if m["type"] == "masque-server" {
+			ms = m
+		} else if m["type"] != "tailscale" {
+			t.Fatalf("出现了意外 endpoint：%v", m)
+		}
+	}
+	if ms == nil {
+		t.Fatal("masque-server 端点丢失")
+	}
+	if ms["listen_port"] != float64(443) {
+		t.Fatalf("端口没被替换：%v", ms["listen_port"])
+	}
+	users := ms["users"].([]any)
+	if users[0].(map[string]any)["password"] != "pw" {
+		t.Fatalf("密码没被替换")
+	}
+
+	// 新装（base 空）：只有 log + endpoints，且 log 默认 warn
+	out2, err := masqueServerConfigJSON(plan)
+	if err != nil {
+		t.Fatalf("新装生成失败：%v", err)
+	}
+	var c2 map[string]any
+	_ = json.Unmarshal([]byte(out2), &c2)
+	if len(c2) != 2 {
+		t.Fatalf("新装配置应只有 log/endpoints，实际 %v", c2)
+	}
+	if c2["log"].(map[string]any)["level"] != "warn" {
+		t.Fatalf("新装 log.level 应为 warn")
+	}
+	// 远端配置坏了 → 拒绝覆盖（不能把用户配置写坏）
+	if _, err := buildMasqueConfig(plan, "{not json"); err == nil {
+		t.Fatal("非法底配置应报错而不是覆盖")
+	}
+}
+
+// 部署脚本必须 restart（enable --now 对已运行服务是空操作）并检测陈旧进程
+func TestDeployScriptRestartsWithStaleGuard(t *testing.T) {
+	plan := vpsDeployPlan{Host: "h", SNI: "s", ListenPort: 443, AddrPool: "172.20.0.1/24",
+		MasquePassword: "pw", CertMode: "self", RemoteBin: vpsRemoteBin, RemoteDir: vpsRemoteDir}
+	cfg, _ := masqueServerConfigJSON(plan)
+	script := vpsDeployScript(plan, cfg)
+	for _, want := range []string{"systemctl restart sing-box-masque", "STALE_SERVICE", "SERVICE_AGE"} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("脚本缺少：%s", want)
+		}
+	}
+	// 注释里提到过这个词是正常的；只禁止真的执行 `systemctl enable --now`
+	if strings.Contains(strings.ReplaceAll(script, " ", " "), "systemctl enable --now") {
+		t.Fatal("不该再用 systemctl enable --now（对已运行服务无效）")
+	}
+}

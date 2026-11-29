@@ -162,6 +162,7 @@ type vpsProbe struct {
 	Root        bool   `json:"root"`
 	HasSystemd  bool   `json:"hasSystemd"`
 	PortInUse   bool   `json:"portInUse"`
+	PortOwner   string `json:"portOwner"` // none | ours（自己管的 sing-box-masque，可重装）| other:<进程名>
 	OS          string `json:"os"`
 	Existing    bool   `json:"existing"`
 	ExistingVer string `json:"existingVer"`
@@ -185,6 +186,8 @@ func runVpsProbe(rec vpsRec, listenPort int) (vpsProbe, error) {
 			p.HasSystemd = strings.TrimPrefix(line, "HAS_SYSTEMD=") == "1"
 		case strings.HasPrefix(line, "PORT_INUSE="):
 			p.PortInUse = strings.TrimPrefix(line, "PORT_INUSE=") == "1"
+		case strings.HasPrefix(line, "PORT_OWNER="):
+			p.PortOwner = strings.TrimPrefix(line, "PORT_OWNER=")
 		case strings.HasPrefix(line, "OS="):
 			p.OS = strings.TrimPrefix(line, "OS=")
 		case strings.HasPrefix(line, "EXISTING="):
@@ -225,6 +228,105 @@ func handleVpsProbe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "probe": p})
+}
+
+// adoptedVpsCfg 从远端已有 masque 配置里"接管"的字段：重装时沿用，才不会踢掉现网节点
+type adoptedVpsCfg struct {
+	Password   string
+	CertPath   string
+	KeyPath    string
+	SNI        string
+	ListenPort int
+	AddrPool   string
+}
+
+// readRemoteConfigRaw 读远端 config.json 原文（读不到返回 false）
+func readRemoteConfigRaw(rec vpsRec) (string, bool) {
+	out, err := sshExec(rec.Host, vpsCred(rec),
+		"cat "+vpsRemoteDir+"/config.json 2>/dev/null", nil, 20*time.Second)
+	if err != nil || strings.TrimSpace(out) == "" {
+		return "", false
+	}
+	return out, true
+}
+
+// readRemoteMasqueConfig 读远端 /etc/sing-box-masque/config.json 并解析 masque-server 字段。
+// 只读；解析不出来就当没接管（返回 false），部署继续走新生成参数。
+func readRemoteMasqueConfig(rec vpsRec) (adoptedVpsCfg, bool) {
+	out, err := sshExec(rec.Host, vpsCred(rec),
+		"cat "+vpsRemoteDir+"/config.json 2>/dev/null", nil, 20*time.Second)
+	if err != nil {
+		return adoptedVpsCfg{}, false
+	}
+	return parseMasqueServerConfig(out)
+}
+
+// parseMasqueServerConfig 解析 masque-server 配置（纯函数，便于单测）
+func parseMasqueServerConfig(raw string) (adoptedVpsCfg, bool) {
+	if strings.TrimSpace(raw) == "" {
+		return adoptedVpsCfg{}, false
+	}
+	var cfg struct {
+		Endpoints []struct {
+			Type       string   `json:"type"`
+			ListenPort int      `json:"listen_port"`
+			Address    []string `json:"address"`
+			Users      []struct {
+				Password string `json:"password"`
+			} `json:"users"`
+			TLS struct {
+				CertPath   string `json:"certificate_path"`
+				KeyPath    string `json:"key_path"`
+				ServerName string `json:"server_name"`
+			} `json:"tls"`
+		} `json:"endpoints"`
+	}
+	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
+		return adoptedVpsCfg{}, false
+	}
+	for _, e := range cfg.Endpoints {
+		if e.Type != "masque-server" {
+			continue
+		}
+		a := adoptedVpsCfg{
+			CertPath: e.TLS.CertPath, KeyPath: e.TLS.KeyPath, SNI: e.TLS.ServerName,
+			ListenPort: e.ListenPort,
+		}
+		if len(e.Address) > 0 {
+			a.AddrPool = e.Address[0]
+		}
+		if len(e.Users) > 0 {
+			a.Password = e.Users[0].Password
+		}
+		return a, true
+	}
+	return adoptedVpsCfg{}, false
+}
+
+// mergeAdopt 把「接管到的现值」合并进部署计划（纯函数）：密码一律沿用，
+// 证书仅在用户没显式给路径时沿用（用户填了就以用户为准），端口/地址池同理。
+func mergeAdopt(plan *vpsDeployPlan, a adoptedVpsCfg, userGaveCert bool, userGavePort bool, userGavePool bool) (adopted map[string]any) {
+	adopted = map[string]any{}
+	if a.Password != "" {
+		plan.MasquePassword = a.Password
+		adopted["password"] = true
+	}
+	if !userGaveCert && a.CertPath != "" && a.KeyPath != "" {
+		plan.CertMode, plan.CertPath, plan.KeyPath = "existing", a.CertPath, a.KeyPath
+		if a.SNI != "" {
+			plan.SNI = a.SNI
+		}
+		adopted["cert"] = a.CertPath
+	}
+	if !userGavePort && a.ListenPort > 0 {
+		plan.ListenPort = a.ListenPort
+		adopted["listenPort"] = a.ListenPort
+	}
+	if !userGavePool && a.AddrPool != "" {
+		plan.AddrPool = a.AddrPool
+		adopted["addrPool"] = a.AddrPool
+	}
+	return adopted
 }
 
 // pickCachedBinary 从 99 缓存里挑一个匹配 arch/libc 的包（prefer 指定的 version）
@@ -307,10 +409,28 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 		failJSON(w, 400, resp)
 		return
 	}
-	if probe.PortInUse {
-		resp["error"] = fmt.Sprintf("UDP %d 已被占用（可能是 Caddy HTTP/3 或另一个 masque），换个端口或先腾出", plan.ListenPort)
+	if probe.PortInUse && probe.PortOwner != "ours" {
+		resp["error"] = fmt.Sprintf("UDP %d 被其它进程占用（%s），换个端口或先腾出；我只接管自己装的 sing-box-masque",
+			plan.ListenPort, strings.TrimPrefix(probe.PortOwner, "other:"))
 		failJSON(w, 409, resp)
 		return
+	}
+
+	// 接管已有部署：沿用现网密码（否则路由端节点会认证失败），证书/端口/地址池在用户没显式指定时也沿用
+	var adopted map[string]any
+	baseRaw := ""
+	if probe.Existing {
+		if raw, ok := readRemoteConfigRaw(rec); ok {
+			baseRaw = raw // 作为合并底：保留远端 outbounds/route/dns 等定制
+		}
+		if a, ok := readRemoteMasqueConfig(rec); ok {
+			adopted = mergeAdopt(&plan, a,
+				req.CertMode == "existing" || strings.TrimSpace(req.CertPath) != "",
+				req.ListenPort > 0,
+				strings.TrimSpace(req.AddrPool) != "")
+			resp["adopted"] = adopted
+			log.Printf("VPS %s 接管已有部署：%v", rec.Host, adopted)
+		}
 	}
 
 	// ② 选包（99 缓存）→ 解出二进制
@@ -355,9 +475,10 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// ④ 生成配置 + 脚本并执行
-	cfg, err := masqueServerConfigJSON(plan)
+	cfg, err := buildMasqueConfig(plan, baseRaw)
 	if err != nil {
-		fail(w, 400, err.Error())
+		resp["error"] = err.Error()
+		failJSON(w, 400, resp)
 		return
 	}
 	script := vpsDeployScript(plan, cfg)
