@@ -454,8 +454,14 @@ const server = createServer(async (req, res) => {
       ok: true,
       probe: {
         arch: 'x86_64', libc: 'glibc', root: true, hasSystemd: true,
-        portInUse: false, os: 'Debian GNU/Linux 12 (bookworm)',
-        existing: false, existingVer: 'none',
+        portInUse: true, portOwner: 'ours', os: 'Debian GNU/Linux 12 (bookworm)',
+        existing: true, existingVer: 'sing-box version 1.15.0-alpha.13',
+        remote: {
+          listenPort: 443, addrPool: '172.20.2.1/24', sni: 'ali.onino.xyz',
+          certPath: '/root/.acme.sh/ali.onino.xyz_ecc/fullchain.cer',
+          keyPath: '/root/.acme.sh/ali.onino.xyz_ecc/ali.onino.xyz.key',
+          hasPassword: true,
+        },
       },
     });
   }
@@ -507,7 +513,17 @@ const server = createServer(async (req, res) => {
   if (path === '/vps/save') {
     let b = {};
     try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
-    return json(res, { ok: true, item: { ...b, password: '••••••', state: 'new', port: b.port || 22, listenPort: b.listenPort || 443 } });
+    // 真的落进内存台账，这样 /vps/list 能看到（否则「加入台账」在 mock 下无效）
+    const item = {
+      ...b, password: '••••••', state: b.state || 'new',
+      port: b.port || 22, listenPort: b.listenPort || 443,
+      lastDeployAt: b.lastDeployAt || '', lastError: b.lastError || '', lastLog: b.lastLog || '',
+      nodeJson: b.nodeJson || '', updatedAt: new Date().toISOString(),
+    };
+    const i = MOCK_VPS_ITEMS.findIndex((x) => x.host === item.host);
+    if (i >= 0) MOCK_VPS_ITEMS[i] = { ...MOCK_VPS_ITEMS[i], ...item };
+    else MOCK_VPS_ITEMS.push(item);
+    return json(res, { ok: true, item });
   }
   if (path === '/configs') return json(res, CONFIGS);
   if (path === '/connections' && req.method === 'GET') {

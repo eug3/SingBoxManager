@@ -98,6 +98,10 @@
       <div class="vp-act">
         <button type="button" (click)="save()" [disabled]="busy()">保存台账</button>
         <button type="button" (click)="probe()" [disabled]="busy()">探测（只读）</button>
+        <button type="button" (click)="addToLedger()" [disabled]="!canAddToLedger()"
+                [title]="canAddToLedger() ? '把当前表单写入台账（探测成功后才可用）' : '先点「探测（只读）」，成功后即可加入台账'">
+          {{ inLedger() ? '更新台账' : '加入台账' }}
+        </button>
         <button type="button" (click)="importToPool()" [disabled]="busy() || !canImportToPool()"
                 title="老部署只要登记进台账就能用这个把节点导进共享池，不用重装">导入共享池</button>
         <button type="button" (click)="preview()" [disabled]="busy()">预览脚本（dry-run）</button>

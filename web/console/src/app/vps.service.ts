@@ -43,6 +43,16 @@ export interface VpsReq {
   version: string;
 }
 
+/** 探测到的远端现网 masque 配置（不含密码，密码只给 hasPassword 标记） */
+export interface VpsProbeRemote {
+  listenPort: number;
+  addrPool: string;
+  certPath: string;
+  keyPath: string;
+  sni: string;
+  hasPassword: boolean;
+}
+
 export interface VpsProbe {
   arch: string;
   libc: string;
@@ -53,6 +63,8 @@ export interface VpsProbe {
   existing: boolean;
   existingVer: string;
   raw?: string;
+  /** 远端已有 masque-server 时才有 */
+  remote?: VpsProbeRemote;
 }
 
 export interface VpsListResp {

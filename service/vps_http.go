@@ -167,6 +167,18 @@ type vpsProbe struct {
 	Existing    bool   `json:"existing"`
 	ExistingVer string `json:"existingVer"`
 	Raw         string `json:"raw,omitempty"`
+	// Remote 远端已有 masque-server 的配置摘要（不含密码），供前端回填台账
+	Remote *vpsProbeRemote `json:"remote,omitempty"`
+}
+
+// vpsProbeRemote 探测到的远端现网配置（密码只给"有没有"，不回传）
+type vpsProbeRemote struct {
+	ListenPort  int    `json:"listenPort"`
+	AddrPool    string `json:"addrPool"`
+	CertPath    string `json:"certPath"`
+	KeyPath     string `json:"keyPath"`
+	SNI         string `json:"sni"`
+	HasPassword bool   `json:"hasPassword"`
 }
 
 // runVpsProbe 连上去跑只读探测
@@ -226,6 +238,16 @@ func handleVpsProbe(w http.ResponseWriter, r *http.Request) {
 	if perr != nil {
 		fail(w, 502, perr.Error())
 		return
+	}
+	// 探测成功且远端已有部署 → 把现网 masque 配置摘要带回（供「加入台账」直接回填）
+	if p.Existing {
+		if a, ok := readRemoteMasqueConfig(rec); ok {
+			p.Remote = &vpsProbeRemote{
+				ListenPort: a.ListenPort, AddrPool: a.AddrPool,
+				CertPath: a.CertPath, KeyPath: a.KeyPath, SNI: a.SNI,
+				HasPassword: a.Password != "",
+			}
+		}
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "probe": p})
 }

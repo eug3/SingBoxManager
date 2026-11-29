@@ -51,4 +51,28 @@ const out = []; const ok = (n, c, x = '') => out.push([n, !!c, x]);
   }
 }
 
+// 5) 探测结果回填表单（老部署：端口/地址池/SNI/证书）
+{
+  const form = { host: 'ali.onino.xyz', name: 'ali', user: 'root', password: '', port: 22,
+    sni: '', listenPort: 443, addrPool: '172.20.0.1/24', certMode: 'self',
+    certPath: '', keyPath: '', version: '' };
+  const remote = { listenPort: 443, addrPool: '172.20.2.1/24', sni: 'ali.onino.xyz',
+    certPath: '/root/.acme.sh/ali/fullchain.cer', keyPath: '/root/.acme.sh/ali/ali.key', hasPassword: true };
+  const r = m.applyProbeToForm(form, remote);
+  ok('回填地址池', r.form.addrPool === '172.20.2.1/24', r.form.addrPool);
+  ok('回填 SNI', r.form.sni === 'ali.onino.xyz', r.form.sni);
+  ok('证书切 existing 并回填路径', r.form.certMode === 'existing' && r.form.certPath === '/root/.acme.sh/ali/fullchain.cer' && r.form.keyPath === '/root/.acme.sh/ali/ali.key');
+  ok('applied 列出 3 项（端口未变不算）', r.applied.length === 3, JSON.stringify(r.applied));
+  ok('不改入参（纯函数）', form.addrPool === '172.20.0.1/24' && form.sni === '', JSON.stringify(form));
+  // 无 remote（新装）→ 原样返回
+  const r2 = m.applyProbeToForm(form, null);
+  ok('无 remote 原样返回', r2.form === form && r2.applied.length === 0);
+  // remote 端口与表单不同 → 也回填并计数
+  const r3 = m.applyProbeToForm({ ...form, listenPort: 9443 }, remote);
+  ok('端口不同则回填', r3.form.listenPort === 443 && r3.applied.some((x) => x.includes('443')), JSON.stringify(r3.applied));
+  // 只给 certPath 没给 keyPath → 不切 existing
+  const r4 = m.applyProbeToForm(form, { certPath: '/c.pem' });
+  ok('缺 keyPath 不切证书模式', r4.form.certMode === 'self' && r4.form.certPath === '');
+}
+
 export const results = out;

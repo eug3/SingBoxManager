@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { JsonPipe } from '@angular/common';
 import { VpsDeployResp, VpsItem, VpsPreviewResp, VpsProbe, VpsReq, VpsService } from './vps.service';
 import { SharedPoolService } from './shared-pool.service';
-import { buildPoolNode } from './vps-model';
+import { applyProbeToForm, buildPoolNode } from './vps-model';
 import { CachedVersion } from './version.service';
 import { errMsg } from './util';
 import { ConfirmService } from './confirm.service';
@@ -56,6 +56,15 @@ export class VpsPane implements OnInit {
   /** 部署成功后的入池结果提示 */
   readonly poolMsg = signal('');
   readonly showLog = signal(false);
+
+  /** 该 host 是否已在台账里（决定按钮显示「加入台账」还是「更新台账」） */
+  readonly inLedger = computed(() => {
+    const h = this.form().host.trim();
+    return !!h && this.items().some((i) => i.host === h);
+  });
+
+  /** 探测成功后才能加入台账（避免把打错的主机名写进去） */
+  readonly canAddToLedger = computed(() => !!this.probeRes() && !this.busy() && !!this.form().host.trim());
 
   readonly canDeploy = computed(() => this.previewed() && !this.busy() && !!this.form().host.trim());
   readonly deployedCount = computed(() => this.items().filter((i) => i.state === 'deployed').length);
@@ -139,6 +148,30 @@ export class VpsPane implements OnInit {
     }
   }
 
+  /** 探测成功后把这一台写进台账（已在台账里就是更新），并选中它 */
+  async addToLedger(): Promise<void> {
+    if (!this.canAddToLedger()) return;
+    const wasIn = this.inLedger();
+    this.busy.set(true);
+    this.err.set('');
+    try {
+      const r = await this.svc.save(this.form());
+      await this.load();
+      await this.pickFromHost(r.item.host);
+      this.note.set(wasIn ? '台账已更新' : `已加入台账：${r.item.name || r.item.host}`);
+    } catch (e) {
+      this.err.set(errMsg(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** 按 host 选中台账里的一条（加入台账后自动选中） */
+  private async pickFromHost(host: string): Promise<void> {
+    const it = this.items().find((i) => i.host === host);
+    if (it) this.pick(it);
+  }
+
   /** 探测：只读，不改远端 */
   async probe(): Promise<void> {
     this.busy.set(true);
@@ -147,7 +180,15 @@ export class VpsPane implements OnInit {
     try {
       const r = await this.svc.probe(this.form());
       this.probeRes.set(r.probe);
-      this.note.set('探测完成（只读）');
+      // 已在跑的老部署：把远端现网端口/地址池/证书回填进表单，方便直接加入台账
+      const { form, applied } = applyProbeToForm(this.form(), r.probe?.remote);
+      if (applied.length) {
+        this.form.set(form);
+        this.previewed.set(false);
+        this.note.set(`探测成功，已按现网配置回填：${applied.join('、')}（可改，改完再保存）`);
+      } else {
+        this.note.set('探测成功（只读，未改动远端）');
+      }
     } catch (e) {
       this.err.set(errMsg(e));
     } finally {

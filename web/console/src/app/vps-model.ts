@@ -50,3 +50,62 @@ export function buildPoolNode(
   const out = { ...structuredClone(node), tag: finalTag } as AnyObj;
   return { ok: true, node: out, tag: finalTag, renamed: finalTag !== rawTag };
 }
+
+/** 与 VpsReq 对应但放在 vps-model 里，避免纯逻辑文件依赖 service */
+export interface ProbeFormLike {
+  host: string;
+  name: string;
+  user: string;
+  password: string;
+  port: number;
+  sni: string;
+  listenPort: number;
+  addrPool: string;
+  certMode: string;
+  certPath: string;
+  keyPath: string;
+  version: string;
+}
+
+export interface ProbeRemoteLike {
+  listenPort?: number;
+  addrPool?: string;
+  certPath?: string;
+  keyPath?: string;
+  sni?: string;
+  hasPassword?: boolean;
+}
+
+/**
+ * 把「探测到的远端现网配置」回填进表单（纯函数）。
+ * 用于「已在跑的老部署」：用户本来不知道它的端口/地址池/证书路径，探测一次就补齐，
+ * 然后直接「加入台账」，不用去翻服务器。
+ * 返回 applied（给人看的已回填项），界面据此提示"按现网配置填充，可改"。
+ */
+export function applyProbeToForm<T extends ProbeFormLike>(
+  form: T,
+  remote: ProbeRemoteLike | null | undefined,
+): { form: T; applied: string[] } {
+  const applied: string[] = [];
+  if (!remote) return { form, applied };
+  const next: T = { ...form };
+  if (remote.listenPort && remote.listenPort > 0 && next.listenPort !== remote.listenPort) {
+    next.listenPort = remote.listenPort;
+    applied.push(`UDP 端口 ${remote.listenPort}`);
+  }
+  if (remote.addrPool && next.addrPool !== remote.addrPool) {
+    next.addrPool = remote.addrPool;
+    applied.push(`地址池 ${remote.addrPool}`);
+  }
+  if (remote.sni && next.sni !== remote.sni) {
+    next.sni = remote.sni;
+    applied.push(`SNI ${remote.sni}`);
+  }
+  if (remote.certPath && remote.keyPath && next.certPath !== remote.certPath) {
+    next.certMode = 'existing';
+    next.certPath = remote.certPath;
+    next.keyPath = remote.keyPath;
+    applied.push('复用现网证书');
+  }
+  return { form: next, applied };
+}
