@@ -1,64 +1,73 @@
 ---
-type: Playbook
-title: Quickstart & Wiki Map
-description: Entry page for this wiki — what SingBoxManager is in three sentences, the page map by role (architecture, concepts, workflows, operations, testing), and the fastest routes for the most common questions (how publishing works, how a config edit reaches a router, where secrets live, how to deploy or roll back).
-tags: [quickstart, wiki-map, navigation, singboxmanager]
-verified:
-  - by: openwiki/0.9.0
-    at: 2026-11-28T02:27:04.334Z
+type: quickstart
+title: Quickstart & Task Routing
+description: One-screen orientation — what SingBoxManager is, how to run, build and test locally, and a routing map from common tasks (change a rule bucket, change router config flow, change console UI, re-wire storage, deploy) to the wiki pages that cover them.
+tags: [quickstart, orientation, task-routing, local-dev, invariants]
 ---
 
-# Quickstart & Wiki Map
+# Quickstart & Task Routing
 
-SingBoxManager is the source repository for the **split-routing rule sets of
-several sing-box routers** plus the internal admin console that edits and
-publishes them. All domain/IP rules live as ~23 remote rule-set "buckets" on a
-NAS; publishing a bucket reaches every router within 60 seconds with **no
-restart**, while structural config changes go through an SSH apply channel
-that backs up, checks, replaces, restarts and auto-rolls-back. The repository
-ships a Go service (`service/` → `vault-edit`), an Angular 22 console
-(`web/console/`), and the public read-only homepage (`web/index.html`); the
-live rule files are runtime data on the NAS, never in the repo.
+**SingBoxManager** manages DNS/IP split-routing rules for multiple sing-box
+routers: all rules live as ~23 remote rule-set buckets on a NAS; routers pull
+changes every 60 s with **zero restart**; a single-Go-binary admin service
+(`vault-edit`, "99 host") hosts the Angular 22 console, validates/compiles/
+publishes buckets, and orchestrates router config changes over SSH. The
+public entry serves only the sanitized homepage, rule-set files and
+zashboard — `/edit/` must 404 publicly.
 
-## Page map by role
+**Repo-wide invariant**: this repo contains no secrets and uses placeholder
+hostnames (`console.lan`, `nas.lan`, `router-a.lan`, `rules.example.com`);
+real topology and credentials live only in internal ops files. Never commit
+fixtures with real node secrets, never log passwords.
 
-| Directory | Pages | Read when you need |
-|---|---|---|
-| `architecture/` | [System Overview and Topology](architecture/overview.md), [Go Service Module Map](architecture/service-modules.md), [Angular Console Architecture](architecture/console-frontend.md) | the big picture, the `vault-edit` route table, the console's components and signals |
-| `concepts/` | [Auth, Secrets & CORS Model](concepts/auth-and-cors.md), [Rule-Set Bucket Model](concepts/rule-set-buckets.md), [Storage: ShareFS](concepts/storage-sharefs.md), [Persistence: SQLite](concepts/persistence-sqlite.md), [Repository Docs and Metadata Map](concepts/repository-docs.md) | the durable models behind the flows: credentials/CORS, buckets and ordering, SMB/SFTP/local storage with atomic writes, the SQLite tables, the repo's own docs |
-| `workflows/` | [Publish a Rule Bucket](workflows/publish-rule-bucket.md), [Router Config Apply](workflows/router-config-apply.md), [Storage Rewire (Public Rules)](workflows/storage-rewire-public-rules.md), [Console Data Flow](workflows/console-data-flow.md) | one write/read path followed end-to-end with failure semantics |
-| `operations/` | [Deployment Operations](operations/deployment.md), [Health Checks & Rollback](operations/health-checks-and-rollback.md) | how code reaches the three runtime locations, and how to verify and roll back |
-| `testing/` | [Verification & Test Inventory](testing/verification.md) | what `go test` / `npm run test:ops` / `mock_clash` / `check.sh` prove, and what only a real-browser pass proves |
+## Local dev loop
 
-## Fastest routes to common questions
+```bash
+# Go backend tests (service/)
+cd service && go test ./... && go vet ./...
 
-| Question | Route |
+# Console ops regression + build (web/console/)
+cd web/console && npm run test:ops
+npx ng build --base-href=/edit/
+
+# UI acceptance without routers: fake clash_api + served build
+node scripts/mock_clash.mjs   # then add backend http://127.0.0.1:8080 in the console
+```
+
+Runtime layout for deploys and env vars: [Deployment & Release Units](operations/deployment.md).
+
+## Task → page routing
+
+| You want to… | Read |
 |---|---|
-| How does a rule edit reach the routers without a restart? | [Publish a Rule Bucket](workflows/publish-rule-bucket.md) → buckets pull every ~60 s by content hash |
-| How does a config.json edit reach a router? | [Router Config Apply](workflows/router-config-apply.md) — backup → `sing-box check` → replace → restart → health → rollback |
-| Where do keys and credentials live? | [Auth, Secrets & CORS Model](concepts/auth-and-cors.md) — env-only `VAULT_KEY`, SQLite-side SSH credentials, browser-side clash secrets, login gate on `:9099` |
-| Which listener may face the internet? | [System Overview](architecture/overview.md) — only `:9098` and the NAS entry; public `/edit/` must 404 |
-| How do I deploy X? | [Deployment Operations](operations/deployment.md) — three units, three scripts, docker alternative, router onboarding |
-| Something broke — how do I check and roll back? | [Health Checks & Rollback](operations/health-checks-and-rollback.md) → `scripts/check.sh`, backup naming, per-layer rollback |
-| What can tests prove without the fleet? | [Verification & Test Inventory](testing/verification.md) |
-| Where is the fleet's ops manual? | [Repository Docs and Metadata Map](concepts/repository-docs.md) — `docs/runbook.md` is the primary ops source |
+| Understand the system in one screen | [System Overview & Topology](architecture/overview.md) |
+| Find which Go file implements an endpoint | [Go Service (vault-edit) Module Map](architecture/service-modules.md) |
+| Understand the Angular console's layers | [Angular Console Architecture](architecture/console-frontend.md) |
+| Change a rule bucket / publish rules | [Rule-Set Bucket Model](concepts/rule-set-buckets.md) → [Publish Rule Bucket Flow](workflows/publish-rule-bucket.md) |
+| Understand or change the router-config write path | [Router Config Apply Flow](workflows/router-config-apply.md) |
+| Trace how console pages fetch/move data | [Console Data Flow](workflows/console-data-flow.md) |
+| Change storage backend / public rule entry | [Rule Storage (ShareFS)](concepts/storage-sharefs.md) → [Storage Rewire & Public Rules Flow](workflows/storage-rewire-public-rules.md) |
+| Work with credentials, CORS or the login gate | [Auth, Secrets & CORS Model](concepts/auth-and-cors.md) |
+| Understand the SQLite schema / audit logs | [SQLite Persistence](concepts/persistence-sqlite.md) |
+| Deploy any of the three units (or via Docker) | [Deployment & Release Units](operations/deployment.md) |
+| Diagnose a failure or roll back | [Health Checks & Rollback](operations/health-checks-and-rollback.md) |
+| Verify a change before deploy | [Testing & Verification](testing/verification.md) |
 
-## Conventions every page assumes
+## The two write channels (the central distinction)
 
-- Hostnames, IPs and domains in the wiki are **example placeholders**
-  (`console.lan`, `nas.lan`, `router-a.lan`, `rules.example.com`); real
-  addresses and all secrets live only in internal ops documents, never in this
-  repository.
-- Bucket `.json`/`.srs` sources are **runtime data on the NAS**, not
-  repository content; the repo owns pages and service code only.
-- sing-box has **no reload API**: the two write channels (publish vs apply)
-  exist because of that constraint, and every page touching writes refers back
-  to it.
-- Source code and tests are authoritative; the wiki digests them and the
-  `docs/plan-*.md` design notes are rationale, not specification.
+| Channel | Writes | Takes effect | Auth |
+|---|---|---|---|
+| `POST /publish` | NAS rule buckets (`.json`+`.srs`) | routers self-pull ≤60 s, zero downtime | same-origin page or `X-Vault-Key` |
+| `POST /router/apply` | whole router `config.json` | backup → check → replace → restart (~1–2 s outage) → health → auto-rollback | `VAULT_KEY` or router-validated clash secret |
+
+Everything else orbits these: the console's structure pages, the publish
+compiler (temp-dir isolated), the SSH orchestration (no router-side scripts),
+the audit tables, the health probes.
 
 ## Related pages
 
-- [System Overview and Topology](architecture/overview.md) — start here for the big picture
-- [Repository Docs and Metadata Map](concepts/repository-docs.md) — the repo's own primary docs
-- [Deployment Operations](operations/deployment.md) — the first hands-on page for operators
+- [System Overview & Topology](architecture/overview.md) — start here for the big picture.
+- [Angular Console Architecture](architecture/console-frontend.md) — the frontend layer map.
+- [Go Service (vault-edit) Module Map](architecture/service-modules.md) — the backend layer map.
+- [Deployment & Release Units](operations/deployment.md) — build & ship.
+- [Testing & Verification](testing/verification.md) — the verification gates.
