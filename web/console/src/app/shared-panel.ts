@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import {
   AnyObj,
   ConfigDoc,
@@ -32,6 +32,9 @@ import {
   replaceSameNameNode,
 } from './shared-pool.service';
 import { copyText, errMsg } from './util';
+import { VpsItem, VpsService } from './vps.service';
+import { buildVpsReqFromPoolNode } from './vps-model';
+import { ToastService } from './toast.service';
 
 /** 左栏「当前路由节点」行 */
 interface SourceNode {
@@ -72,11 +75,15 @@ interface RouterView {
 export class SharedPanel implements OnInit {
   /** 打开时的默认后端（顶栏当前 tab） */
   readonly initialBackend = input<Backend | null>(null);
+  /** 点击池条目的 VPS 状态时跳到「远程 VPS」tab 并选中对应主机 */
+  readonly openVps = output<{ host: string; tab?: 'version' | 'deploy' | 'term' }>();
 
   private readonly router = inject(RouterService);
   private readonly bsvc = inject(BackendsService);
   /** 页内确认框 */
   private readonly ui = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
+  private readonly vpsSvc = inject(VpsService);
   /** 共享规则池的套用落到这个草稿服务（待保存条 / 应用并重启链路与流向图一致） */
   readonly draftSvc = inject(ConfigDraftService);
   /** 批量编排（预演/逐台执行/汇总） */
@@ -197,8 +204,25 @@ export class SharedPanel implements OnInit {
     return map;
   });
 
-  readonly groups = computed(() => this.pool.bySource());
+  /** 共享节点池扁平列表（不按来源分组）与过滤 */
+  readonly poolNodes = computed(() => this.pool.nodesList());
+  readonly nodeFilter = signal('');
+  readonly filteredPoolNodes = computed(() => {
+    const q = this.nodeFilter().trim().toLowerCase();
+    const list = this.poolNodes();
+    if (!q) return list;
+    return list.filter((n) =>
+      n.tag.toLowerCase().includes(q)
+      || String(n.node['type'] ?? '').toLowerCase().includes(q)
+      || String(n.node['server'] ?? '').toLowerCase().includes(q)
+      || String(n.vpsHost ?? '').toLowerCase().includes(q),
+    );
+  });
   readonly total = computed(() => this.pool.nodes().length);
+  /** 远程 VPS 台账列表（用于在共享节点上展示关联与 SSH 验证状态） */
+  readonly vpsItems = signal<VpsItem[]>([]);
+  readonly vpsBusyId = signal<string | null>(null);
+  readonly syncRemoteOnEdit = signal(true);
   /** 规则池列表（不区分来源；未应用排在前面） */
   readonly rulesList = computed(() => this.pool.rulesList());
   readonly rulesTotal = computed(() => this.pool.rules().length);
@@ -456,6 +480,99 @@ export class SharedPanel implements OnInit {
       void this.loadCurrentView(def);
     }
     void this.refreshAllDocs();
+    void this.loadVpsList();
+  }
+
+  async loadVpsList(): Promise<void> {
+    try {
+      const r = await this.vpsSvc.list();
+      this.vpsItems.set(r.items ?? []);
+    } catch {
+      // 未登录或 VPS 接口暂不可用时不阻塞共享编辑页
+    }
+  }
+
+  vpsForNode(n: PoolNode): VpsItem | null {
+    const list = this.vpsItems();
+    const vh = String(n.vpsHost ?? '').trim();
+    if (vh) return list.find((v) => v.host === vh) ?? null;
+    if (n.sourceApi?.startsWith('vps:')) {
+      const h = n.sourceApi.slice(4);
+      return list.find((v) => v.host === h) ?? null;
+    }
+    return null;
+  }
+
+  goToVps(host: string, tab: 'version' | 'deploy' | 'term' = 'deploy'): void {
+    this.openVps.emit({ host, tab });
+  }
+
+  async addNodeToVps(n: PoolNode): Promise<void> {
+    if (this.vpsBusyId()) return;
+    const built = buildVpsReqFromPoolNode(n);
+    if (!built.ok || !built.req || !built.host) {
+      this.note.set(`无法添加到远程 VPS：${built.reason ?? '缺少主机地址'}`);
+      return;
+    }
+    const host = built.host;
+    this.vpsBusyId.set(n.id);
+    try {
+      await this.loadVpsList();
+      const existing = this.vpsItems().find((v) => v.host === host);
+      if (existing) {
+        this.pool.linkNodeToVps(n.id, host);
+        if (!String(existing.nodeJson ?? '').trim()) {
+          await this.vpsSvc.syncClient({ host, node: n.node, applyRemote: false });
+        }
+        await this.loadVpsList();
+        const msg = existing.sshVerified === false
+          ? `已关联到远程 VPS「${host}」（SSH 未验证，请点「⚠ VPS 未验证」前往手动配置 SSH 凭据）`
+          : `已关联到已纳管的远程 VPS「${existing.name || host}」`;
+        this.note.set(msg);
+        this.toast.ok(msg);
+        return;
+      }
+
+      const res = await this.vpsSvc.save(built.req);
+      this.pool.linkNodeToVps(n.id, res.item.host);
+      await this.loadVpsList();
+      const msg = `已将「${n.tag}」(${res.item.host}) 添加到远程 VPS；尚未获得 SSH 连接通道，显示为「未验证」，需人工处理。`;
+      this.note.set(msg);
+      this.toast.ok(msg);
+    } catch (e) {
+      const msg = `添加到远程 VPS 失败：${errMsg(e)}`;
+      this.note.set(msg);
+      this.toast.error(msg);
+    } finally {
+      this.vpsBusyId.set(null);
+    }
+  }
+
+  async pullFromVps(n: PoolNode, v: VpsItem): Promise<void> {
+    if (this.vpsBusyId()) return;
+    if (v.sshVerified === false) {
+      this.goToVps(v.host, 'deploy');
+      return;
+    }
+    this.vpsBusyId.set(n.id);
+    try {
+      const r = await this.vpsSvc.fetchClient(v.host, true);
+      const up = this.pool.upsertVpsClient(v.host, r.node, r.kind);
+      if (!up.ok) {
+        this.note.set(`同步失败：${up.reason}`);
+        return;
+      }
+      await this.loadVpsList();
+      const msg = `已从远程 VPS「${v.name || v.host}」拉取最新配置并同步共享节点「${up.tag}」`;
+      this.note.set(msg);
+      this.toast.ok(msg);
+    } catch (e) {
+      const msg = `从 VPS 同步失败：${errMsg(e)}`;
+      this.note.set(msg);
+      this.toast.error(msg);
+    } finally {
+      this.vpsBusyId.set(null);
+    }
   }
 
   /* ── 路由 tab ── */
@@ -517,6 +634,7 @@ export class SharedPanel implements OnInit {
     const b = this.section() === 'nodes' ? this.nodeBackend() : this.ruleBackend();
     if (b) this.docs.delete(b.api);
     void this.loadCurrentView(b);
+    void this.loadVpsList();
   }
 
   /* ── ① 共享节点池 ── */
@@ -607,10 +725,18 @@ export class SharedPanel implements OnInit {
 
   /* ── 池条目：拖动覆盖同名节点 / 编辑 ── */
 
+  readonly editingVps = computed(() => {
+    const id = this.editingId();
+    if (!id) return null;
+    const item = this.pool.nodes().find((n) => n.id === id);
+    return item ? this.vpsForNode(item) : null;
+  });
+
   startEdit(item: PoolNode): void {
     this.editingId.set(item.id);
     this.editErr.set('');
     this.editText.set(JSON.stringify(item.node, null, 2));
+    this.syncRemoteOnEdit.set(true);
   }
 
   cancelEdit(): void {
@@ -619,7 +745,7 @@ export class SharedPanel implements OnInit {
     this.editText.set('');
   }
 
-  saveEdit(): void {
+  async saveEdit(): Promise<void> {
     const id = this.editingId();
     if (!id) return;
     let parsed: unknown;
@@ -633,13 +759,34 @@ export class SharedPanel implements OnInit {
       this.editErr.set('节点必须是一个 JSON 对象');
       return;
     }
-    const res = this.pool.updateNode(id, parsed as AnyObj);
+    const obj = parsed as AnyObj;
+    const cur = this.pool.nodes().find((n) => n.id === id);
+    const linkedVps = cur ? this.vpsForNode(cur) : null;
+    const res = this.pool.updateNode(id, obj);
     if (!res.ok) {
       this.editErr.set(res.reason ?? '保存失败');
       return;
     }
-    this.note.set('共享节点已更新（池内条目已替换）');
     this.cancelEdit();
+    if (!linkedVps) {
+      this.note.set('共享节点已更新（池内条目已替换）');
+      return;
+    }
+    const canApplyRemote = linkedVps.sshVerified !== false && String(obj['type'] ?? '') === 'masque-client' && this.syncRemoteOnEdit();
+    try {
+      const sr = await this.vpsSvc.syncClient({ host: linkedVps.host, node: obj, applyRemote: canApplyRemote });
+      await this.loadVpsList();
+      const msg = sr.remoteSynced
+        ? (sr.note || `共享节点已更新，并同步更新了 VPS「${linkedVps.name || linkedVps.host}」服务端`)
+        : `共享节点已更新，并已同步到 VPS「${linkedVps.name || linkedVps.host}」台账`;
+      this.note.set(msg);
+      this.toast.ok(msg);
+    } catch (e) {
+      const msg = `共享节点已保存到池中，但同步到 VPS 失败：${errMsg(e)}`;
+      this.note.set(msg);
+      this.toast.error(msg);
+      void this.loadVpsList();
+    }
   }
 
   onPoolDragStart(item: PoolNode, ev: DragEvent): void {

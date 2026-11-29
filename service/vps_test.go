@@ -437,3 +437,179 @@ func TestVpsDeployScriptQuotesSNIAndRestoresOnCheckFail(t *testing.T) {
 		t.Fatalf("deployFailReason 未识别 STALE_SERVICE：%q", got)
 	}
 }
+
+func TestMaskVpsAndResolvePlanFromReq(t *testing.T) {
+	maskedWithPw := maskVps(vpsRec{Host: "a.example", Password: "secret"})
+	if !maskedWithPw.HasPassword || maskedWithPw.Password != "••••••" {
+		t.Fatalf("带密码 maskVps 结果不对：%+v", maskedWithPw)
+	}
+	maskedNoPw := maskVps(vpsRec{Host: "b.example", Password: ""})
+	if maskedNoPw.HasPassword || maskedNoPw.Password != "" {
+		t.Fatalf("无密码 maskVps 结果不对：%+v", maskedNoPw)
+	}
+
+	// 从共享池纳管（允许无密码 -> 未验证 + nodeJson 校验并提取 masque password）
+	nodeStr := `{"type":"masque-client","tag":"node-1","server":"s1.example","server_port":8443,"password":"mpw","tls":{"enabled":true,"server_name":"s1.example"}}`
+	plan, rec, err := resolvePlanFromReq(vpsReq{
+		Host:            "s1.example",
+		Name:            "node-1",
+		ListenPort:      8443,
+		SNI:             "s1.example",
+		AllowNoPassword: true,
+		NodeJSON:        nodeStr,
+	}, vpsRec{}, false, nil, false)
+	if err != nil {
+		t.Fatalf("无密码纳管应允许：%v", err)
+	}
+	if rec.SshVerified || rec.Password != "" || rec.NodeJSON != nodeStr || plan.MasquePassword != "mpw" {
+		t.Fatalf("无密码纳管字段异常：plan=%+v rec=%+v", plan, rec)
+	}
+
+	// 无密码且 requirePassword=true 时报错提示未验证
+	if _, _, err := resolvePlanFromReq(vpsReq{Host: "s1.example"}, rec, true, nil, true); err == nil || !strings.Contains(err.Error(), "未验证") {
+		t.Fatalf("已有无密码 VPS 探测/部署应报未验证错，实际：%v", err)
+	}
+
+	// 非法 nodeJson 拒绝
+	if _, _, err := resolvePlanFromReq(vpsReq{Host: "s1.example", NodeJSON: "[]"}, vpsRec{}, false, nil, false); err == nil {
+		t.Fatal("非法 nodeJson 应被拒绝")
+	}
+
+	// 已验证 VPS 只改显示名且密码留空 -> 保持 sshVerified=true；改端口/密码 -> 重置为 false
+	verified := vpsRec{Host: "v.example", User: "root", Password: "pw1", Port: 22, SshVerified: true, AddrPool: "172.20.0.1/24"}
+	_, keep, err := resolvePlanFromReq(vpsReq{Host: "v.example", Name: "renamed", User: "root", Port: 22}, verified, true, nil, true)
+	if err != nil || !keep.SshVerified || keep.Password != "pw1" {
+		t.Fatalf("未改 SSH 凭据应保持 SshVerified=true：err=%v rec=%+v", err, keep)
+	}
+	_, changedPort, err := resolvePlanFromReq(vpsReq{Host: "v.example", User: "root", Port: 2222}, verified, true, nil, true)
+	if err != nil || changedPort.SshVerified {
+		t.Fatalf("修改 SSH 端口应重置 SshVerified=false：err=%v rec=%+v", err, changedPort)
+	}
+	_, changedPw, err := resolvePlanFromReq(vpsReq{Host: "v.example", User: "root", Port: 22, Password: "pw2"}, verified, true, nil, true)
+	if err != nil || changedPw.SshVerified {
+		t.Fatalf("修改 SSH 密码应重置 SshVerified=false：err=%v rec=%+v", err, changedPw)
+	}
+}
+
+func TestExtractClientNodeFromConfig(t *testing.T) {
+	// ① masque-server -> masque-client (endpoint) + 保留已有 nodeJson 的 tag/insecure
+	masqueRaw := `{
+	  "endpoints": [{
+	    "type": "masque-server",
+	    "listen_port": 9443,
+	    "address": ["172.20.3.1/24"],
+	    "users": [{"username": "masque", "password": "secret-pw"}],
+	    "tls": {"certificate_path": "/c.pem", "key_path": "/k.pem", "server_name": "edge.onino.xyz"}
+	  }]
+	}`
+	rec := vpsRec{
+		Host:     "1.2.3.4",
+		Name:     "Edge",
+		NodeJSON: `{"type":"masque-client","tag":"custom-edge","tls":{"enabled":true,"insecure":false}}`,
+	}
+	node, kind, meta, err := extractClientNodeFromConfig(masqueRaw, rec)
+	if err != nil {
+		t.Fatalf("解析 masque-server 失败：%v", err)
+	}
+	if kind != "endpoint" || node["tag"] != "custom-edge" || node["server"] != "edge.onino.xyz" ||
+		node["server_port"] != 9443 || node["password"] != "secret-pw" {
+		t.Fatalf("提取 masque-client 不对：kind=%s node=%+v", kind, node)
+	}
+	if tlsMap := node["tls"].(map[string]any); tlsMap["insecure"] != false || tlsMap["server_name"] != "edge.onino.xyz" {
+		t.Fatalf("tls 未正确合并：%v", tlsMap)
+	}
+	if meta == nil || meta.ListenPort != 9443 || meta.AddrPool != "172.20.3.1/24" || meta.CertPath != "/c.pem" {
+		t.Fatalf("meta 不对：%+v", meta)
+	}
+
+	// ② 标准入站（hysteria2 / vless）-> outbound
+	inbRaw := `{
+	  "inbounds": [{
+	    "type": "hysteria2",
+	    "listen_port": 8443,
+	    "users": [{"password": "hy2-pw"}],
+	    "tls": {"enabled": true, "server_name": "hy2.example.com"}
+	  }]
+	}`
+	n2, k2, _, err := extractClientNodeFromConfig(inbRaw, vpsRec{Host: "5.6.7.8", Name: "hy2-node"})
+	if err != nil {
+		t.Fatalf("解析 hysteria2 入站失败：%v", err)
+	}
+	if k2 != "outbound" || n2["type"] != "hysteria2" || n2["server"] != "hy2.example.com" ||
+		n2["server_port"] != 8443 || n2["password"] != "hy2-pw" {
+		t.Fatalf("hy2 提取不对：kind=%s node=%+v", k2, n2)
+	}
+
+	// ③ 空或无可导出节点应报错
+	if _, _, _, err := extractClientNodeFromConfig(`{"outbounds":[{"type":"direct"}]}`, rec); err == nil {
+		t.Fatal("没有可导出节点时应报错")
+	}
+}
+
+func TestApplyClientToMasqueServerConfigAndSyncScript(t *testing.T) {
+	srvRaw := `{
+	  "log": {"level": "info"},
+	  "outbounds": [{"type": "direct", "tag": "direct"}],
+	  "endpoints": [
+	    {"type": "tailscale", "tag": "ts0"},
+	    {
+	      "type": "masque-server",
+	      "tag": "masque-server",
+	      "listen": "::",
+	      "listen_port": 443,
+	      "address": ["172.20.2.1/24"],
+	      "users": [{"username": "masque", "password": "old-pw"}],
+	      "tls": {"enabled": true, "certificate_path": "/acme/full.cer", "key_path": "/acme/k.key", "server_name": "old.example.com"}
+	    }
+	  ]
+	}`
+	client := map[string]any{
+		"type":        "masque-client",
+		"tag":         "ali",
+		"server":      "new.example.com",
+		"server_port": 9443,
+		"username":    "masque",
+		"password":    "new-pw",
+		"mtu":         1300,
+		"tls":         map[string]any{"enabled": true, "server_name": "new.example.com", "insecure": true},
+	}
+	updated, changed, err := applyClientToMasqueServerConfig(srvRaw, client)
+	if err != nil || !changed {
+		t.Fatalf("应成功并标记 changed=true：err=%v changed=%v", err, changed)
+	}
+	var parsed map[string]any
+	if err := json.Unmarshal([]byte(updated), &parsed); err != nil {
+		t.Fatalf("同步后 JSON 非法：%v", err)
+	}
+	if _, ok := parsed["outbounds"]; !ok {
+		t.Fatal("不应丢掉 outbounds")
+	}
+	eps := parsed["endpoints"].([]any)
+	if len(eps) != 2 || eps[0].(map[string]any)["type"] != "tailscale" {
+		t.Fatalf("其它 endpoint 不应被改动：%v", eps)
+	}
+	ms := eps[1].(map[string]any)
+	tls := ms["tls"].(map[string]any)
+	if ms["listen_port"] != float64(9443) || ms["mtu"] != float64(1300) ||
+		ms["users"].([]any)[0].(map[string]any)["password"] != "new-pw" ||
+		tls["server_name"] != "new.example.com" || tls["certificate_path"] != "/acme/full.cer" {
+		t.Fatalf("masque-server 字段同步异常：%v", ms)
+	}
+	// 幂等：再次应用同一 client -> changed == false
+	_, changedAgain, err := applyClientToMasqueServerConfig(updated, client)
+	if err != nil || changedAgain {
+		t.Fatalf("重复同步幂等校验失败：err=%v changed=%v", err, changedAgain)
+	}
+
+	// 同步脚本安全检查
+	script := vpsConfigSyncScript(vpsSingboxLayout{
+		BinPath:     "/opt/sb';id",
+		ConfigPath:  "/etc/sing-box-masque/config.json",
+		ServiceName: "sing-box-masque",
+	}, updated)
+	for _, want := range []string{"BIN='/opt/sb'\\'';id'", "check -c", "SYNC_OK", "RESTART_FAILED_RESTORED", "base64 -d"} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("同步脚本缺少 %q：%s", want, script)
+		}
+	}
+}

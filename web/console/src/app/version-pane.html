@@ -186,7 +186,7 @@
           <span>目标版本</span>
           <select [value]="deployVersion()" (change)="deployVersion.set($any($event.target).value)">
             @for (c of deployCandidates(r); track c.version) {
-              <option [value]="c.version">{{ c.version }}{{ c.version === r.version ? '（与当前相同）' : '' }}</option>
+              <option [value]="c.version" [selected]="c.version === deployVersion()">{{ c.version }}{{ c.version === r.version ? '（与当前相同）' : '' }}</option>
             }
           </select>
         </label>

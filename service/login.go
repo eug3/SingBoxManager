@@ -224,23 +224,40 @@ func handleLoginPage(w http.ResponseWriter, r *http.Request) {
 
 // handleLoginSubmit POST /login（也接受 GET 方便脚本？——不接受，避免口令进 URL/日志）
 func handleLoginSubmit(w http.ResponseWriter, r *http.Request) {
+	isFetch := r.Header.Get("X-Requested-With") == "fetch"
 	if err := r.ParseForm(); err != nil {
-		renderLogin(w, http.StatusBadRequest, "请求格式不对")
+		if isFetch {
+			fail(w, http.StatusBadRequest, "请求格式不对")
+		} else {
+			renderLogin(w, http.StatusBadRequest, "请求格式不对")
+		}
 		return
 	}
 	pw := r.PostFormValue("password")
 	if pw == "" {
-		renderLogin(w, http.StatusBadRequest, "请输入密码")
+		if isFetch {
+			fail(w, http.StatusBadRequest, "请输入密码")
+		} else {
+			renderLogin(w, http.StatusBadRequest, "请输入密码")
+		}
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(sha256Hex(pw)), []byte(sha256Hex(currentLogin.Password))) != 1 {
 		time.Sleep(300 * time.Millisecond) // 轻微延迟，压一压暴力猜
 		log.Printf("登录失败：来源 %s", r.RemoteAddr)
-		renderLogin(w, http.StatusUnauthorized, "密码不正确")
+		if isFetch {
+			fail(w, http.StatusUnauthorized, "密码不正确")
+		} else {
+			renderLogin(w, http.StatusUnauthorized, "密码不正确")
+		}
 		return
 	}
 	setSessionCookie(w, r)
 	log.Printf("登录成功：来源 %s（%d 天免登录）", r.RemoteAddr, currentLogin.SessionDays)
+	if isFetch {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "redirect": "/edit/"})
+		return
+	}
 	http.Redirect(w, r, "/edit/", http.StatusFound)
 }
 
@@ -303,15 +320,59 @@ var loginTmpl = template.Must(template.New("login").Parse(`<!doctype html>
 </style>
 </head>
 <body>
-  <form class="card" method="post" action="/login" autocomplete="off">
+  <form id="loginForm" class="card" method="post" action="/login" autocomplete="off">
     <h1>◆ <b>多路由 Singbox 管理系统</b></h1>
     <div class="sub">请输入访问密码（登录后本浏览器 {{.Days}} 天内免登录）</div>
-    {{if .Err}}<div class="err">✗ {{.Err}}</div>{{end}}
+    <div id="err" class="err"{{if not .Err}} style="display:none"{{end}}>{{if .Err}}✗ {{.Err}}{{end}}</div>
     <label for="password">密码</label>
     <input id="password" name="password" type="password" autocomplete="current-password" autofocus />
-    <button type="submit">登录</button>
+    <button id="submitBtn" type="submit">登录</button>
     <div class="foot">密码由服务端配置文件管理 · 忘记可改 /etc/vault-edit/login.json</div>
   </form>
+  <script>
+  (function () {
+    var form = document.getElementById('loginForm');
+    var pw = document.getElementById('password');
+    var btn = document.getElementById('submitBtn');
+    var err = document.getElementById('err');
+    if (!form || !pw || !btn || !err) return;
+    function showErr(msg) {
+      err.textContent = '✗ ' + msg;
+      err.style.display = 'block';
+    }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var val = pw.value || '';
+      if (!val) { showErr('请输入密码'); pw.focus(); return; }
+      btn.disabled = true;
+      btn.textContent = '登录中…';
+      err.style.display = 'none';
+      fetch('/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-Requested-With': 'fetch'
+        },
+        body: new URLSearchParams({ password: val })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (r.ok && d && d.ok) {
+            window.location.assign(d.redirect || '/edit/');
+            return;
+          }
+          showErr((d && d.error) ? d.error : ('登录失败（HTTP ' + r.status + '）'));
+          btn.disabled = false;
+          btn.textContent = '登录';
+        });
+      }).catch(function (ex) {
+        showErr('请求失败：' + ((ex && ex.message) || ex));
+        btn.disabled = false;
+        btn.textContent = '登录';
+      });
+    });
+  })();
+  </script>
 </body>
 </html>
 `))

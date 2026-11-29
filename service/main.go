@@ -13,6 +13,7 @@ package main
 //   GET  /edit/                      Angular 管理台（SPA）     files.go
 //   GET  /static/                    Monaco 等本地静态资源     files.go
 //   GET  /rule-set/index             规则桶清单（名字+大小/时间）  buckets.go
+//   GET  /rule-set/search            规则桶多文件关键字检索      buckets.go
 //   POST /rule-set/create            新建空桶（只写 .json，需密钥） buckets.go
 //   POST /rule-set/rename            重命名桶（.json+.srs 一起搬） buckets.go
 //   GET  /rule-set/<桶>.{json,srs}   NAS 规则桶只读源（SMB/SFTP）files.go
@@ -43,9 +44,15 @@ package main
 //   GET  /vps/list                   远程 VPS 台账 + 99 可用包   vps_http.go
 //   POST /vps/save|preview|probe|deploy  VPS 台账 / dry-run / 探测 / 部署 masque  vps_http.go
 //   DELETE /vps?host=                删台账（不卸载远端）        vps_http.go
+//   GET  /vps/versions/available     上游版本清单与通道最新版本  vps_version.go
+//   POST /vps/version/probe|upgrade|rollback  VPS sing-box 探测/升级/回滚 vps_version.go
+//   GET  /vps/version/logs           VPS 升级与回滚历史          vps_version.go
+//   GET|POST /vps/autoupdate/config  全局自动更新开关与检查周期  vps_version.go
+//   POST /vps/autoupdate/policy|run  单台更新策略 / 立即巡检更新 vps_version.go
 //   GET  /ssh/targets                可连的终端目标（路由+VPS）    ssh_console.go
 //   POST /ssh/open|input|resize|close  SSH 会话开/写/调窗口/关    ssh_console.go
 //   GET  /ssh/stream                 SSE 输出流（base64 分块）    ssh_console.go
+//   GET|POST /backends               后端列表与显示名持久化      backends.go
 //
 // 另有独立只读文件端口（默认 :9098，见 files_server.go）：只挂 /rule-set/ 与 /health。
 //
@@ -82,6 +89,8 @@ func main() {
 
 	// SSH 控制台会话回收（空闲/超时）
 	go sshJanitor()
+	// 远程 VPS sing-box 后台自动更新调度器
+	go vpsAutoUpdateLoop()
 
 	// 存储配置：读库（无记录则用 env 默认值），并热装到全局
 	applyShareConfig(loadShareConfig())
@@ -128,6 +137,7 @@ func main() {
 	mux.HandleFunc("GET /edit/", servePage)
 	mux.HandleFunc("GET /static/", serveStatic)
 	mux.HandleFunc("GET /rule-set/index", handleRuleSetIndex)
+	mux.HandleFunc("GET /rule-set/search", handleRuleSetSearch)
 	mux.HandleFunc("POST /rule-set/create", handleRuleSetCreate)
 	mux.HandleFunc("POST /rule-set/rename", handleRuleSetRename)
 	mux.HandleFunc("GET /rule-set/", serveRuleSet)
@@ -189,6 +199,20 @@ func main() {
 	mux.HandleFunc("POST /vps/preview", handleVpsPreview)
 	mux.HandleFunc("POST /vps/probe", handleVpsProbe)
 	mux.HandleFunc("POST /vps/deploy", handleVpsDeploy)
+	mux.HandleFunc("POST /vps/client", handleVpsClient)
+	mux.HandleFunc("POST /vps/sync", handleVpsSync)
+
+	// 远程 VPS sing-box 版本管理与自动更新（见 vps_version.go）
+	mux.HandleFunc("GET /vps/versions/available", handleVpsVersionsAvailable)
+	mux.HandleFunc("POST /vps/version/probe", handleVpsVersionProbe)
+	mux.HandleFunc("POST /vps/version/upgrade", handleVpsVersionUpgrade)
+	mux.HandleFunc("POST /vps/version/rollback", handleVpsVersionRollback)
+	mux.HandleFunc("GET /vps/version/logs", handleVpsVersionLogs)
+	mux.HandleFunc("GET /vps/version/progress", handleVpsVersionProgress)
+	mux.HandleFunc("GET /vps/autoupdate/config", handleVpsAutoUpdateConfigGet)
+	mux.HandleFunc("POST /vps/autoupdate/config", handleVpsAutoUpdateConfigSet)
+	mux.HandleFunc("POST /vps/autoupdate/policy", handleVpsAutoUpdatePolicy)
+	mux.HandleFunc("POST /vps/autoupdate/run", handleVpsAutoUpdateRun)
 
 	// DNS 接管：把路由器 dnsmasq 上游切到 sing-box 的本地 DNS（见 router_dns.go）
 	mux.HandleFunc("POST /router/dns/status", handleRouterDnsStatus)
@@ -202,6 +226,10 @@ func main() {
 	mux.HandleFunc("POST /ssh/input", handleSshInput)
 	mux.HandleFunc("POST /ssh/resize", handleSshResize)
 	mux.HandleFunc("POST /ssh/close", handleSshClose)
+
+	// 前端路由页签名称与地址持久化（见 backends.go）
+	mux.HandleFunc("GET /backends", handleBackendsGet)
+	mux.HandleFunc("POST /backends", handleBackendsSave)
 
 	// 兜底 404（也处理跨域预检）
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

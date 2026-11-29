@@ -25,22 +25,22 @@
         @case ('pool') {
           <div class="shp-pick">
             <div class="dim small shp-pick-hd">
-              从其它路由共享过来的节点，点「导入」直接写进当前配置（tag 冲突自动加来源前缀）；
-              池子为空时先去右上角「⇄ 共享编辑」把节点拖进去。
+              共享节点池里的可用节点，点「导入」直接写进当前配置（tag 冲突时自动加后缀区分）；
+              池子为空时可从「⇄ 共享编辑」或「🛰 远程 VPS」添加。
             </div>
-            @for (g of poolGroups(); track g.sourceApi) {
-              <div class="shp-pick-src">来自 <b>{{ g.sourceName }}</b></div>
-              @for (n of g.items; track n.id) {
-                <div class="shp-pick-row">
-                  <span class="shp-tag">{{ n.tag }}</span>
-                  <span class="shp-type">{{ n.node['type'] }}</span>
-                  <span class="shp-server">{{ n.node['server'] }}:{{ n.node['server_port'] }}</span>
-                  <span class="spacer"></span>
-                  <button class="acc mini" (click)="importPool(n)">导入</button>
-                </div>
-              }
+            @for (n of poolNodes(); track n.id) {
+              <div class="shp-pick-row">
+                <span class="shp-tag">{{ n.tag }}</span>
+                <span class="shp-type">{{ n.node['type'] }}</span>
+                @if (n.kind === 'endpoint') {
+                  <span class="shp-kind">endpoint</span>
+                }
+                <span class="shp-server">{{ n.node['server'] }}:{{ n.node['server_port'] }}</span>
+                <span class="spacer"></span>
+                <button class="acc mini" (click)="importPool(n)">导入</button>
+              </div>
             } @empty {
-              <div class="dim small">共享池是空的：右上角「⇄ 共享编辑」里把节点拖进去。</div>
+              <div class="dim small">共享池是空的：右上角「⇄ 共享编辑」或「🛰 远程 VPS」可加入节点。</div>
             }
           </div>
         }
@@ -228,7 +228,7 @@
             同名 tag 会自动加 -2 后缀；导入后同样先暂存，点「保存并重启」才写回路由。
           }
           @case ('pool') {
-            点「导入」直接把节点并入当前文档并暂存，同名 tag 会自动加上来源前缀。
+            点「导入」直接把节点并入当前文档并暂存；若本地已有同名 tag 会自动区分。
           }
         }
       </div>

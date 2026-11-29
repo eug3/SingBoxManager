@@ -1,24 +1,32 @@
 <!-- 面板头部（固定不滚动）：统计条 / 错误横幅 / 后端配置 / 全局待保存条 / 子 tab -->
 <div class="bp-head">
-<!-- 状态概览：一行动态文本（引擎 / 活跃连接 / 流量 / 分组 / 节点），悬停看完整信息 -->
-<div class="statusline" [title]="
+<!-- 紧凑头部（路由器名 / API / 引擎状态 / 实时指标 + 配置与刷新） -->
+<div class="bp-topbar" [title]="
   '引擎 ' + (version() || '—') +
   ' · 活跃连接 ' + liveStat().count +
   ' · 流量 ↓' + fmtB(liveStat().down) + ' ↑' + fmtB(liveStat().up) +
   ' · 分组 ' + groupList().length +
   ' · 节点 ' + nodes()
 ">
-  <span class="sl-engine" [class.sl-down]="!version()">{{ version() || '未连接' }}</span>
-  <span class="sl-sep">·</span>
-  <span class="sl-k">活跃</span> <b class="sl-v">{{ liveStat().count }}</b>
-  <span class="sl-sep">·</span>
-  <span class="sl-k">流量</span>
-  <b class="sl-v dl">↓{{ fmtB(liveStat().down) }}</b>
-  <b class="sl-v ul">↑{{ fmtB(liveStat().up) }}</b>
-  <span class="sl-sep">·</span>
-  <span class="sl-k">分组</span> <b class="sl-v">{{ groupList().length }}</b>
-  <span class="sl-sep">·</span>
-  <span class="sl-k">节点</span> <b class="sl-v">{{ nodes() }}</b>
+  <div class="bp-metrics">
+    <b class="bp-name">{{ backend().name }}</b>
+    <span class="bp-api">{{ backend().api }}</span>
+    <span class="sl-engine" [class.sl-down]="!version()">{{ version() || '未连接' }}</span>
+    <span class="sl-sep">·</span>
+    <span class="sl-k">活跃</span> <b class="sl-v">{{ liveStat().count }}</b>
+    <span class="sl-sep">·</span>
+    <span class="sl-k">流量</span>
+    <b class="sl-v dl">↓{{ fmtB(liveStat().down) }}</b>
+    <b class="sl-v ul">↑{{ fmtB(liveStat().up) }}</b>
+    <span class="sl-sep">·</span>
+    <span class="sl-k">分组</span> <b class="sl-v">{{ groupList().length }}</b>
+    <span class="sl-sep">·</span>
+    <span class="sl-k">节点</span> <b class="sl-v">{{ nodes() }}</b>
+  </div>
+  <div class="bp-actions">
+    <button type="button" class="ghost" [class.on]="cfgOpen()" (click)="cfgOpen.set(!cfgOpen())">⚙ 后端配置</button>
+    <button type="button" class="ghost" (click)="refreshAll()">刷新</button>
+  </div>
 </div>
 
 <!-- 401 横幅：密钥未填或错误，指引去填密钥 -->
@@ -33,24 +41,16 @@
   </div>
 }
 
-<!-- 后端配置按钮行：⚙ 展开表单 / 当前名称地址 / 整体刷新 -->
-<div class="cfgb">
-  <button class="ghost" (click)="cfgOpen.set(!cfgOpen())">⚙ 后端配置</button>
-  <span class="dim">{{ backend().name }} · {{ backend().api }}</span>
-  <button class="ghost" (click)="refreshAll()">刷新</button>
-</div>
-
-<!-- 后端配置表单：名称 / clash_api 地址 / 密钥，保存与删除（密钥只存本浏览器） -->
+<!-- 后端配置表单：名称 / clash_api 地址 / 密钥，保存与删除（名称/地址同步到 99 后端；密钥只存本浏览器） -->
 @if (cfgOpen()) {
   <div class="bset">
-    <input class="nm" [value]="cfgName()" (input)="cfgName.set($any($event.target).value)" placeholder="名称" />
-    <input class="url" [value]="cfgApi()" (input)="cfgApi.set($any($event.target).value)" placeholder="http://主机:9090" />
-    <input class="kk" [value]="cfgKey()" (input)="cfgKey.set($any($event.target).value)" placeholder="密钥（留空=用全局密钥）" />
+    <input class="nm" [value]="cfgName()" (input)="cfgName.set($any($event.target).value)" (keydown.enter)="saveCfg()" placeholder="名称" />
+    <input class="url" [value]="cfgApi()" (input)="cfgApi.set($any($event.target).value)" (keydown.enter)="saveCfg()" placeholder="http://主机:9090" />
+    <input class="kk" [value]="cfgKey()" (input)="cfgKey.set($any($event.target).value)" (keydown.enter)="saveCfg()" placeholder="密钥（留空=用全局密钥）" />
     <button class="acc" (click)="saveCfg()">保存</button>
     <button class="danger" (click)="delCfg()">删除</button>
     <div class="hint">
-      clash_api 由浏览器直连：该地址的 CORS 白名单必须包含本页来源 <b>{{ origins.join(' 与 ') }}</b
-      >，否则读到的是浏览器拦截错误；密钥只存本浏览器 localStorage。
+      名称与地址会同步保存到后端（换浏览器/刷新不丢）；clash_api 仍由浏览器直连（CORS 需包含 <b>{{ origins.join(' 与 ') }}</b>），密钥只存本浏览器 localStorage。
       @if (cfgMsg()) {
         <b class="ok">{{ cfgMsg() }}</b>
       }

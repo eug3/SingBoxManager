@@ -38,7 +38,7 @@
     <button class="tab" [class.on]="active() === 'ver'" (click)="active.set('ver')" title="sing-box 版本管理：在 99 下载版本包，再部署到受管路由">⤓ 版本管理</button>
     <button class="tab" [class.on]="active() === 'pool'" (click)="active.set('pool')" title="跨路由共享池：把节点共享给其它路由用">⇄ 共享编辑</button>
     <button class="tab" [class.on]="active() === 'vps'" (click)="active.set('vps')"
-            title="远程 VPS：SSH 过去一键部署 sing-box masque server，成功后自动把节点加入共享节点池">🛰 远程 VPS</button>
+            title="远程 VPS：纳管、版本升级与部署 sing-box / masque，与共享节点池双向关联同步">🛰 远程 VPS</button>
   </nav>
 
   <!-- 内容区：按当前 tab 只渲染对应后端面板或规则编辑器 -->
@@ -58,7 +58,7 @@
     }
 
     @if (active() === 'vps') {
-      <app-vps-pane />
+      <app-vps-pane [focusHost]="vpsFocusHost()" [focusTab]="vpsFocusTab()" [focusSeq]="vpsFocusSeq()" (openPool)="openSharedPool()" />
     }
 
     @if (active() === 'edit') {
@@ -66,7 +66,7 @@
     }
 
     @if (active() === 'pool') {
-      <app-shared-panel [initialBackend]="activeBackend()" />
+      <app-shared-panel [initialBackend]="activeBackend()" (openVps)="openVpsHost($event)" />
     }
 
     @if (active() === 'ver') {

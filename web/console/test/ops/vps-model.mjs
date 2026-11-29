@@ -75,4 +75,119 @@ const out = []; const ok = (n, c, x = '') => out.push([n, !!c, x]);
   ok('缺 keyPath 不切证书模式', r4.form.certMode === 'self' && r4.form.certPath === '');
 }
 
+// 6) 版本比较与通道/升级判定
+{
+  ok('数值版本 1.10.0 > 1.9.0', m.compareSemver('1.10.0', '1.9.0') > 0);
+  ok('正式版 > rc > beta > alpha',
+    m.compareSemver('1.15.0', '1.15.0-rc.1') > 0 &&
+    m.compareSemver('1.15.0-rc.1', '1.15.0-beta.2') > 0 &&
+    m.compareSemver('1.15.0-beta.2', '1.15.0-alpha.15') > 0);
+  ok('alpha.15 > alpha.9（数值序）', m.compareSemver('1.15.0-alpha.15', '1.15.0-alpha.9') > 0);
+
+  const rels = [
+    { version: '1.15.0-alpha.13', prerelease: true },
+    { version: '1.15.0-alpha.15', prerelease: true },
+    { version: '1.14.9', prerelease: false },
+    { version: '1.14.10', prerelease: false },
+  ];
+  ok('prerelease 通道选最高', m.latestForChannel(rels, 'prerelease') === '1.15.0-alpha.15');
+  ok('stable 通道过滤预发布', m.latestForChannel(rels, 'stable') === '1.14.10');
+
+  ok('可升级：alpha.13 -> alpha.15', m.hasNewerVersion('1.15.0-alpha.13', '1.15.0-alpha.15'));
+  ok('同版本不触发升级', !m.hasNewerVersion('1.15.0-alpha.15', '1.15.0-alpha.15'));
+  ok('不自动降级：alpha.15 vs 1.14.10', !m.hasNewerVersion('1.15.0-alpha.15', '1.14.10'));
+  ok('空或非法版本号不触发', !m.hasNewerVersion('', '1.15.0-alpha.15') && !m.hasNewerVersion('1.15.0-custom', '1.15.0-alpha.15'));
+}
+
+// 7) libc 变体、状态文案、布局回落与版本下拉选项分组
+{
+  ok('musl 推荐 musl', m.recommendedVariantForLibc('musl') === 'musl');
+  ok('glibc 推荐默认包', m.recommendedVariantForLibc('glibc') === '');
+  ok('状态映射 rolled_back', m.formatUpdateStatus('rolled_back').kind === 'warn' && m.formatUpdateStatus('rolled_back').label.includes('回滚'));
+  ok('状态映射 failed', m.formatUpdateStatus('failed').kind === 'bad');
+
+  const dflt = m.effectiveLayout({});
+  ok('默认布局标准路径', !dflt.isCustom && dflt.binPath === m.DEFAULT_VPS_BIN && dflt.serviceName === m.DEFAULT_VPS_SERVICE);
+  const cust = m.effectiveLayout({ binPath: '/usr/bin/sing-box', serviceName: 'sing-box.service' });
+  ok('自定义布局剥离 .service 并标记 custom', cust.isCustom && cust.serviceName === 'sing-box' && cust.binPath === '/usr/bin/sing-box');
+
+  const opts = m.buildVersionOptions(
+    [
+      { version: '1.15.0-alpha.13', arch: 'amd64', variant: '' },
+      { version: '1.15.0-alpha.15', arch: 'amd64', variant: 'glibc' },
+      { version: '1.15.0-alpha.14', arch: 'amd64', variant: 'musl' },
+      { version: '1.15.0-alpha.12', arch: 'arm64', variant: '' },
+    ],
+    [
+      { version: '1.15.0-alpha.15', prerelease: true, note: 'alpha' },
+      { version: '1.15.0-alpha.14', prerelease: true, note: 'alpha' },
+      { version: '1.14.10', prerelease: false, note: 'stable' },
+    ],
+    'x86_64',
+    'glibc',
+  );
+  ok('cached 按架构/libc 过滤且倒序', opts.cached.length === 2 && opts.cached[0] === '1.15.0-alpha.15' && opts.cached[1] === '1.15.0-alpha.13', JSON.stringify(opts.cached));
+  ok('downloadable 排除已缓存', opts.downloadable.length === 2 && opts.downloadable[0].version === '1.15.0-alpha.14' && opts.downloadable[1].version === '1.14.10', JSON.stringify(opts.downloadable));
+}
+
+// 8) 实时进度与状态表达纯函数
+{
+  ok('状态 running -> kind=run', m.formatUpdateStatus('running').kind === 'run' && m.formatUpdateStatus('running').label === '更新中');
+  ok('空状态但 hasChecked -> 已探测', m.formatUpdateStatus('', true).label === '已探测' && m.formatUpdateStatus('', false).label === '未检查');
+
+  ok('formatBytes 覆盖 B/KB/MB/GB',
+    m.formatBytes(-5) === '0 B' &&
+    m.formatBytes(512) === '512 B' &&
+    m.formatBytes(2048) === '2 KB' &&
+    m.formatBytes(10 * 1024 * 1024) === '10.0 MB' &&
+    m.formatBytes(2 * 1024 * 1024 * 1024) === '2.00 GB');
+
+  const trKnown = m.formatTransfer({ kind: 'upload', done: 40 * 1024 * 1024, total: 80 * 1024 * 1024, pct: 50, bps: 2 * 1024 * 1024 });
+  ok('已知总字节 formatTransfer 含百分比与速率', trKnown === '40.0 MB / 80.0 MB (50%) · 2.0 MB/s', trKnown);
+
+  const trUnk = m.formatTransfer({ kind: 'download', done: 12 * 1024 * 1024, total: -1, pct: -1, bps: 1.5 * 1024 * 1024 });
+  ok('未知总字节 formatTransfer 无 NaN', trUnk === '12.0 MB · 1.5 MB/s', trUnk);
+
+  const opt = m.buildOptimisticProgress('g.onino.xyz', 'g', 'upgrade', '1.15.0-alpha.13', '1.15.0-alpha.15');
+  ok('乐观升级进度初始化 5 步', opt.status === 'running' && opt.steps.length === 5 && opt.steps[0].state === 'active', JSON.stringify(opt));
+  ok('probe 阶段徽标', m.progressBadgeText(opt) === '探测中…', m.progressBadgeText(opt));
+
+  const uploading = { ...opt, stage: 'upload', percent: 48, transfer: { kind: 'upload', done: 40, total: 80, pct: 50, bps: 10 } };
+  ok('上传阶段徽标含传输百分比', m.progressBadgeText(uploading) === '上传中 50%', m.progressBadgeText(uploading));
+
+  const dlUnk = { ...opt, stage: 'package', transfer: { kind: 'download', done: 100, total: -1, pct: -1, bps: 10 } };
+  ok('未知总长下载徽标不现负百分比', m.progressBadgeText(dlUnk) === '下载中…', m.progressBadgeText(dlUnk));
+
+  const sum = m.summarizeStepTimings([
+    { key: 'probe', label: '探测', state: 'done', secs: 1.2 },
+    { key: 'package', label: '准备', state: 'done', secs: 0.4 },
+    { key: 'upload', label: '上传', state: 'done', secs: 41.3 },
+    { key: 'apply', label: '重启', state: 'skipped' },
+    { key: 'verify', label: '确认', state: 'failed' },
+  ]);
+  ok('summarizeStepTimings 汇总各步耗时与结果', sum === '探测 1.2s · 准备 0.4s · 上传 41.3s · 重启 跳过 · 确认 失败', sum);
+
+  ok('hostManageState deployed -> 已部署', m.hostManageState({ state: 'deployed' }).kind === 'ok');
+  ok('hostManageState sshVerified=false -> 未验证(warn)', m.hostManageState({ state: 'new', sshVerified: false }).label === '未验证' && m.hostManageState({ state: 'new', sshVerified: false }).kind === 'warn');
+  ok('hostManageState failed -> 部署失败', m.hostManageState({ state: 'failed' }).kind === 'bad');
+  ok('hostManageState new + installedVersion -> 已部署', m.hostManageState({ state: 'new', sshVerified: true, installedVersion: '1.15.0-alpha.15' }).label === '已部署' && m.hostManageState({ state: 'new', sshVerified: true, installedVersion: '1.15.0-alpha.15' }).kind === 'ok');
+  ok('hostManageState new + 无版本 -> 未部署', m.hostManageState({ state: 'new' }).kind === 'dim');
+
+  const reqRes = m.buildVpsReqFromPoolNode({
+    tag: 'sg-node',
+    node: { type: 'hysteria2', tag: 'sg-node', server: 'sg.example.com', server_port: 8443, password: 'pw', tls: { enabled: true, server_name: 'sni.example.com' } },
+  });
+  ok('共享节点转 VPS 请求提取字段并设 allowNoPassword',
+    reqRes.ok && reqRes.host === 'sg.example.com' && reqRes.req?.listenPort === 8443 && reqRes.req?.sni === 'sni.example.com' && reqRes.req?.allowNoPassword === true,
+    JSON.stringify(reqRes));
+  ok('缺少 server 时拒绝加入远程 VPS', !m.buildVpsReqFromPoolNode({ tag: 'bad', node: { type: 'vless', server: '' } }).ok);
+
+  const syncedClient = m.applyVpsParamsToClientNode({
+    type: 'masque-client', tag: 'a', server: 'old.example.com', server_port: 443, tls: { enabled: true, server_name: 'old.example.com', insecure: true },
+  }, { listenPort: 9443, sni: 'new.example.com' });
+  ok('VPS 参数同步回 client JSON',
+    syncedClient.server_port === 9443 && syncedClient.server === 'new.example.com' && syncedClient.tls.server_name === 'new.example.com',
+    JSON.stringify(syncedClient));
+}
+
 export const results = out;

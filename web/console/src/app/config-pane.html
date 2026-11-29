@@ -73,234 +73,350 @@
   <div class="banner show">✗ {{ err() }}</div>
 }
 
-<!-- 工具条：只留三档 —— 刷新 / 编辑 JSON / 更多▾（重启、分流规则、分组看板、路由凭据） -->
+<!-- 顶部栏：路由标识 / 读取状态 / 全局动作（刷新与重启） -->
 <div class="cfgbar">
   <span class="dim small">路由</span>
-  <b>{{ host() }}</b>
+  <b class="mono">{{ host() }}</b>
   @if (loaded()) {
-    <span class="dim small">{{ size() }} B</span>
-    <span class="dim small">sha {{ sha().slice(0, 12) }}</span>
+    <span class="cfg-pill ok">已加载</span>
+    <span class="dim small mono">{{ size() }} B · sha {{ sha().slice(0, 12) }}</span>
+  } @else {
+    <span class="cfg-pill">{{ busy() ? '读取中…' : '未读取' }}</span>
   }
   <span class="spacer"></span>
-  <button (click)="reload()" [disabled]="busy()">刷新</button>
-  <button (click)="toggleEdit()" [disabled]="busy() || !loaded()">
-    {{ editing() ? '退出编辑' : '编辑 JSON' }}
+  <button type="button" (click)="reload()" [disabled]="busy()">刷新配置</button>
+  <button type="button" (click)="restart()" [disabled]="busy() || !loaded()" title="只重启 sing-box 进程（不改配置）">
+    重启 sing-box
   </button>
-  <span class="cfgmorewrap">
-    <button (click)="moreOpen.set(!moreOpen())" [class.on]="moreOpen()" title="重启 / 分流规则 / 分组看板 / 路由凭据">
-      更多 ▾
-    </button>
-    @if (moreOpen()) {
-      <div class="cfgmoremask" (click)="moreOpen.set(false)"></div>
-      <div class="cfgmoremenu">
-        <button (click)="restart(); moreOpen.set(false)" [disabled]="busy() || !loaded()">重启 sing-box</button>
-        <button (click)="rulesOpen.update((v) => !v); moreOpen.set(false)" [disabled]="busy() || !loaded()">
-          {{ rulesOpen() ? '收起分流规则' : '分流规则' }}
-        </button>
-        <button (click)="boardOpen.update((v) => !v); moreOpen.set(false)" [disabled]="busy() || !loaded()">
-          {{ boardOpen() ? '收起分组看板' : '分组看板' }}
-        </button>
-        <button (click)="tunOpen.update((v) => !v); moreOpen.set(false)" [disabled]="busy() || !loaded()">
-          {{ tunOpen() ? '收起 TUN 私网排除' : 'TUN 私网排除' }}
-        </button>
-        <button (click)="termOpen.update((v) => !v); moreOpen.set(false)" [disabled]="!host()" title="直接 SSH 到本路由（真 PTY 终端）">
-          {{ termOpen() ? '收起终端' : '终端' }}
-        </button>
-        <button (click)="toggleDns(); moreOpen.set(false)" [disabled]="!host()" title="把本路由 dnsmasq 的 DNS 交给 sing-box（解决被投毒/解析错乱）">
-          {{ dnsOpen() ? '收起 DNS 接管' : 'DNS 接管' }}
-        </button>
-        <button (click)="toggleCreds(); moreOpen.set(false)" [disabled]="busy()">路由凭据</button>
-      </div>
-    }
-  </span>
 </div>
 
+<!-- 分段工作区导航（替代原来隐藏的「更多 ▾」抽屉） -->
+<nav class="cfg-nav" role="tablist" aria-label="路由器配置工作区">
+  <button type="button" class="cfg-nav-btn" [class.on]="section() === 'nodes'"
+          (click)="selectSection('nodes')" [disabled]="!loaded()">
+    📦 节点与出站 <span class="cfg-cnt">{{ nodeRows().length }}</span>
+  </button>
+  <button type="button" class="cfg-nav-btn" [class.on]="section() === 'board'"
+          (click)="selectSection('board')" [disabled]="!loaded()">
+    🔀 分组看板 <span class="cfg-cnt">{{ groupNames().length }}</span>
+  </button>
+  <button type="button" class="cfg-nav-btn" [class.on]="section() === 'rules'"
+          (click)="selectSection('rules')" [disabled]="!loaded()">
+    🧭 分流规则
+  </button>
+  <button type="button" class="cfg-nav-btn" [class.on]="section() === 'tun'"
+          (click)="selectSection('tun')" [disabled]="!loaded()">
+    🛡 TUN 排除
+  </button>
+  <button type="button" class="cfg-nav-btn" [class.on]="section() === 'dns'"
+          (click)="selectSection('dns')" [disabled]="!host()">
+    🌐 DNS 接管
+    @if (dnsStatus(); as ds) {
+      <span class="cfg-dot" [class.on]="ds.takenOver" [title]="ds.takenOver ? '已接管' : '未接管'"></span>
+    }
+  </button>
+  <button type="button" class="cfg-nav-btn" [class.on]="section() === 'json'"
+          (click)="selectSection('json')" [disabled]="!loaded()">
+    ｛｝ JSON 源码
+    @if (pending()) {
+      <span class="cfg-cnt dirty">+{{ diff().adds }}/-{{ diff().dels }}</span>
+    }
+  </button>
+  <button type="button" class="cfg-nav-btn" [class.on]="section() === 'term'"
+          (click)="selectSection('term')" [disabled]="!host()">
+    🖥 SSH 终端
+  </button>
+  <button type="button" class="cfg-nav-btn" [class.on]="section() === 'creds'"
+          (click)="selectSection('creds')">
+    🔑 SSH 凭据
+  </button>
+</nav>
+
+<!-- 全局暂存提示条（跨所有工作区置顶可见） -->
 @if (pending()) {
   <div class="cfgpending">
     <span class="dot"></span>
-    <b>已暂存变更</b>
-    <span>+{{ diff().adds }} / -{{ diff().dels }} 行 · 尚未写回路由</span>
+    <b>有未应用的暂存变更</b>
+    <span class="mono">+{{ diff().adds }} / -{{ diff().dels }} 行 · 尚未写回路由</span>
+    @if (issues().length) {
+      <span class="cfg-pill warn">⚠ {{ issues().length }} 条结构提示</span>
+    }
     <span class="spacer"></span>
-    <button class="acc" (click)="apply()" [disabled]="busy()">应用并重启</button>
-    <button (click)="check()" [disabled]="busy()">校验</button>
-    <button (click)="revert()" [disabled]="busy()">撤销</button>
-    @if (!editing()) {
-      <button (click)="toggleEdit()" [disabled]="busy()">查看 diff</button>
-    }
+    <button type="button" (click)="openDiffReview()" [disabled]="busy()">查看 Diff</button>
+    <button type="button" (click)="check()" [disabled]="busy()">校验</button>
+    <button type="button" (click)="revert()" [disabled]="busy()">撤销</button>
+    <button type="button" class="acc" (click)="apply()" [disabled]="busy()">应用并重启</button>
   </div>
 }
 
-@if (!loaded() && !busy() && !err()) {
-  <div class="dim small" style="padding: 10px 0">
-    读取中… clash 密钥用于 99 服务鉴权（X-Vault-Key），与路由 SSH 凭据是两回事；
-    SSH 凭据只存在 99 上（0600）。备份/校验/替换/重启全部在 99 上编排、通过 SSH 下发，路由无需预装任何脚本。
-  </div>
-}
-
-<!-- ===== 路由 SSH 凭据 ===== -->
-@if (credsOpen()) {
-  <div class="cfgpanel">
-    <div class="cfgphead">
-      路由 SSH 凭据（{{ host() }}）· 仅提交给 99 写入 <code>/etc/vault-edit/routers.json</code>（0600），页面不保存口令
+<!-- 专属工作区内容区 -->
+<div class="cfg-stage">
+  @if (!loaded() && section() !== 'dns' && section() !== 'term' && section() !== 'creds') {
+    <div class="cfg-empty dim small">
+      {{ busy() ? '正在从路由读取 config.json…' : '暂未读取配置：可点击右上角「刷新配置」，或在下方切换「🔑 SSH 凭据」「🖥 SSH 终端」处理连接。' }}
     </div>
-    <div class="cfgform">
-      <label>
-        <span>用户名</span>
-        <input [value]="credsUser()" (input)="credsUser.set($any($event.target).value)" placeholder="root" />
-      </label>
-      <label>
-        <span>口令</span>
-        <input
-          type="password"
-          [value]="credsPassword()"
-          (input)="credsPassword.set($any($event.target).value)"
-          placeholder="路由 root 口令"
-          autocomplete="off"
-        />
-      </label>
-    </div>
-    <div class="cfgactions">
-      <button class="acc" (click)="saveCreds()" [disabled]="busy()">保存并读取配置</button>
-      <button (click)="toggleCreds()">关闭</button>
-      @if (credsAllow().length) {
-        <span class="dim small">允许的主机：{{ credsAllow().join(' · ') }}</span>
-      }
-    </div>
-    @if (credsHosts().length) {
-      <div class="cfgimpres">
-        <div class="dim small">已配置：</div>
-        @for (c of credsHosts(); track c.host) {
-          <div>
-            {{ c.host }} · {{ c.user }}<span class="dim small">（{{ c.name || '未命名' }}）</span>
-            <button class="mini danger" (click)="removeCreds(c.host)" [disabled]="busy()">删除</button>
+  } @else {
+    @switch (section()) {
+      @case ('nodes') {
+        <div class="cfg-nodes-pane">
+          <div class="cfgnodeshd">
+            <div class="cfg-filters">
+              <button type="button" class="cfg-fchip" [class.on]="nodeFilter() === 'all'" (click)="nodeFilter.set('all')">
+                全部 {{ nodeCounts().all }}
+              </button>
+              <button type="button" class="cfg-fchip" [class.on]="nodeFilter() === 'proxy'" (click)="nodeFilter.set('proxy')">
+                代理节点 {{ nodeCounts().proxy }}
+              </button>
+              <button type="button" class="cfg-fchip" [class.on]="nodeFilter() === 'endpoint'" (click)="nodeFilter.set('endpoint')">
+                Endpoints {{ nodeCounts().endpoint }}
+              </button>
+              <button type="button" class="cfg-fchip" [class.on]="nodeFilter() === 'shared'" (click)="nodeFilter.set('shared')">
+                已共享 {{ nodeCounts().shared }}
+              </button>
+              <button type="button" class="cfg-fchip" [class.on]="nodeFilter() === 'special'" (click)="nodeFilter.set('special')">
+                内置 {{ nodeCounts().special }}
+              </button>
+            </div>
+            <span class="cfgsearchbox">
+              <input
+                type="search"
+                [value]="nodeQ()"
+                (input)="nodeQ.set($any($event.target).value)"
+                (keydown.escape)="nodeQ.set('')"
+                placeholder="检索 tag / 协议 / 服务器 / 分组…"
+                aria-label="检索节点"
+              />
+              @if (nodeQ()) {
+                <button type="button" class="rs-clear" (click)="nodeQ.set('')" title="清空检索">✕</button>
+              }
+            </span>
+            <button type="button" class="acc" (click)="openNodeAdd()" [disabled]="busy() || !loaded()">＋ 新增节点</button>
           </div>
-        }
-      </div>
-    }
-  </div>
-}
-
-<!-- ===== 编辑视图：整份 config.json + diff + 结构预检（默认占满可用高度 100%） ===== -->
-@if (editing()) {
-  <div class="cfg-edit">
-  <div class="cfgwarn">
-    ⚠ 编辑的是整份 <code>config.json</code>（含节点密钥/UUID）。保存会写回 {{ host() }} 并重启 sing-box（约 1 秒断流，失败自动回滚）。
-  </div>
-  <!-- 编辑器默认 100% 高度：.cfg-edit 是撑满的 flex 列，.cfgedit 用 flex:1 吃掉剩余空间 -->
-  <div class="cfgedit">
-    <app-monaco-editor [value]="raw()" [fill]="true" (valueChange)="onEdit($event)" />
-  </div>
-  @if (jsonError()) {
-    <div class="dim small" style="color: var(--bad)">JSON 语法错误：{{ jsonError() }}</div>
-  }
-  <div class="cfgactions">
-    <button
-      (click)="format()"
-      [disabled]="busy()"
-      title="tag 按类型统一大小写：出口分组（selector/urltest）→ 大写，服务器节点/端点 → 小写；同步引用（分组成员/default/detour/规则出口/final）+ JSON 缩进整理；只改暂存区，不写回路由"
-    >⇧ 格式化</button>
-    <button (click)="check()" [disabled]="busy()">校验（sing-box check）</button>
-    <button class="acc" (click)="apply()" [disabled]="busy()">应用并重启</button>
-    <button (click)="revert()" [disabled]="busy()">还原</button>
-    <span class="dim small">
-      变更：<b style="color: var(--acc)">+{{ diff().adds }}</b> / <b style="color: var(--bad)">-{{ diff().dels }}</b> 行
-    </span>
-  </div>
-  @if (diff().lines.length) {
-    <pre class="cfgdiff">@for (l of diff().lines; track $index) {<span [class.add]="l.kind === 'add'" [class.del]="l.kind === 'del'">{{ l.kind === 'add' ? '+ ' : '- ' }}{{ l.text }}
-</span>}</pre>
-  }
-  @if (fmtWarn().length) {
-    <div class="cfgissues" style="border-color: #e6b800">
-      <b>格式化提示 {{ fmtWarn().length }} 条（已按最合理方式处理，确认后可直接应用）：</b>
-      @for (w of fmtWarn(); track $index) {
-        <div>· {{ w }}</div>
-      }
-    </div>
-  }
-  @if (issues().length) {
-    <div class="cfgissues">
-      <b>结构校验 {{ issues().length }} 条：</b>
-      @for (i of issues().slice(0, 12); track $index) {
-        <div>· {{ i }}</div>
-      }
-    </div>
-  }
-  </div>
-} @else if (loaded()) {
-  <div class="cfg-ro">
-  <!-- 分流规则（只读开关；基准=当前文档） -->
-  @if (rulesOpen()) {
-    <app-rule-selector [base]="doc()" (docChange)="onRulesDoc($event)" />
-  }
-  <!-- 分组看板（拖拽改分组成员；基准=当前文档） -->
-  @if (boardOpen()) {
-    <app-group-board [base]="doc()" (docChange)="onBoardDoc($event)" />
-  }
-  <!-- TUN 私网排除（inbounds[type=tun].route_exclude_address；不是规则桶） -->
-  @if (tunOpen()) {
-    <app-tun-exclude-panel [base]="doc()" (docChange)="onTunDoc($event)" />
-  }
-
-  <!-- 节点表：检索 + 新增（新增/编辑走与流向 ⑤ 同一套弹窗） -->
-  <div class="cfgnodes">
-    <div class="cfgnodeshd">
-      <span>条目 {{ nodeRowsFiltered().length }} / {{ nodeRows().length }} 个<span class="dim small">（代理节点 + endpoints，末尾含 direct/block 等特殊出站）</span></span>
-      <span class="cfgsearchbox">
-        <input
-          type="search"
-          [value]="nodeQ()"
-          (input)="nodeQ.set($any($event.target).value)"
-          placeholder="检索 tag / 类型 / 服务器 / 分组…"
-          aria-label="检索节点"
-        />
-        @if (nodeQ()) {
-          <button class="rs-clear" (click)="nodeQ.set('')" title="清空检索">✕</button>
-        }
-      </span>
-      <button (click)="openNodeAdd()" [disabled]="busy() || !loaded()">＋ 新增节点</button>
-    </div>
-    <div class="tblwrap">
-      <table>
-        <thead>
-          <tr><th>标签</th><th>类型</th><th>服务器</th><th>凭证</th><th>所属组</th><th>route 引用</th><th>操作</th></tr>
-        </thead>
-        <tbody>
-          @for (n of nodeRowsFiltered(); track n.tag) {
-            <tr>
-              <td>
-                {{ n.tag }}
-                @if (nodeShared(n.tag)) {
-                  <span class="pill-share" title="同配置的节点已在「共享编辑」的共享池里">share</span>
+          <div class="tblwrap">
+            <table>
+              <thead>
+                <tr><th>标签</th><th>类型</th><th>服务器</th><th>凭证</th><th>所属组</th><th>route 引用</th><th>操作</th></tr>
+              </thead>
+              <tbody>
+                @for (n of nodeRowsFiltered(); track n.tag) {
+                  <tr>
+                    <td class="mono">
+                      {{ n.tag }}
+                      @if (nodeShared(n.tag)) {
+                        <span class="pill-share" title="同配置的节点已在「共享编辑」的共享池里">share</span>
+                      }
+                    </td>
+                    <td><span class="tag">{{ n.type }}</span></td>
+                    <td class="dim mono">{{ n.server }}</td>
+                    <td class="dim">{{ n.special ? '—' : '已设置' }}</td>
+                    <td class="dim small gcell" [title]="n.groups.length ? n.groups.join('、') : '—'">
+                      {{ n.groups.length ? n.groups.join('、') : '—' }}
+                    </td>
+                    <td class="dim small mono">{{ n.routeRefs || '—' }}</td>
+                    <td class="nowrap">
+                      @if (!n.special) {
+                        <button type="button" class="mini" (click)="openNodeEdit(n.tag)" [disabled]="busy()">编辑</button>
+                        <button type="button" class="mini danger" (click)="askDelete(n.tag)" [disabled]="busy()">删除</button>
+                      } @else {
+                        <span class="dim small">—</span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="7" class="dim small">{{ nodeQ() ? '没有匹配的条目' : '当前筛选下没有条目' }}</td></tr>
                 }
-              </td>
-              <td><span class="tag">{{ n.type }}</span></td>
-              <td class="dim">{{ n.server }}</td>
-              <td class="dim">{{ n.special ? '—' : '已设置' }}</td>
-              <td class="dim small gcell" [title]="n.groups.length ? n.groups.join('、') : '—'">
-                {{ n.groups.length ? n.groups.join('、') : '—' }}
-              </td>
-              <td class="dim small">{{ n.routeRefs || '—' }}</td>
-              <td class="nowrap">
-                @if (!n.special) {
-                  <button class="mini" (click)="openNodeEdit(n.tag)" [disabled]="busy()">编辑</button>
-                  <button class="mini danger" (click)="askDelete(n.tag)" [disabled]="busy()">删除</button>
-                } @else {
-                  <span class="dim small">—</span>
-                }
-              </td>
-            </tr>
-          } @empty {
-            <tr><td colspan="7" class="dim small">{{ nodeQ() ? '没有匹配的条目' : '没有解析到节点' }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      @case ('board') {
+        <div class="cfg-scroll">
+          <app-group-board [base]="doc()" (docChange)="onBoardDoc($event)" />
+        </div>
+      }
+
+      @case ('rules') {
+        <div class="cfg-scroll">
+          <app-rule-selector [base]="doc()" (docChange)="onRulesDoc($event)" />
+        </div>
+      }
+
+      @case ('tun') {
+        <div class="cfg-scroll">
+          <app-tun-exclude-panel [base]="doc()" (docChange)="onTunDoc($event)" />
+        </div>
+      }
+
+      @case ('dns') {
+        <div class="cfg-scroll">
+          <div class="csdns">
+            <div class="csdns-hd">
+              <b>🌐 DNS 接管</b>
+              <span class="dim small">dnsmasq 的上游改指向 sing-box（127.0.0.1#5335）</span>
+              <span class="spacer"></span>
+              @if (dnsStatus(); as s) {
+                <span class="csdns-badge" [class.on]="s.takenOver">{{ s.takenOver ? '已接管' : '未接管' }}</span>
+              }
+              <button type="button" (click)="loadDns()" [disabled]="dnsBusy()">刷新</button>
+            </div>
+
+            @if (dnsMsg()) { <div class="vp-msg" [class.bad]="dnsMsg().includes('失败') || dnsMsg().includes('拒绝')">{{ dnsMsg() }}</div> }
+
+            @if (dnsStatus(); as s) {
+              <div class="csdns-grid">
+                <div class="csdns-kv"><span>dnsmasq noresolv</span><b>{{ s.noResolv || '?' }}</b></div>
+                <div class="csdns-kv"><span>dnsmasq 上游</span><b>{{ s.servers.length ? s.servers.join('、') : '（未设置，走系统 resolv）' }}</b></div>
+                <div class="csdns-kv">
+                  <span>sing-box 本地 DNS</span>
+                  <b [class.bad]="!s.singboxDns">
+                    {{ s.singboxDns ? '127.0.0.1:5335 在监听' : '未监听 5335（点「开启接管」会自动补入站）' }}
+                  </b>
+                </div>
+                <div class="csdns-kv"><span>53 端口重定向</span><b>{{ s.redirectRules }} 条</b></div>
+                <div class="csdns-kv"><span>实测 www.google.com</span><b>{{ s.probeLocal.length ? s.probeLocal.join('、') : '（无应答）' }}</b></div>
+                <div class="csdns-kv"><span>解析判定</span><b [class.bad]="s.verdict !== 'ok'">{{ dnsVerdictLabel(s.verdict) }}</b></div>
+              </div>
+
+              <details class="csdns-det">
+                <summary class="dim small">生效的 dnsmasq 配置（{{ s.effectiveFile || '未知文件' }}）</summary>
+                <pre class="vp-pre">{{ s.effective.join('\n') || '（读取不到）' }}</pre>
+              </details>
+
+              <div class="csdns-note dim small">
+                为什么需要它：本路由防火墙会把所有 53 端口的查询强制重定向到 dnsmasq。若 dnsmasq 的上游是运营商下发的<b>明文 DNS</b>，
+                查询就会带病出网被投毒（典型现象：<code>www.google.com</code> 被解析成 Facebook 的 IP，网页打不开）。
+                走 TUN 劫持也能解析，但只要把该 DNS 的地址段写进 TUN 的 <code>route_exclude_address</code>（例如排除 <code>2400:3200::/32</code> = 阿里 IPv6 DNS），
+                劫持就失效。接管后 DNS 走本机回环，<b>与排除列表完全无关</b>。
+              </div>
+
+              <div class="csdns-act">
+                <button type="button" class="acc" (click)="dnsTakeover()" [disabled]="dnsBusy() || s.takenOver"
+                        [title]="s.singboxDns ? '改远端 dnsmasq 配置（会先备份，失败自动回滚）' : 'sing-box 未在 5335 提供 DNS，点击会先说明问题并可一键补入站后接管'">
+                  开启接管
+                </button>
+                <button type="button" (click)="dnsRelease()" [disabled]="dnsBusy() || (!s.takenOver && !s.backup)">恢复原状</button>
+                @if (s.backup) { <span class="dim small">接管前备份：{{ s.backup }}</span> }
+                @if (dnsBusy()) { <span class="dim small">执行中…</span> }
+              </div>
+            } @else {
+              <div class="dim small" style="padding: 8px">读取中或读取失败…</div>
+            }
+          </div>
+        </div>
+      }
+
+      @case ('json') {
+        <div class="cfg-edit">
+          <div class="cfgactions">
+            <button
+              type="button"
+              (click)="format()"
+              [disabled]="busy()"
+              title="tag 按类型统一大小写：出口分组（selector/urltest）→ 大写，服务器节点/端点 → 小写；同步引用（分组成员/default/detour/规则出口/final）+ JSON 缩进整理；只改暂存区，不写回路由"
+            >⇧ 格式化</button>
+            <button type="button" (click)="check()" [disabled]="busy()">校验（sing-box check）</button>
+            <button type="button" (click)="diffOpen.set(!diffOpen())" [disabled]="!pending()" [class.on]="diffOpen()">
+              {{ diffOpen() ? '隐藏 Diff' : '变更 Diff' }} (+{{ diff().adds }}/-{{ diff().dels }})
+            </button>
+            <button type="button" (click)="revert()" [disabled]="busy() || !pending()">还原</button>
+            <span class="spacer"></span>
+            <span class="dim small">⚠ 含节点密钥；保存将写回 {{ host() }} 并重启</span>
+            <button type="button" class="acc" (click)="apply()" [disabled]="busy() || !pending()">应用并重启</button>
+          </div>
+          <div class="cfgedit">
+            <app-monaco-editor [value]="raw()" [fill]="true" (valueChange)="onEdit($event)" />
+          </div>
+          @if (jsonError()) {
+            <div class="dim small" style="color: var(--bad); margin-bottom: 4px">JSON 语法错误：{{ jsonError() }}</div>
           }
-        </tbody>
-      </table>
-    </div>
-  </div>
-  </div>
-}
+          @if (diffOpen() && diff().lines.length) {
+            <pre class="cfgdiff">@for (l of diff().lines; track $index) {<span [class.add]="l.kind === 'add'" [class.del]="l.kind === 'del'">{{ l.kind === 'add' ? '+ ' : '- ' }}{{ l.text }}
+</span>}</pre>
+          }
+          @if (fmtWarn().length) {
+            <div class="cfgissues" style="border-color: #e6b800">
+              <b>格式化提示 {{ fmtWarn().length }} 条（已按最合理方式处理，确认后可直接应用）：</b>
+              @for (w of fmtWarn(); track $index) {
+                <div>· {{ w }}</div>
+              }
+            </div>
+          }
+          @if (issues().length) {
+            <div class="cfgissues">
+              <b>结构校验 {{ issues().length }} 条：</b>
+              @for (i of issues().slice(0, 12); track $index) {
+                <div>· {{ i }}</div>
+              }
+            </div>
+          }
+        </div>
+      }
 
-<!-- ===== 节点新增/编辑弹窗（表单 / 分享链接两页签；产出新文档走暂存复核） ===== -->
+      @case ('term') {
+        <div class="cfgterm cfgterm-full">
+          <div class="cfgterm-hd">
+            <b>🖥 {{ host() }} 终端</b>
+            <span class="dim small">SSH 到本路由（与「SSH 凭据」里保存的口令一致）</span>
+          </div>
+          @defer (on immediate) {
+            <app-ssh-console [target]="'router:' + host()" kind="router" />
+          } @placeholder {
+            <div class="dim small" style="padding: 10px">终端组件加载中…</div>
+          }
+        </div>
+      }
+
+      @case ('creds') {
+        <div class="cfg-scroll">
+          <div class="cfgpanel">
+            <div class="cfgphead">
+              <b>🔑 路由 SSH 凭据（{{ host() }}）</b>
+              <span class="dim small">仅提交给 99 写入 <code>/etc/vault-edit/routers.json</code>（0600），页面不保存口令</span>
+            </div>
+            <div class="cfgform">
+              <label>
+                <span>用户名</span>
+                <input [value]="credsUser()" (input)="credsUser.set($any($event.target).value)" placeholder="root" />
+              </label>
+              <label>
+                <span>口令</span>
+                <input
+                  type="password"
+                  [value]="credsPassword()"
+                  (input)="credsPassword.set($any($event.target).value)"
+                  placeholder="路由 root 口令"
+                  autocomplete="off"
+                />
+              </label>
+            </div>
+            <div class="cfgactions">
+              <button type="button" class="acc" (click)="saveCreds()" [disabled]="busy()">保存并读取配置</button>
+              @if (credsAllow().length) {
+                <span class="dim small">允许的主机：{{ credsAllow().join(' · ') }}</span>
+              }
+            </div>
+            @if (credsHosts().length) {
+              <div class="cfgimpres">
+                <div class="dim small" style="margin-bottom: 4px">99 已配置凭据的主机：</div>
+                @for (c of credsHosts(); track c.host) {
+                  <div class="cfg-credrow">
+                    <span class="mono">{{ c.host }} · {{ c.user }}</span>
+                    <span class="dim small">（{{ c.name || '未命名' }}）</span>
+                    <button type="button" class="mini danger" (click)="removeCreds(c.host)" [disabled]="busy()">删除</button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+  }
+</div>
+
+<!-- 节点新增/编辑弹窗 -->
 @if (nodeDialog()) {
   <app-node-create-dialog
     [base]="doc()"
@@ -310,82 +426,19 @@
   />
 }
 
+<!-- 折叠式底部输出条：不抢占工作区高度 -->
 @if (log()) {
-  <pre class="cfglog">{{ log() }}</pre>
-}
-}
-
-<!-- DNS 接管：把 dnsmasq 上游切到 sing-box 的本地 DNS（不依赖 TUN，排除列表怎么加都不受影响） -->
-@if (dnsOpen()) {
-  <div class="csdns">
-    <div class="csdns-hd">
-      <b>🌐 DNS 接管</b>
-      <span class="dim small">dnsmasq 的上游改指向 sing-box（127.0.0.1#5335）</span>
-      <span class="spacer"></span>
-      @if (dnsStatus(); as s) {
-        <span class="csdns-badge" [class.on]="s.takenOver">{{ s.takenOver ? '已接管' : '未接管' }}</span>
-      }
-      <button (click)="loadDns()" [disabled]="dnsBusy()">刷新</button>
+  <div class="cfglog-bar">
+    <div class="cfglog-hd">
+      <span class="mono cfglog-sum">{{ logSummary() }}</span>
+      <button type="button" class="mini" (click)="logOpen.set(!logOpen())">
+        {{ logOpen() ? '收起输出' : '展开输出' }}
+      </button>
+      <button type="button" class="mini" (click)="clearLog()" title="清除提示">✕</button>
     </div>
-
-    @if (dnsMsg()) { <div class="vp-msg" [class.bad]="dnsMsg().includes('失败') || dnsMsg().includes('拒绝')">{{ dnsMsg() }}</div> }
-
-    @if (dnsStatus(); as s) {
-      <div class="csdns-grid">
-        <div class="csdns-kv"><span>dnsmasq noresolv</span><b>{{ s.noResolv || '?' }}</b></div>
-        <div class="csdns-kv"><span>dnsmasq 上游</span><b>{{ s.servers.length ? s.servers.join('、') : '（未设置，走系统 resolv）' }}</b></div>
-        <div class="csdns-kv">
-          <span>sing-box 本地 DNS</span>
-          <b [class.bad]="!s.singboxDns">
-            {{ s.singboxDns ? '127.0.0.1:5335 在监听' : '未监听 5335（点「开启接管」会自动补入站）' }}
-          </b>
-        </div>
-        <div class="csdns-kv"><span>53 端口重定向</span><b>{{ s.redirectRules }} 条</b></div>
-        <div class="csdns-kv"><span>实测 www.google.com</span><b>{{ s.probeLocal.length ? s.probeLocal.join('、') : '（无应答）' }}</b></div>
-        <div class="csdns-kv"><span>解析判定</span><b [class.bad]="s.verdict !== 'ok'">{{ dnsVerdictLabel(s.verdict) }}</b></div>
-      </div>
-
-      <details class="csdns-det">
-        <summary class="dim small">生效的 dnsmasq 配置（{{ s.effectiveFile || '未知文件' }}）</summary>
-        <pre class="vp-pre">{{ s.effective.join('
-') || '（读取不到）' }}</pre>
-      </details>
-
-      <div class="csdns-note dim small">
-        为什么需要它：本路由防火墙会把所有 53 端口的查询强制重定向到 dnsmasq。若 dnsmasq 的上游是运营商下发的<b>明文 DNS</b>，
-        查询就会带病出网被投毒（典型现象：<code>www.google.com</code> 被解析成 Facebook 的 IP，网页打不开）。
-        走 TUN 劫持也能解析，但只要把该 DNS 的地址段写进 TUN 的 <code>route_exclude_address</code>（例如排除 <code>2400:3200::/32</code> = 阿里 IPv6 DNS），
-        劫持就失效。接管后 DNS 走本机回环，<b>与排除列表完全无关</b>。
-      </div>
-
-      <div class="csdns-act">
-        <button class="acc" (click)="dnsTakeover()" [disabled]="dnsBusy() || s.takenOver"
-                [title]="s.singboxDns ? '改远端 dnsmasq 配置（会先备份，失败自动回滚）' : 'sing-box 未在 5335 提供 DNS，点击会先说明问题并可一键补入站后接管'">
-          开启接管
-        </button>
-        <button (click)="dnsRelease()" [disabled]="dnsBusy() || (!s.takenOver && !s.backup)">恢复原状</button>
-        @if (s.backup) { <span class="dim small">接管前备份：{{ s.backup }}</span> }
-        @if (dnsBusy()) { <span class="dim small">执行中…</span> }
-      </div>
-    } @else {
-      <div class="dim small" style="padding: 8px">读取中或读取失败…</div>
+    @if (logOpen()) {
+      <pre class="cfglog">{{ log() }}</pre>
     }
   </div>
 }
-
-<!-- 本路由的 SSH 终端（固定目标，进来就自动连；xterm 走 @defer 懒加载） -->
-@if (termOpen() && host()) {
-  <div class="cfgterm">
-    <div class="cfgterm-hd">
-      <b>🖥 {{ host() }} 终端</b>
-      <span class="dim small">SSH 到本路由（与「路由凭据」里保存的口令一致）</span>
-      <span class="spacer"></span>
-      <button (click)="termOpen.set(false)">收起</button>
-    </div>
-    @defer (on immediate) {
-      <app-ssh-console [target]="'router:' + host()" kind="router" height="380px" />
-    } @placeholder {
-      <div class="dim small" style="padding: 10px">终端组件加载中…</div>
-    }
-  </div>
 }

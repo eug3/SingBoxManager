@@ -268,6 +268,18 @@ func fetchReleases(force bool) ([]releaseItem, string) {
 	return releaseCache, ""
 }
 
+// peekReleases 只读内存里已缓存的发行版清单，绝不触发网络请求（供 /vps/list 等快速回显）
+func peekReleases() ([]releaseItem, string) {
+	releaseMu.Lock()
+	defer releaseMu.Unlock()
+	if len(releaseCache) == 0 {
+		return nil, releaseErr
+	}
+	out := make([]releaseItem, len(releaseCache))
+	copy(out, releaseCache)
+	return out, releaseErr
+}
+
 // versionNote 从版本号里读预发布阶段，给页面显示
 func versionNote(v string) string {
 	for _, k := range []string{"alpha", "beta", "rc"} {
@@ -349,17 +361,126 @@ func lockFor(key string) *sync.Mutex {
 	return m.(*sync.Mutex)
 }
 
+// downloadResult 描述 ensureVersionCached 的结果：命中缓存还是新下载及耗时
+type downloadResult struct {
+	Item   cachedVersion
+	Cached bool
+	Secs   float64
+}
+
+type downloadProgressFn func(phase, source string, done, total int64, bps float64)
+
+// ensureVersionCached 确保某个「版本 + 架构 + 变体」已缓存在 99 本地（未命中则经镜像下载并校验 sha256）。
+// 返回结果、建议 HTTP 状态码（200/400/500/502）与错误。
+func ensureVersionCached(version, arch, variant string, force bool) (downloadResult, int, error) {
+	return ensureVersionCachedProgress(version, arch, variant, force, nil)
+}
+
+// ensureVersionCachedProgress 带阶段与字节进度回调的缓存准备实现（onProgress 可为 nil）。
+func ensureVersionCachedProgress(version, arch, variant string, force bool, onProgress downloadProgressFn) (downloadResult, int, error) {
+	version = strings.TrimSpace(strings.TrimPrefix(version, "v"))
+	arch = strings.TrimSpace(arch)
+	if !versionRe.MatchString(version) {
+		return downloadResult{}, 400, errors.New("版本号不合法（只接受官方形如 1.15.0 / 1.15.0-alpha.15）")
+	}
+	if !versionArches[arch] {
+		return downloadResult{}, 400, errors.New("不支持的架构：" + arch)
+	}
+	if !versionVariants[variant] {
+		return downloadResult{}, 400, errors.New("不支持的变体：" + variant + "（可选 musl / glibc / 留空=默认包）")
+	}
+
+	key := version + "|" + arch + "|" + variant
+	mu := lockFor(key)
+	mu.Lock()
+	defer mu.Unlock()
+
+	dest := versionCachePath(version, arch, variant)
+	if fi, err := os.Stat(dest); err == nil && fi.Size() > 1<<20 && !force {
+		item := cachedVersion{
+			Version: version,
+			Arch:    arch,
+			Variant: variant,
+			Size:    fi.Size(),
+			At:      fi.ModTime().UTC().Format(time.RFC3339),
+		}
+		if raw, err := os.ReadFile(versionMetaPath(version, arch, variant)); err == nil {
+			var m cachedVersion
+			if json.Unmarshal(raw, &m) == nil {
+				item.Sha256, item.Source = m.Sha256, m.Source
+				if m.At != "" {
+					item.At = m.At
+				}
+			}
+		}
+		return downloadResult{Item: item, Cached: true}, 200, nil
+	}
+
+	dir := filepath.Dir(dest)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return downloadResult{}, 500, fmt.Errorf("建缓存目录失败：%w", err)
+	}
+	// 下载到暂存路径：校验通过之前绝不碰 dest。
+	staging := fmt.Sprintf("%s.%d.part", dest, time.Now().UnixNano())
+	defer os.Remove(staging)
+	t0 := time.Now()
+	src, size, err := downloadToProgress(staging, versionDownloadURL(version, arch, variant), onProgress)
+	if err != nil {
+		return downloadResult{}, 502, fmt.Errorf("下载失败（已试过所有镜像）：%w", err)
+	}
+	if onProgress != nil {
+		onProgress("verifying", prefixLabel(src), size, size, 0)
+	}
+	// 校验：能解出 sing-box 二进制才算有效包，同时算 sha256 存档
+	sum, err := tarGzBinarySha(staging)
+	if err != nil {
+		return downloadResult{}, 502, fmt.Errorf("下载内容不是有效的 sing-box 安装包：%w", err)
+	}
+	if err := os.Rename(staging, dest); err != nil {
+		return downloadResult{}, 500, fmt.Errorf("落盘失败：%w", err)
+	}
+	secs := time.Since(t0).Seconds()
+	meta := cachedVersion{
+		Version: version,
+		Arch:    arch,
+		Variant: variant,
+		Size:    size,
+		Sha256:  sum,
+		At:      time.Now().UTC().Format(time.RFC3339),
+		Source:  prefixLabel(src),
+	}
+	if raw, err := json.Marshal(meta); err == nil {
+		_ = os.WriteFile(versionMetaPath(version, arch, variant), raw, 0o600)
+	}
+	log.Printf("版本已下载：%s/%s/%s（%d 字节，来源 %s，%.1fs）", version, arch, variantLabel(variant), size, prefixLabel(src), secs)
+	return downloadResult{Item: meta, Cached: false, Secs: secs}, 200, nil
+}
+
 // downloadTo 依次尝试镜像前缀下载到 dest（一个暂存路径，本函数不 rename），返回命中的来源前缀
 func downloadTo(dest, url string) (string, int64, error) {
+	return downloadToProgress(dest, url, nil)
+}
+
+func downloadToProgress(dest, url string, onProgress downloadProgressFn) (string, int64, error) {
 	var lastErr error
 	for _, prefix := range versionMirrors() {
+		srcLabel := prefixLabel(prefix)
+		if onProgress != nil {
+			onProgress("downloading", srcLabel, 0, -1, 0)
+		}
 		full := prefix + url
-		n, err := fetchToFile(full, dest)
+		var bodyCb func(done, total int64, bps float64)
+		if onProgress != nil {
+			bodyCb = func(done, total int64, bps float64) {
+				onProgress("downloading", srcLabel, done, total, bps)
+			}
+		}
+		n, err := fetchToFileProgress(full, dest, bodyCb)
 		if err == nil {
 			return prefix, n, nil
 		}
-		lastErr = fmt.Errorf("%s → %w", prefixLabel(prefix), err)
-		log.Printf("版本下载失败（%s）：%v", prefixLabel(prefix), err)
+		lastErr = fmt.Errorf("%s → %w", srcLabel, err)
+		log.Printf("版本下载失败（%s）：%v", srcLabel, err)
 	}
 	return "", 0, lastErr
 }
@@ -374,6 +495,10 @@ func prefixLabel(p string) string {
 // fetchToFile 流式下载到 dest（调用方应传一个「暂存路径」，校验通过后再由调用方原子改名）。
 // 下载中途失败 / 过小 / 断连都会删掉 dest，不会留下半截文件。
 func fetchToFile(url, dest string) (int64, error) {
+	return fetchToFileProgress(url, dest, nil)
+}
+
+func fetchToFileProgress(url, dest string, onProgress func(done, total int64, bps float64)) (int64, error) {
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return 0, err
@@ -391,7 +516,8 @@ func fetchToFile(url, dest string) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	n, err := io.Copy(f, resp.Body)
+	reader := newProgressReader(resp.Body, resp.ContentLength, onProgress)
+	n, err := io.Copy(f, reader)
 	closeErr := f.Close()
 	if err != nil {
 		os.Remove(dest)

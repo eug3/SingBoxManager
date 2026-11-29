@@ -8,6 +8,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { BackendsService } from './backends.service';
 import { PublishResp } from './models';
+import { RuleSearchOptions, RuleSearchResp } from './rule-editor-model';
 
 /** 预校验结果：ok + 概要 msg + 明细 detail */
 export interface RuleCheck {
@@ -49,6 +50,21 @@ export class VaultService {
       }),
     );
     return r?.buckets ?? [];
+  }
+
+  /** 多文件关键字检索（服务端直接检索所有 *.json 桶，不扫 .srs） */
+  async searchBuckets(query: string, opts?: RuleSearchOptions): Promise<RuleSearchResp> {
+    const params: Record<string, string> = {
+      q: query,
+      case: opts?.caseSensitive ? '1' : '0',
+      regex: opts?.useRegex ? '1' : '0',
+    };
+    return firstValueFrom(
+      this.http.get<RuleSearchResp>('/rule-set/search', {
+        params,
+        headers: new HttpHeaders({ 'Cache-Control': 'no-cache' }),
+      }),
+    );
   }
 
   /** 新建空桶（只写 .json，rules 为空；编辑后点发布才会编译 .srs） */

@@ -1,143 +1,257 @@
-<!-- 规则编辑主 tab：左侧文件树（NAS 桶）＋ 右侧编辑器（工具条 → 编辑区 → 校验条 → 发布结果条 → 说明） -->
-<div class="ra-page" (document:keydown.escape)="closeMenu()">
+<!-- 规则编辑主 tab：左侧（文件树 / VS Code 式多文件检索）＋ 右侧（多文件标签栏 → 工具条 → Monaco → 校验条 → 结果条） -->
+<div class="ra-page" (document:keydown)="onGlobalKeydown($event)">
   <aside class="ra-side">
-    <div class="ra-sidehd">
-      <span class="ra-sidetitle">📁 rule-set</span>
-      <span class="dim small">{{ bucketSource() === 'nas' ? buckets().length + ' 个文件' : '清单未取到' }}</span>
+    <div class="ra-sidetabs">
+      <button type="button" class="ra-sidetab" [class.on]="sideMode() === 'files'" (click)="switchSideMode('files')">
+        📁 文件 <span class="dim">{{ bucketSource() === 'nas' ? buckets().length : '—' }}</span>
+      </button>
+      <button type="button" class="ra-sidetab" [class.on]="sideMode() === 'search'" (click)="switchSideMode('search')"
+              title="跨所有规则桶检索关键字（Ctrl/Cmd+Shift+F）">
+        🔍 检索
+        @if (searchQuery() && searchView().totalMatches > 0) {
+          <span class="ra-scnt">{{ searchView().totalMatches }}</span>
+        }
+      </button>
     </div>
 
-    @if (creating()) {
-      <div class="ra-newrow">
+    @if (sideMode() === 'files') {
+      @if (creating()) {
+        <div class="ra-newrow">
+          <input
+            [value]="newName()"
+            (input)="newName.set($any($event.target).value)"
+            (keydown.enter)="createBucket()"
+            (keydown.escape)="cancelCreate()"
+            placeholder="rs-new（小写/数字/-）"
+            [disabled]="acting()"
+            aria-label="新桶名称"
+          />
+          <button class="mini acc" (click)="createBucket()" [disabled]="acting()">建</button>
+          <button class="mini" (click)="cancelCreate()" [disabled]="acting()">✕</button>
+        </div>
+      }
+
+      @if (renaming(); as oldName) {
+        <div class="ra-newrow">
+          <input
+            [value]="renameName()"
+            (input)="renameName.set($any($event.target).value)"
+            (keydown.enter)="renameBucket()"
+            (keydown.escape)="cancelRename()"
+            placeholder="新桶名"
+            [disabled]="acting()"
+            aria-label="新桶名"
+          />
+          <button class="mini acc" (click)="renameBucket()" [disabled]="acting()">改</button>
+          <button class="mini" (click)="cancelRename()" [disabled]="acting()">✕</button>
+          <span class="dim small">旧：{{ oldName }}</span>
+        </div>
+      }
+
+      @if (opErr()) {
+        <div class="ra-operr">{{ opErr() }}</div>
+      }
+
+      <div class="ra-tree" (contextmenu)="onTreeContext($event)">
+        <div class="ra-root" (click)="folded.set(!folded())" [attr.title]="folded() ? '展开文件列表' : '收起文件列表'">
+          <span class="ra-caret">{{ folded() ? '▸' : '▾' }}</span>
+          <span class="ra-fname">rule-set/</span>
+        </div>
+        @if (!folded()) {
+          @for (b of buckets(); track b.name) {
+            <div class="ra-file" [class.on]="b.name === bucket()" [class.open]="isBucketOpen(b.name)"
+                 (click)="openBucket(b.name)" (contextmenu)="onTreeContext($event, b.name)" [attr.title]="b.name + '.json'">
+              <span class="ra-fico">📄</span>
+              <span class="ra-fname">{{ b.name }}.json</span>
+              @if (isBucketDirty(b.name)) {
+                <span class="ra-dot" title="有未发布改动">●</span>
+              }
+              @if (b.meta) {
+                <span class="ra-fmeta">{{ b.meta }}</span>
+              }
+            </div>
+          } @empty {
+            <div class="ra-empty">
+              {{ bucketSource() === 'nas' ? '还没有桶：在空白处右键 → 新建 JSON 文件' : '清单未取到（/rule-set/index 未响应）' }}
+            </div>
+          }
+        }
+      </div>
+    } @else {
+      <!-- VS Code 式多文件检索侧栏 -->
+      <div class="ra-searchbox">
         <input
-          [value]="newName()"
-          (input)="newName.set($any($event.target).value)"
-          (keydown.enter)="createBucket()"
-          (keydown.escape)="cancelCreate()"
-          placeholder="rs-new（小写/数字/-）"
-          [disabled]="acting()"
-          aria-label="新桶名称"
+          #searchInput
+          type="search"
+          [value]="searchQuery()"
+          (input)="onSearchInput($any($event.target).value)"
+          (keydown.enter)="runSearch()"
+          placeholder="搜索域名 / IP / 关键字…"
+          aria-label="多文件检索关键字"
         />
-        <button class="mini acc" (click)="createBucket()" [disabled]="acting()">建</button>
-        <button class="mini" (click)="cancelCreate()" [disabled]="acting()">✕</button>
+        <button type="button" class="ra-searchopt" [class.on]="searchCase()" (click)="toggleSearchCase()"
+                title="区分大小写">Aa</button>
+        <button type="button" class="ra-searchopt" [class.on]="searchRegex()" (click)="toggleSearchRegex()"
+                title="使用正则表达式">.*</button>
+        @if (searchQuery()) {
+          <button type="button" class="ra-searchopt" (click)="clearSearch()" title="清空检索">✕</button>
+        }
       </div>
-    }
 
-    @if (renaming(); as oldName) {
-      <div class="ra-newrow">
-        <input
-          [value]="renameName()"
-          (input)="renameName.set($any($event.target).value)"
-          (keydown.enter)="renameBucket()"
-          (keydown.escape)="cancelRename()"
-          placeholder="新桶名"
-          [disabled]="acting()"
-          aria-label="新桶名"
-        />
-        <button class="mini acc" (click)="renameBucket()" [disabled]="acting()">改</button>
-        <button class="mini" (click)="cancelRename()" [disabled]="acting()">✕</button>
-        <span class="dim small">旧：{{ oldName }}</span>
+      <div class="ra-searchstat">
+        @if (searching()) {
+          <span>检索中…</span>
+        } @else if (searchErr()) {
+          <span class="bad">{{ searchErr() }}</span>
+        } @else if (searchView().error) {
+          <span class="bad">{{ searchView().error }}</span>
+        } @else if (!searchQuery()) {
+          <span class="dim">输入关键字搜索所有 rule-set 文件（Ctrl/Cmd+Shift+F）</span>
+        } @else if (searchView().totalMatches === 0) {
+          <span class="dim">没有匹配项（已扫 {{ searchScanned() }} 个文件）</span>
+        } @else {
+          <span>
+            {{ searchView().totalFiles }} 个文件 · {{ searchView().totalMatches }} 处匹配
+            @if (searchTruncated()) { <span class="warn">（已截断）</span> }
+          </span>
+        }
       </div>
-    }
 
-    @if (opErr()) {
-      <div class="ra-operr">{{ opErr() }}</div>
-    }
-
-    <div class="ra-tree" (contextmenu)="onTreeContext($event)">
-      <div class="ra-root" (click)="folded.set(!folded())" [attr.title]="folded() ? '展开文件列表' : '收起文件列表'">
-        <span class="ra-caret">{{ folded() ? '▸' : '▾' }}</span>
-        <span class="ra-fname">rule-set/</span>
-      </div>
-      @if (!folded()) {
-        @for (b of buckets(); track b.name) {
-          <div class="ra-file" [class.on]="b.name === bucket()" (click)="openBucket(b.name)"
-               (contextmenu)="onTreeContext($event, b.name)" [attr.title]="b.name + '.json'">
-            <span class="ra-fico">📄</span>
-            <span class="ra-fname">{{ b.name }}.json</span>
-            @if (b.name === bucket() && dirty()) {
-              <span class="ra-dot" title="未发布改动">●</span>
+      <div class="ra-tree">
+        @for (f of searchView().files; track f.bucket) {
+          <div class="ra-sfile">
+            <div class="ra-sfilehd" [class.on]="f.bucket === bucket()"
+                 (click)="openSearchResult(f.bucket, f.matches[0])" [attr.title]="'打开 ' + f.bucket + '.json 并定位'">
+              <span class="ra-caret" (click)="toggleSearchFile(f.bucket, $event)">{{ isSearchCollapsed(f.bucket) ? '▸' : '▾' }}</span>
+              <span class="ra-fico">📄</span>
+              <span class="ra-fname">{{ f.bucket }}.json</span>
+              @if (isBucketDirty(f.bucket)) {
+                <span class="ra-dot" title="有未保存/未发布草稿">●</span>
+              }
+              @if (f.fromDraft) {
+                <span class="ra-drafttag">草稿</span>
+              }
+              <span class="ra-scnt">{{ f.total }}</span>
+            </div>
+            @if (!isSearchCollapsed(f.bucket)) {
+              @for (m of f.matches; track $index) {
+                @let p = highlightParts(m.text, m.matchStart, m.matchLen);
+                <div class="ra-smatch" (click)="openSearchResult(f.bucket, m)"
+                     [attr.title]="'第 ' + m.line + ' 行 第 ' + m.col + ' 列'">
+                  <span class="ra-slno">{{ m.line }}</span>
+                  <span class="ra-snip">{{ p.before }}<mark>{{ p.hit }}</mark>{{ p.after }}</span>
+                </div>
+              }
             }
-            @if (b.meta) {
-              <span class="ra-fmeta">{{ b.meta }}</span>
-            }
-          </div>
-        } @empty {
-          <div class="ra-empty">
-            {{ bucketSource() === 'nas' ? '还没有桶：在空白处右键 → 新建 JSON 文件' : '清单未取到（/rule-set/index 未响应）' }}
           </div>
         }
-      }
-    </div>
+      </div>
+    }
   </aside>
 
   <section class="ra-main">
-    <div class="bar">
-      <span class="ra-curfile">📄 {{ bucket() || '未选择' }}.json</span>
-      <button (click)="load()" [disabled]="loading()">{{ loading() ? '拉取中…' : '重新拉取' }}</button>
-      <button (click)="format()">格式化</button>
-      <button class="acc" (click)="publish()" [disabled]="publishing()">
-        {{ publishing() ? '发布中…' : '保存并发布 →' }}
-      </button>
-      @if (head()) {
-        <span class="dim small">线上 srs：{{ fmtBytes(head()?.size) }} · {{ head()?.time }}</span>
-      }
-      @if (dirty()) {
-        <span class="ra-dirty" title="编辑器内容与最近一次拉取/发布的不同">● 未发布改动</span>
-      }
-    </div>
-
-    <!-- 编辑区：fill 模式撑满剩余高度；容器尺寸变化由 Monaco 内部 ResizeObserver 同步 -->
-    <app-monaco-editor class="ra-editor" [value]="source()" [fill]="true" (valueChange)="onValueChange($event)" />
-
-    <!-- 校验条：绿色=合法 / 红色=不合法 -->
-    <div class="vstat" [class.bad]="!check().ok">
-      @if (check().ok) {
-        ✓ {{ check().msg }}
-        @if (check().detail) {
-          <span class="dim"> · {{ check().detail }}</span>
-        }
-      } @else {
-        ✗ {{ check().msg }}
-        @if (check().detail) {
-          <span class="dim"> —— {{ check().detail }}</span>
-        }
-      }
-    </div>
-
-    <!-- 发布结果：成功（绿，带可核对信息与自动拉取说明）/ 失败（红，带原因与建议） -->
-    @if (result(); as r) {
-      @if (r.ok) {
-        <div class="ra-result ok" role="status" aria-live="polite">
-          <span class="ra-ico">✓</span>
-          <div class="ra-body">
-            <div class="ra-title">
-              已发布 <b>{{ r.bucket }}</b>
-              <span class="dim small">{{ publishedAt() }}</span>
-            </div>
-            <div class="ra-detail">
-              json {{ fmtB(r.json) }} → srs {{ fmtB(r.srs) }} · sha256 <span class="mono cd">{{ r.sha256 }}</span>
-            </div>
-            <div class="ra-hint">{{ r.hint || '两台路由 60s 内自动拉取，无需重启' }}</div>
+    <!-- 多文件编辑标签栏 -->
+    @if (openTabs().length) {
+      <div class="ra-tabs" role="tablist" aria-label="已打开的规则桶">
+        @for (name of openTabs(); track name) {
+          <div class="ra-tab" role="tab" [attr.aria-selected]="name === bucket()" [class.on]="name === bucket()"
+               (click)="openBucket(name)" (auxclick)="$event.button === 1 && closeTab(name, $event)"
+               [attr.title]="name + '.json'">
+            <span class="ra-tabname">{{ name }}.json</span>
+            @if (isBucketDirty(name)) {
+              <span class="ra-dot" title="未发布改动">●</span>
+            }
+            <button type="button" class="ra-tabx" (click)="closeTab(name, $event)" title="关闭标签">✕</button>
           </div>
-          <button class="ra-close" (click)="dismissResult()" title="关闭">✕</button>
-        </div>
-      } @else {
-        <div class="ra-result bad" role="alert" aria-live="assertive">
-          <span class="ra-ico">✗</span>
-          <div class="ra-body">
-            <div class="ra-title">发布失败：{{ r.error || '服务端未返回原因' }}</div>
-            <div class="ra-hint">{{ failHint(r.error) }}</div>
-          </div>
-          <button class="ra-retry" (click)="publish()" [disabled]="publishing()">重试</button>
-          <button class="ra-close" (click)="dismissResult()" title="关闭">✕</button>
-        </div>
-      }
+        }
+        @if (openTabs().length > 1) {
+          <button type="button" class="ra-tabact" (click)="closeOtherTabs(bucket())" title="关闭其它标签">关闭其他</button>
+        }
+      </div>
     }
 
-    <div class="hint small dim">
-      语义提醒：桶内条目是「或」关系；同名序号桶（-2/-3）是在原位保序的影子桶，改它们不影响主桶<br />
-      服务端会拒绝：非法桶名 / 非 rules[] 结构 / 未知字段 —— 校验通过才会写盘
-    </div>
+    @if (activeTab()) {
+      <div class="bar">
+        <span class="ra-curfile">📄 {{ bucket() }}.json</span>
+        <button (click)="reloadActive()" [disabled]="loading()">{{ loading() ? '拉取中…' : '重新拉取' }}</button>
+        <button (click)="format()">格式化</button>
+        <button class="acc" (click)="publish()" [disabled]="publishing()">
+          {{ publishing() ? '发布中…' : '保存并发布 →' }}
+        </button>
+        @if (head()) {
+          <span class="dim small">线上 srs：{{ fmtBytes(head()?.size) }} · {{ head()?.time }}</span>
+        }
+        @if (dirty()) {
+          <span class="ra-dirty" title="编辑器内容与最近一次拉取/发布的不同">● 未发布改动</span>
+        }
+      </div>
+
+      <!-- 编辑区：多模型标签页 + 检索点击直接跳转定位 -->
+      <app-monaco-editor
+        class="ra-editor"
+        [fileKey]="bucket()"
+        [openKeys]="openTabs()"
+        [value]="source()"
+        [reveal]="revealTarget()"
+        [fill]="true"
+        (valueChange)="onValueChange($event)"
+      />
+
+      <!-- 校验条：绿色=合法 / 红色=不合法 -->
+      <div class="vstat" [class.bad]="!check().ok">
+        @if (check().ok) {
+          ✓ {{ check().msg }}
+          @if (check().detail) {
+            <span class="dim"> · {{ check().detail }}</span>
+          }
+        } @else {
+          ✗ {{ check().msg }}
+          @if (check().detail) {
+            <span class="dim"> —— {{ check().detail }}</span>
+          }
+        }
+      </div>
+
+      <!-- 发布结果 -->
+      @if (result(); as r) {
+        @if (r.ok) {
+          <div class="ra-result ok" role="status" aria-live="polite">
+            <span class="ra-ico">✓</span>
+            <div class="ra-body">
+              <div class="ra-title">
+                已发布 <b>{{ r.bucket }}</b>
+                <span class="dim small">{{ publishedAt() }}</span>
+              </div>
+              <div class="ra-detail">
+                json {{ fmtB(r.json) }} → srs {{ fmtB(r.srs) }} · sha256 <span class="mono cd">{{ r.sha256 }}</span>
+              </div>
+              <div class="ra-hint">{{ r.hint || '两台路由 60s 内自动拉取，无需重启' }}</div>
+            </div>
+            <button class="ra-close" (click)="dismissResult()" title="关闭">✕</button>
+          </div>
+        } @else {
+          <div class="ra-result bad" role="alert" aria-live="assertive">
+            <span class="ra-ico">✗</span>
+            <div class="ra-body">
+              <div class="ra-title">发布失败：{{ r.error || '服务端未返回原因' }}</div>
+              <div class="ra-hint">{{ failHint(r.error) }}</div>
+            </div>
+            <button class="ra-retry" (click)="publish()" [disabled]="publishing()">重试</button>
+            <button class="ra-close" (click)="dismissResult()" title="关闭">✕</button>
+          </div>
+        }
+      }
+
+      <div class="hint small dim">
+        语义提醒：桶内条目是「或」关系；同名序号桶（-2/-3）是在原位保序的影子桶，改它们不影响主桶<br />
+        服务端会拒绝：非法桶名 / 非 rules[] 结构 / 未知字段 —— 校验通过才会写盘
+      </div>
+    } @else {
+      <div class="ra-nofile">
+        <div>未打开任何规则桶</div>
+        <div class="dim small">从左侧「文件」列表点击文件，或切换到「🔍 检索」搜索关键字后点击结果即可直接编辑。</div>
+      </div>
+    }
   </section>
 
   <!-- 右键菜单：空白/根节点 → 新建；文件 → 重命名/删除（点遮罩或 Esc 关闭） -->

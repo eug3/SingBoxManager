@@ -195,18 +195,188 @@ const ROUTES = {
   ],
 };
 
+const MOCK_BACKENDS_STATE = { saved: false, items: [] };
+
 const MOCK_VPS_ITEMS = [
   {
     host: '203.0.113.10', name: 'tokyo-test', user: 'root', password: '••••••', port: 22,
     sni: 'tokyo.example.com', listenPort: 443, addrPool: '172.20.0.1/24',
-    certMode: 'self', certPath: '', keyPath: '', version: '1.15.0-alpha.15',
+    certMode: 'self', certPath: '', keyPath: '', version: '1.15.0-alpha.13',
     state: 'deployed', lastDeployAt: '2026-11-29T00:40:00Z', lastError: '', lastLog: '',
     nodeJson: JSON.stringify({ type: 'masque-client', tag: 'vps-mock', server: 'tokyo.example.com', server_port: 443,
       username: 'masque', password: 'mock-pw', version: 3,
       tls: { enabled: true, server_name: 'tokyo.example.com', insecure: true }, mtu: 1280 }),
     updatedAt: '2026-11-29T00:40:00Z',
+    binPath: '/opt/sing-box-masque/sing-box',
+    configPath: '/etc/sing-box-masque/config.json',
+    serviceName: 'sing-box-masque',
+    arch: 'amd64',
+    libc: 'glibc',
+    installedVersion: '1.15.0-alpha.13',
+    hasBackup: true,
+    autoUpdate: true,
+    updateChannel: 'prerelease',
+    lastCheckAt: '2026-11-29T00:40:00Z',
+    lastUpdateAt: '',
+    lastUpdateStatus: 'uptodate',
+    lastUpdateMsg: '可升级至 1.15.0-alpha.15',
+    sshVerified: true,
+    hasPassword: true,
   },
 ];
+
+let MOCK_VPS_AUTO_CFG = {
+  enabled: true,
+  intervalHours: 6,
+  lastRunAt: '2026-11-29T00:35:00Z',
+  lastRunNote: '检查 1 台：升级 0，无需/跳过 1，失败 0',
+  nextRunAt: '2026-11-29T06:35:00Z',
+  running: false,
+};
+
+const MOCK_VPS_RELEASES = [
+  { version: '1.15.0-alpha.15', tag: 'v1.15.0-alpha.15', prerelease: true, note: 'alpha' },
+  { version: '1.15.0-alpha.14', tag: 'v1.15.0-alpha.14', prerelease: true, note: 'alpha' },
+  { version: '1.15.0-alpha.13', tag: 'v1.15.0-alpha.13', prerelease: true, note: 'alpha' },
+  { version: '1.14.10', tag: 'v1.14.10', prerelease: false, note: 'stable' },
+  { version: '1.14.9', tag: 'v1.14.9', prerelease: false, note: 'stable' },
+];
+
+const MOCK_VPS_LOGS = [];
+const MOCK_VPS_PROGRESS = new Map();
+let MOCK_VPS_SWEEP = null;
+
+function mockUpgradeMs() {
+  const raw = process.env.MOCK_VPS_UPGRADE_MS;
+  if (raw === undefined || raw === '') return 2200;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : 2200;
+}
+
+function sleepMs(ms) {
+  return ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve();
+}
+
+async function runMockUpgradeProgress(v, toVer, fail, trigger = 'manual') {
+  const fromVer = v.installedVersion || v.version || '1.15.0-alpha.13';
+  const totalMs = mockUpgradeMs();
+  const unitMs = totalMs > 0 ? Math.max(40, Math.round(totalMs / 5)) : 0;
+  const t0 = Date.now();
+  const startedAt = new Date(t0).toISOString();
+  const steps = [
+    { key: 'probe', label: '探测远端环境', state: 'active', detail: '正在连接 VPS…' },
+    { key: 'package', label: '准备安装包', state: 'pending' },
+    { key: 'upload', label: '上传二进制到 VPS', state: 'pending' },
+    { key: 'apply', label: '校验配置并替换重启', state: 'pending' },
+    { key: 'verify', label: '回读确认新状态', state: 'pending' },
+  ];
+  const entry = {
+    host: v.host,
+    name: v.name || v.host,
+    action: 'upgrade',
+    trigger,
+    fromVersion: fromVer,
+    targetVersion: toVer,
+    status: 'running',
+    stage: 'probe',
+    stageLabel: '探测远端环境',
+    detail: '正在探测架构、版本与磁盘空间…',
+    percent: 4,
+    steps,
+    startedAt,
+    updatedAt: startedAt,
+    elapsedSecs: 0,
+  };
+  const touch = () => {
+    entry.updatedAt = new Date().toISOString();
+    entry.elapsedSecs = Number(((Date.now() - t0) / 1000).toFixed(1));
+  };
+  MOCK_VPS_PROGRESS.set(v.host, entry);
+
+  await sleepMs(unitMs);
+  steps[0].state = 'done';
+  steps[0].secs = Number((unitMs / 1000).toFixed(1));
+  steps[0].detail = `amd64/glibc · 当前 ${fromVer}`;
+  steps[1].state = 'active';
+  steps[1].detail = '命中 99 缓存，正在解包…';
+  entry.stage = 'package';
+  entry.stageLabel = '准备安装包';
+  entry.detail = '命中 99 缓存，正在解包…';
+  entry.percent = 20;
+  touch();
+
+  await sleepMs(unitMs);
+  steps[1].state = 'done';
+  steps[1].secs = Number((unitMs / 1000).toFixed(1));
+  steps[1].detail = '已准备 81.5 MB（命中缓存）';
+  steps[2].state = 'active';
+  steps[2].detail = '正在上传二进制：40.8 MB / 81.5 MB (50%) · 18.2 MB/s';
+  entry.stage = 'upload';
+  entry.stageLabel = '上传二进制到 VPS';
+  entry.detail = steps[2].detail;
+  entry.percent = 52;
+  entry.transfer = { kind: 'upload', done: 42781900, total: 85458944, pct: 50, bps: 19084083 };
+  touch();
+
+  await sleepMs(unitMs);
+  delete entry.transfer;
+  steps[2].state = 'done';
+  steps[2].secs = Number((unitMs / 1000).toFixed(1));
+  steps[2].detail = '已上传 81.5 MB（校验一致）';
+  steps[3].state = 'active';
+  steps[3].detail = '正在执行 sing-box check 并重启服务…';
+  entry.stage = 'apply';
+  entry.stageLabel = '校验配置并替换重启';
+  entry.detail = steps[3].detail;
+  entry.percent = 86;
+  touch();
+
+  await sleepMs(unitMs);
+  if (fail) {
+    steps[3].state = 'failed';
+    steps[3].secs = Number((unitMs / 1000).toFixed(1));
+    steps[3].detail = '新版本启动不健康，已自动回滚到旧版本并重启';
+    steps[4].state = 'active';
+    entry.stage = 'verify';
+    entry.stageLabel = '回读确认新状态';
+    entry.percent = 96;
+    touch();
+    await sleepMs(unitMs);
+    steps[4].state = 'done';
+    steps[4].secs = Number((unitMs / 1000).toFixed(1));
+    steps[4].detail = `已自动回滚并保持 ${fromVer}`;
+    entry.status = 'rolled_back';
+    entry.stage = 'done';
+    entry.stageLabel = '已自动回滚';
+    entry.error = '新版本启动不健康，已自动回滚到旧版本并重启';
+    entry.detail = entry.error;
+    touch();
+    return entry.elapsedSecs;
+  }
+
+  steps[3].state = 'done';
+  steps[3].secs = Number((unitMs / 1000).toFixed(1));
+  steps[3].detail = '配置校验通过，已备份并重启服务';
+  steps[4].state = 'active';
+  steps[4].detail = '正在回读确认新版本与服务运行状态…';
+  entry.stage = 'verify';
+  entry.stageLabel = '回读确认新状态';
+  entry.detail = steps[4].detail;
+  entry.percent = 96;
+  touch();
+
+  await sleepMs(unitMs);
+  steps[4].state = 'done';
+  steps[4].secs = Number((unitMs / 1000).toFixed(1));
+  steps[4].detail = `服务运行中 · ${fromVer} → ${toVer}`;
+  entry.status = 'ok';
+  entry.stage = 'done';
+  entry.stageLabel = '操作完成';
+  entry.percent = 100;
+  entry.detail = `${fromVer} → ${toVer}`;
+  touch();
+  return entry.elapsedSecs;
+}
 
 const CONFIGS = { mode: 'rule', 'mode-list': ['rule', 'global', 'direct'], 'log-level': 'info' };
 
@@ -242,6 +412,19 @@ function json(res, body, code = 200) {
 /** 每台「路由」被 apply 之后生效的配置：host → { config, sha }（模拟真实服务的落盘） */
 const appliedByHost = new Map();
 
+const MOCK_BUCKETS = new Map([
+  ['rs-tg', JSON.stringify({ version: 1, rules: [{ domain_suffix: ['telegram.org', 't.me', 'telegra.ph'], ip_cidr: ['91.108.4.0/22'] }] }, null, 2)],
+  ['rs-github', JSON.stringify({ version: 1, rules: [{ domain_suffix: ['github.com', 'githubusercontent.com', 'github.io'] }] }, null, 2)],
+  ['rs-msft', JSON.stringify({ version: 1, rules: [{ domain_suffix: ['microsoft.com', 'live.com', 'bing.com'] }] }, null, 2)],
+  ['rs-apple', JSON.stringify({ version: 1, rules: [{ domain_suffix: ['apple.com', 'icloud.com'] }] }, null, 2)],
+  ['cn_ip', JSON.stringify({ version: 1, rules: [{ ip_cidr: ['114.114.114.114/32', '223.5.5.5/32'] }] }, null, 2)],
+  ['bard-domains', JSON.stringify({ version: 1, rules: [{ domain_suffix: ['gemini.google.com', 'bard.google.com', 'aistudio.google.com'] }] }, null, 2)],
+  ['rs-netflix', JSON.stringify({ version: 1, rules: [{ domain_suffix: ['netflix.com', 'nflxvideo.net'] }] }, null, 2)],
+  ['rs-youtube', JSON.stringify({ version: 1, rules: [{ domain_suffix: ['youtube.com', 'googlevideo.com', 'ytimg.com'] }] }, null, 2)],
+  ['rs-openai', JSON.stringify({ version: 1, rules: [{ domain_suffix: ['openai.com', 'chatgpt.com', 'oaistatic.com'], domain_keyword: ['openai'] }] }, null, 2)],
+  ['rs-telegram', JSON.stringify({ version: 1, rules: [{ domain_suffix: ['telegram.org', 'telegram.me'] }] }, null, 2)],
+]);
+
 function readBody(req) {
   return new Promise((resolve) => {
     let buf = '';
@@ -274,12 +457,96 @@ const server = createServer(async (req, res) => {
   // sing-box check 的 mock：MOCK_CHECK_FAIL=1 时模拟校验不过（用于批量应用的失败分支）
   // 规则桶清单（NAS 目录的 mock）：与 mock 配置里的 rule_set 部分同名，供「从后端规则集选」测试
   if (path === '/rule-set/index') {
-    const names = ['rs-tg', 'rs-github', 'rs-msft', 'rs-apple', 'cn_ip', 'bard-domains', 'rs-netflix', 'rs-youtube', 'rs-openai', 'rs-telegram'];
+    const names = [...MOCK_BUCKETS.keys()];
     return json(res, {
       ok: true,
       dir: 'mock://rule-set',
-      buckets: names.map((name) => ({ name, jsonSize: 1024, jsonTime: '2026-11-01T00:00:00Z', srsSize: 512, srsTime: '2026-11-01T00:00:00Z' })),
+      buckets: names.map((name) => {
+        const text = MOCK_BUCKETS.get(name) || '';
+        return { name, jsonSize: Buffer.byteLength(text), jsonTime: '2026-11-01T00:00:00Z', srsSize: 512, srsTime: '2026-11-01T00:00:00Z' };
+      }),
     });
+  }
+  if (path === '/rule-set/search') {
+    const q = url.searchParams.get('q') || '';
+    const caseSensitive = url.searchParams.get('case') === '1';
+    const useRegex = url.searchParams.get('regex') === '1';
+    if (!q) return json(res, { error: '请输入检索关键字' }, 400);
+    let re;
+    try {
+      const src = useRegex ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      re = new RegExp(src, caseSensitive ? 'g' : 'gi');
+    } catch (e) {
+      return json(res, { error: '正则表达式不合法：' + e.message }, 400);
+    }
+    const files = [];
+    let totalMatches = 0;
+    const sorted = [...MOCK_BUCKETS.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    for (const [bucket, text] of sorted) {
+      const lines = text.split('\n');
+      const matches = [];
+      let total = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(line)) !== null) {
+          if (m[0].length === 0) {
+            if (re.lastIndex >= line.length) break;
+            re.lastIndex = m.index + 1;
+            continue;
+          }
+          total++;
+          if (matches.length < 100) {
+            const trimmed = line.replace(/^[ \t]+/, '');
+            const shift = line.length - trimmed.length;
+            const ms = Math.max(0, m.index - shift);
+            matches.push({
+              line: i + 1, col: m.index + 1, length: m[0].length,
+              text: trimmed, matchStart: ms, matchLen: m[0].length,
+            });
+          }
+        }
+      }
+      if (total > 0) {
+        totalMatches += total;
+        files.push({ bucket, total, matches });
+      }
+    }
+    return json(res, {
+      ok: true, query: q, totalFiles: files.length, totalMatches,
+      scannedFiles: sorted.length, truncated: false, files,
+    });
+  }
+  if (path.startsWith('/rule-set/') && path.endsWith('.json') && req.method === 'GET') {
+    const name = path.slice('/rule-set/'.length, -'.json'.length);
+    if (!MOCK_BUCKETS.has(name)) return json(res, { error: 'not found' }, 404);
+    const body = MOCK_BUCKETS.get(name);
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Cache-Control': 'no-store',
+    });
+    return res.end(body);
+  }
+  if (path.startsWith('/rule-set/') && path.endsWith('.srs') && req.method === 'HEAD') {
+    res.writeHead(200, {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': '512',
+      'Last-Modified': 'Sun, 01 Nov 2026 00:00:00 GMT',
+    });
+    return res.end();
+  }
+  if (path === '/publish' && req.method === 'POST') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const bucket = String(b.bucket || '');
+    const content = String(b.content || '');
+    if (!bucket || !content) return json(res, { ok: false, error: 'bad body' }, 400);
+    MOCK_BUCKETS.set(bucket, content);
+    const crypto = await import('node:crypto');
+    const sha256 = crypto.createHash('sha256').update(content).digest('hex');
+    return json(res, { ok: true, bucket, json: Buffer.byteLength(content), srs: 512, sha256 });
   }
   if (path === '/router/check') {
     let host = 'mock';
@@ -365,6 +632,17 @@ const server = createServer(async (req, res) => {
     const text = JSON.stringify(cfg, null, 2);
     return json(res, { ok: true, host: '127.0.0.1', name: 'mock', config: text, size: text.length, sha256: 'mock', mtime: '' });
   }
+  // ── 前端路由页签名称/地址持久化（/backends）──
+  if (path === '/backends' && req.method === 'GET') {
+    return json(res, { ok: true, saved: MOCK_BACKENDS_STATE.saved, items: MOCK_BACKENDS_STATE.items });
+  }
+  if (path === '/backends' && req.method === 'POST') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    MOCK_BACKENDS_STATE.saved = true;
+    MOCK_BACKENDS_STATE.items = Array.isArray(b.items) ? b.items : [];
+    return json(res, { ok: true, saved: true, items: MOCK_BACKENDS_STATE.items });
+  }
   // 「保存并重启」链路：凭据清单 + apply（MOCK_APPLY=fail 可模拟失败，默认成功）
   if (path === '/router/credentials') {
     const need = process.env.MOCK_NOCRED === '1';
@@ -444,11 +722,250 @@ const server = createServer(async (req, res) => {
         { version: '1.15.0-alpha.15', arch: 'arm64', variant: 'musl', size: 29_000_000 },
       ],
       nextAddrPool: '172.20.1.1/24',
+      autoUpdate: MOCK_VPS_AUTO_CFG,
+      latest: { prerelease: '1.15.0-alpha.15', stable: '1.14.10' },
     });
   }
-  if (path === '/vps/probe') {
+  if (path === '/vps/versions/available') {
     return json(res, {
       ok: true,
+      releases: MOCK_VPS_RELEASES,
+      latest: { prerelease: '1.15.0-alpha.15', stable: '1.14.10' },
+      warning: '',
+    });
+  }
+  if (path === '/vps/version/probe') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const targets = b.host ? MOCK_VPS_ITEMS.filter((x) => x.host === b.host) : MOCK_VPS_ITEMS;
+    if (b.host && targets.length === 0) return json(res, { error: '台账里没有这台 VPS：' + b.host }, 404);
+    const items = targets.map((v) => ({
+      host: v.host, name: v.name, arch: v.arch || 'amd64', libc: v.libc || 'glibc',
+      root: true, hasSystemd: true, os: 'Debian GNU/Linux 12 (bookworm)',
+      binPath: v.binPath || '/opt/sing-box-masque/sing-box',
+      configPath: v.configPath || '/etc/sing-box-masque/config.json',
+      serviceName: v.serviceName || 'sing-box-masque',
+      detected: false, binExists: true, configExists: true,
+      version: v.installedVersion || v.version || '1.15.0-alpha.13',
+      binMB: 31, freeMB: 4096, hasBackup: !!v.hasBackup, backupVer: '1.15.0-alpha.11',
+      serviceActive: true, serviceSubState: 'running', serviceSince: '2026-11-29T00:40:00Z',
+      probedAt: new Date().toISOString(), error: '',
+    }));
+    return json(res, { ok: true, item: items[0], items });
+  }
+  if (path === '/vps/version/upgrade') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const v = MOCK_VPS_ITEMS.find((x) => x.host === b.host);
+    if (!v) return json(res, { error: '台账里没有这台 VPS' }, 404);
+    const fromVer = v.installedVersion || v.version || '1.15.0-alpha.13';
+    const toVer = b.version || '1.15.0-alpha.15';
+    const fail = process.env.MOCK_VPS_UPGRADE_FAIL === '1';
+    const secs = await runMockUpgradeProgress(v, toVer, fail, 'manual');
+    const now = new Date().toISOString();
+    if (fail) {
+      const msg = '新版本启动不健康，已自动回滚到旧版本并重启';
+      v.lastUpdateAt = now;
+      v.lastUpdateStatus = 'rolled_back';
+      v.lastUpdateMsg = msg;
+      MOCK_VPS_LOGS.unshift({
+        id: MOCK_VPS_LOGS.length + 1, host: v.host, trigger: 'manual',
+        fromVersion: fromVer, toVersion: toVer, status: 'rolled_back',
+        message: msg, log: 'UNHEALTHY_ROLLBACK\nROLLBACK_OK', secs, ts: now,
+      });
+      return json(res, {
+        ok: false, host: v.host, version: toVer, before: fromVer, after: fromVer,
+        rolledBack: true, error: msg, log: 'UNHEALTHY_ROLLBACK\nROLLBACK_OK', secs,
+      }, 502);
+    }
+    v.version = toVer;
+    v.installedVersion = toVer;
+    v.hasBackup = true;
+    v.lastCheckAt = now;
+    v.lastUpdateAt = now;
+    v.lastUpdateStatus = 'ok';
+    v.lastUpdateMsg = `${fromVer} → ${toVer}`;
+    MOCK_VPS_LOGS.unshift({
+      id: MOCK_VPS_LOGS.length + 1, host: v.host, trigger: 'manual',
+      fromVersion: fromVer, toVersion: toVer, status: 'ok',
+      message: v.lastUpdateMsg, log: `NEW_VERSION=sing-box version ${toVer}\nUPGRADED`, secs, ts: now,
+    });
+    return json(res, {
+      ok: true, host: v.host, version: toVer, before: fromVer, after: toVer,
+      hasBackup: true, secs, log: `NEW_VERSION=sing-box version ${toVer}\nUPGRADED`,
+    });
+  }
+  if (path === '/vps/version/rollback') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const v = MOCK_VPS_ITEMS.find((x) => x.host === b.host);
+    if (!v) return json(res, { error: '台账里没有这台 VPS' }, 404);
+    const fromVer = v.installedVersion || v.version;
+    const toVer = '1.15.0-alpha.11';
+    const unitMs = mockUpgradeMs() > 0 ? Math.max(40, Math.round(mockUpgradeMs() / 3)) : 0;
+    const t0 = Date.now();
+    const rbEntry = {
+      host: v.host, name: v.name || v.host, action: 'rollback', trigger: 'rollback',
+      fromVersion: fromVer, targetVersion: toVer, status: 'running', stage: 'probe',
+      stageLabel: '探测远端环境与备份', detail: '正在检查 .prev.gz 备份…', percent: 15,
+      steps: [
+        { key: 'probe', label: '探测远端环境与备份', state: 'active', detail: '检查 .prev.gz' },
+        { key: 'apply', label: '解压备份并重启服务', state: 'pending' },
+        { key: 'verify', label: '回读确认回滚状态', state: 'pending' },
+      ],
+      startedAt: new Date(t0).toISOString(), updatedAt: new Date(t0).toISOString(), elapsedSecs: 0,
+    };
+    MOCK_VPS_PROGRESS.set(v.host, rbEntry);
+    await sleepMs(unitMs);
+    rbEntry.steps[0].state = 'done'; rbEntry.steps[0].secs = Number((unitMs / 1000).toFixed(1));
+    rbEntry.steps[1].state = 'active'; rbEntry.steps[1].detail = '正在解压备份并重启服务…';
+    rbEntry.stage = 'apply'; rbEntry.stageLabel = '解压备份并重启服务'; rbEntry.percent = 70;
+    await sleepMs(unitMs);
+    rbEntry.steps[1].state = 'done'; rbEntry.steps[1].secs = Number((unitMs / 1000).toFixed(1));
+    rbEntry.steps[2].state = 'active'; rbEntry.steps[2].detail = '正在回读确认回滚后版本…';
+    rbEntry.stage = 'verify'; rbEntry.stageLabel = '回读确认回滚状态'; rbEntry.percent = 95;
+    await sleepMs(unitMs);
+    const secs = Number(((Date.now() - t0) / 1000).toFixed(1));
+    rbEntry.steps[2].state = 'done'; rbEntry.steps[2].secs = Number((unitMs / 1000).toFixed(1));
+    rbEntry.status = 'ok'; rbEntry.stage = 'done'; rbEntry.stageLabel = '操作完成';
+    rbEntry.percent = 100; rbEntry.detail = `已回滚：${fromVer} → ${toVer}`; rbEntry.elapsedSecs = secs;
+    const now = new Date().toISOString();
+    v.version = toVer;
+    v.installedVersion = toVer;
+    v.lastUpdateAt = now;
+    v.lastUpdateStatus = 'ok';
+    v.lastUpdateMsg = `已回滚：${fromVer} → ${toVer}`;
+    MOCK_VPS_LOGS.unshift({
+      id: MOCK_VPS_LOGS.length + 1, host: v.host, trigger: 'rollback',
+      fromVersion: fromVer, toVersion: toVer, status: 'ok',
+      message: v.lastUpdateMsg, log: `NEW_VERSION=sing-box version ${toVer}\nROLLED_BACK`, secs, ts: now,
+    });
+    return json(res, {
+      ok: true, host: v.host, before: fromVer, after: toVer, hasBackup: true, secs,
+      log: `NEW_VERSION=sing-box version ${toVer}\nROLLED_BACK`,
+    });
+  }
+  if (path === '/vps/version/progress') {
+    const h = url.searchParams.get('host') || '';
+    const items = {};
+    const activeHosts = [];
+    for (const [k, val] of MOCK_VPS_PROGRESS.entries()) {
+      const cp = JSON.parse(JSON.stringify(val));
+      if (cp.status === 'running') {
+        cp.elapsedSecs = Number(((Date.now() - Date.parse(cp.startedAt)) / 1000).toFixed(1));
+        activeHosts.push(k);
+      }
+      items[k] = cp;
+    }
+    const resp = { ok: true, items, activeHosts };
+    if (h && items[h]) resp.item = items[h];
+    if (MOCK_VPS_SWEEP) resp.sweep = MOCK_VPS_SWEEP;
+    return json(res, resp);
+  }
+  if (path === '/vps/version/logs') {
+    const h = url.searchParams.get('host') || '';
+    const items = h ? MOCK_VPS_LOGS.filter((l) => l.host === h) : MOCK_VPS_LOGS;
+    return json(res, { ok: true, items });
+  }
+  if (path === '/vps/autoupdate/config') {
+    if (req.method === 'POST') {
+      let b = {};
+      try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+      if (typeof b.enabled === 'boolean') MOCK_VPS_AUTO_CFG.enabled = b.enabled;
+      if (typeof b.intervalHours === 'number' && b.intervalHours >= 1) MOCK_VPS_AUTO_CFG.intervalHours = b.intervalHours;
+    }
+    return json(res, { ok: true, config: MOCK_VPS_AUTO_CFG });
+  }
+  if (path === '/vps/autoupdate/policy') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const v = MOCK_VPS_ITEMS.find((x) => x.host === b.host);
+    if (!v) return json(res, { error: '台账里没有这台 VPS' }, 404);
+    if (typeof b.autoUpdate === 'boolean') v.autoUpdate = b.autoUpdate;
+    if (typeof b.updateChannel === 'string' && b.updateChannel) v.updateChannel = b.updateChannel;
+    if (typeof b.binPath === 'string') v.binPath = b.binPath;
+    if (typeof b.configPath === 'string') v.configPath = b.configPath;
+    if (typeof b.serviceName === 'string') v.serviceName = b.serviceName;
+    return json(res, { ok: true, item: v });
+  }
+  if (path === '/vps/autoupdate/run') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const targets = b.host ? MOCK_VPS_ITEMS.filter((x) => x.host === b.host) : MOCK_VPS_ITEMS.filter((x) => x.autoUpdate);
+    const t0 = Date.now();
+    MOCK_VPS_SWEEP = {
+      running: true,
+      trigger: 'manual-sweep',
+      onlyHost: b.host || '',
+      total: targets.length,
+      index: 0,
+      stage: 'releases',
+      detail: `准备检查 ${targets.length} 台 VPS，正在拉取官方版本清单…`,
+      updated: 0,
+      skipped: 0,
+      failed: 0,
+      startedAt: new Date(t0).toISOString(),
+      updatedAt: new Date(t0).toISOString(),
+      elapsedSecs: 0,
+    };
+    const now = new Date().toISOString();
+    let updated = 0;
+    for (let idx = 0; idx < targets.length; idx++) {
+      const v = targets[idx];
+      const hostLabel = v.name || v.host;
+      MOCK_VPS_SWEEP.index = idx + 1;
+      MOCK_VPS_SWEEP.stage = 'host';
+      MOCK_VPS_SWEEP.currentHost = v.host;
+      MOCK_VPS_SWEEP.currentName = v.name || '';
+      MOCK_VPS_SWEEP.detail = `正在检查 (${idx + 1}/${targets.length})：${hostLabel}`;
+      const target = v.updateChannel === 'stable' ? '1.14.10' : '1.15.0-alpha.15';
+      const cur = v.installedVersion || v.version || '';
+      if (cur !== target && !(v.updateChannel === 'stable' && cur.startsWith('1.15'))) {
+        MOCK_VPS_SWEEP.detail = `正在升级 (${idx + 1}/${targets.length})：${hostLabel} (${cur} → ${target})`;
+        const secs = await runMockUpgradeProgress(v, target, false, b.host ? 'manual-sweep' : 'auto');
+        v.version = target;
+        v.installedVersion = target;
+        v.hasBackup = true;
+        v.lastCheckAt = now;
+        v.lastUpdateAt = now;
+        v.lastUpdateStatus = 'ok';
+        v.lastUpdateMsg = `${cur} → ${target}`;
+        MOCK_VPS_LOGS.unshift({
+          id: MOCK_VPS_LOGS.length + 1, host: v.host, trigger: b.host ? 'manual-sweep' : 'auto',
+          fromVersion: cur, toVersion: target, status: 'ok',
+          message: v.lastUpdateMsg, log: 'UPGRADED', secs, ts: now,
+        });
+        updated++;
+        MOCK_VPS_SWEEP.updated = updated;
+      } else {
+        MOCK_VPS_SWEEP.skipped++;
+      }
+    }
+    const note = `检查 ${targets.length} 台：升级 ${updated}，无需/跳过 ${targets.length - updated}，失败 0`;
+    MOCK_VPS_SWEEP.running = false;
+    MOCK_VPS_SWEEP.stage = 'done';
+    MOCK_VPS_SWEEP.detail = note;
+    MOCK_VPS_SWEEP.updatedAt = now;
+    MOCK_VPS_SWEEP.elapsedSecs = Number(((Date.now() - t0) / 1000).toFixed(1));
+    if (!b.host) {
+      MOCK_VPS_AUTO_CFG.lastRunAt = now;
+      MOCK_VPS_AUTO_CFG.lastRunNote = note;
+    }
+    return json(res, { ok: true, checked: targets.length, updated, skipped: targets.length - updated, failed: 0, note });
+  }
+  if (path === '/vps/probe') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const existing = MOCK_VPS_ITEMS.find((x) => x.host === b.host);
+    if (existing) {
+      existing.sshVerified = true;
+      existing.hasPassword = true;
+      if (!existing.arch) existing.arch = 'amd64';
+      if (!existing.libc) existing.libc = 'glibc';
+    }
+    return json(res, {
+      ok: true,
+      item: existing,
       probe: {
         arch: 'x86_64', libc: 'glibc', root: true, hasSystemd: true,
         portInUse: true, portOwner: 'ours', os: 'Debian GNU/Linux 12 (bookworm)',
@@ -461,6 +978,57 @@ const server = createServer(async (req, res) => {
         },
       },
     });
+  }
+  if (path === '/vps/client') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const v = MOCK_VPS_ITEMS.find((x) => x.host === b.host);
+    if (!v) return json(res, { error: '台账里没有这台 VPS：' + b.host }, 404);
+    let node = null;
+    if (!b.refresh && v.nodeJson) {
+      try { node = JSON.parse(v.nodeJson); } catch { /* 忽略 */ }
+    }
+    let source = 'ledger';
+    if (!node) {
+      source = 'remote';
+      node = {
+        type: 'masque-client',
+        tag: v.name || v.host,
+        server: v.sni || v.host,
+        server_port: v.listenPort || 443,
+        username: 'masque',
+        password: 'mock-masque-pw',
+        version: 3,
+        tls: { enabled: true, server_name: v.sni || v.host, insecure: true },
+        mtu: 1280,
+      };
+      v.nodeJson = JSON.stringify(node);
+      v.sshVerified = true;
+    }
+    const kind = String(node.type || '').startsWith('masque') ? 'endpoint' : 'outbound';
+    return json(res, { ok: true, host: v.host, kind, node, source, item: v });
+  }
+  if (path === '/vps/sync') {
+    let b = {};
+    try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const v = MOCK_VPS_ITEMS.find((x) => x.host === b.host);
+    if (!v) return json(res, { error: '台账里没有这台 VPS：' + b.host }, 404);
+    let node = b.node;
+    if (!node && v.nodeJson) {
+      try { node = JSON.parse(v.nodeJson); } catch { /* 忽略 */ }
+    }
+    if (!node) return json(res, { error: '缺少 node 配置' }, 400);
+    if (b.listenPort > 0) {
+      node.server_port = b.listenPort;
+      v.listenPort = b.listenPort;
+    }
+    if (b.sni) {
+      v.sni = b.sni;
+      if (node.tls) node.tls.server_name = b.sni;
+    }
+    v.nodeJson = JSON.stringify(node);
+    const kind = String(node.type || '').startsWith('masque') ? 'endpoint' : 'outbound';
+    return json(res, { ok: true, remoteSynced: !!b.applyRemote, changed: !!b.applyRemote, kind, node, item: v });
   }
   if (path === '/vps/preview') {
     let b = {};
@@ -510,14 +1078,28 @@ const server = createServer(async (req, res) => {
   if (path === '/vps/save') {
     let b = {};
     try { b = JSON.parse((await readBody(req)) || '{}'); } catch { /* 忽略 */ }
+    const i = MOCK_VPS_ITEMS.findIndex((x) => x.host === b.host);
+    const old = i >= 0 ? MOCK_VPS_ITEMS[i] : null;
+    const rawPw = String(b.password || '').trim();
+    const hasPassword = !!rawPw || !!old?.hasPassword;
+    const sshVerified = old ? (hasPassword && !rawPw && old.user === (b.user || old.user) && old.port === (b.port || old.port) ? old.sshVerified : false) : false;
     // 真的落进内存台账，这样 /vps/list 能看到（否则「加入台账」在 mock 下无效）
     const item = {
-      ...b, password: '••••••', state: b.state || 'new',
-      port: b.port || 22, listenPort: b.listenPort || 443,
-      lastDeployAt: b.lastDeployAt || '', lastError: b.lastError || '', lastLog: b.lastLog || '',
-      nodeJson: b.nodeJson || '', updatedAt: new Date().toISOString(),
+      ...b,
+      password: hasPassword ? '••••••' : '',
+      hasPassword,
+      sshVerified,
+      state: b.state || old?.state || 'new',
+      user: b.user || 'root',
+      port: b.port || 22,
+      listenPort: b.listenPort || 443,
+      addrPool: b.addrPool || old?.addrPool || '172.20.1.1/24',
+      lastDeployAt: b.lastDeployAt || old?.lastDeployAt || '',
+      lastError: b.lastError || old?.lastError || '',
+      lastLog: b.lastLog || old?.lastLog || '',
+      nodeJson: b.nodeJson || old?.nodeJson || '',
+      updatedAt: new Date().toISOString(),
     };
-    const i = MOCK_VPS_ITEMS.findIndex((x) => x.host === item.host);
     if (i >= 0) MOCK_VPS_ITEMS[i] = { ...MOCK_VPS_ITEMS[i], ...item };
     else MOCK_VPS_ITEMS.push(item);
     return json(res, { ok: true, item });

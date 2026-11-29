@@ -136,8 +136,14 @@
       >
         <div class="shp-hd">
           <b>共享节点池</b>
-          <span class="dim small">{{ total() }} 个节点 · 拖到这里即可加入</span>
+          <span class="dim small">{{ total() }} 个节点 · 不区分来源，拖到这里即可加入</span>
           <span class="spacer"></span>
+          @if (total() > 5) {
+            <input type="search" class="shp-filter" [value]="nodeFilter()"
+                   (input)="nodeFilter.set($any($event.target).value)"
+                   (keydown.escape)="nodeFilter.set('')"
+                   placeholder="筛选节点 / 主机…" aria-label="筛选共享节点" />
+          }
           <button class="acc" (click)="addPicked()" [disabled]="!picked().length" title="把左侧勾选的节点加入共享池">加入共享池 →</button>
           <button (click)="openExport()">导出 JSON</button>
           <button (click)="openImport()">导入 JSON</button>
@@ -164,44 +170,88 @@
         }
 
         <div class="shp-list">
-          @for (g of groups(); track g.sourceApi) {
-            <div class="shp-src">
-              <div class="shp-src-hd">来自 <b>{{ g.sourceName }}</b> · {{ g.items.length }} 个</div>
-              @for (n of g.items; track n.id) {
-                <div
-                  class="shp-row shp-prow"
-                  draggable="true"
-                  (dragstart)="onPoolDragStart(n, $event)"
-                  [title]="'拖到左边同名节点上 = 用这条配置覆盖它（只有同名可以覆盖）'"
-                >
-                  <span class="shp-tag">{{ n.tag }}</span>
-                  <span class="shp-type">{{ n.node['type'] }}</span>
-                  @if (n.kind === 'endpoint') {
-                    <span class="shp-kind">endpoint</span>
-                  }
-                  <span class="shp-server">{{ n.node['server'] }}:{{ n.node['server_port'] }}</span>
-                  <button class="shp-edit-btn" (click)="startEdit(n)" title="编辑这条共享节点（完整 JSON）">
-                    {{ editingId() === n.id ? '编辑中' : '编辑' }}
-                  </button>
-                  <button class="shp-del" (click)="remove(n.id)" title="从共享池移除">✕</button>
-                </div>
-                @if (editingId() === n.id) {
-                  <div class="shp-edit">
-                    <textarea [value]="editText()" (input)="editText.set($any($event.target).value)" spellcheck="false"></textarea>
-                    @if (editErr()) {
-                      <div class="shp-edit-err">✗ {{ editErr() }}</div>
+          @for (n of filteredPoolNodes(); track n.id) {
+            @let lv = vpsForNode(n);
+            <div
+              class="shp-row shp-prow"
+              draggable="true"
+              (dragstart)="onPoolDragStart(n, $event)"
+              [title]="'拖到左边同名节点上 = 用这条配置覆盖它（只有同名可以覆盖）'"
+            >
+              <span class="shp-tag">{{ n.tag }}</span>
+              <span class="shp-type">{{ n.node['type'] }}</span>
+              @if (n.kind === 'endpoint') {
+                <span class="shp-kind">endpoint</span>
+              }
+              <span class="shp-server">{{ n.node['server'] }}:{{ n.node['server_port'] }}</span>
+              @if (lv) {
+                @if (lv.sshVerified === false) {
+                  <button
+                    type="button"
+                    class="shp-vps-badge warn"
+                    (click)="goToVps(lv.host, 'deploy'); $event.stopPropagation()"
+                    title="已加入远程 VPS，但未获得 SSH 连接通道，请点此前往手动填写 SSH 凭据并验证"
+                  >⚠ VPS 未验证</button>
+                } @else {
+                  <button
+                    type="button"
+                    class="shp-vps-badge ok"
+                    (click)="goToVps(lv.host, 'version'); $event.stopPropagation()"
+                    [title]="'已关联远程 VPS「' + (lv.name || lv.host) + '」，点击前往管理'"
+                  >🛰 VPS 已关联</button>
+                  <button
+                    type="button"
+                    class="shp-vps-btn"
+                    [disabled]="vpsBusyId() === n.id"
+                    (click)="pullFromVps(n, lv); $event.stopPropagation()"
+                    title="从关联 VPS 拉取最新服务端配置同步到这条共享节点"
+                  >{{ vpsBusyId() === n.id ? '同步中…' : '↻ 同步' }}</button>
+                }
+              } @else {
+                <button
+                  type="button"
+                  class="shp-vps-btn"
+                  [disabled]="vpsBusyId() === n.id"
+                  (click)="addNodeToVps(n); $event.stopPropagation()"
+                  title="添加到「🛰 远程 VPS」进行管理；未配置 SSH 凭据时将标记为「未验证」"
+                >{{ vpsBusyId() === n.id ? '添加中…' : '＋ 远程 VPS' }}</button>
+              }
+              <button class="shp-edit-btn" (click)="startEdit(n)" title="编辑这条共享节点（完整 JSON）">
+                {{ editingId() === n.id ? '编辑中' : '编辑' }}
+              </button>
+              <button class="shp-del" (click)="remove(n.id)" title="从共享池移除">✕</button>
+            </div>
+            @if (editingId() === n.id) {
+              <div class="shp-edit">
+                <textarea [value]="editText()" (input)="editText.set($any($event.target).value)" spellcheck="false"></textarea>
+                @if (editingVps(); as ev) {
+                  <div class="shp-edit-sync">
+                    @if (ev.sshVerified === false) {
+                      <span class="warn">⚠ 关联 VPS（{{ ev.host }}）SSH 未验证：保存只更新共享节点与台账，需手动处理 SSH 后才可同步远端。</span>
+                    } @else if (n.node['type'] === 'masque-client') {
+                      <label>
+                        <input type="checkbox" [checked]="syncRemoteOnEdit()" (change)="syncRemoteOnEdit.set($any($event.target).checked)" />
+                        <span>保存时同时同步更新远端 VPS（{{ ev.host }}）的 masque-server 配置并重启</span>
+                      </label>
+                    } @else {
+                      <span class="dim small">已关联 VPS（{{ ev.host }}）：保存后将同步更新台账记录</span>
                     }
-                    <div class="shp-io-actions">
-                      <button class="acc" (click)="saveEdit()">保存到共享池</button>
-                      <button (click)="cancelEdit()">取消</button>
-                      <span class="dim small">改的是池里的这条；保存后「新增节点 → 共享池」导入的就是新配置</span>
-                    </div>
                   </div>
                 }
-              }
-            </div>
+                @if (editErr()) {
+                  <div class="shp-edit-err">✗ {{ editErr() }}</div>
+                }
+                <div class="shp-io-actions">
+                  <button class="acc" (click)="saveEdit()">保存到共享池</button>
+                  <button (click)="cancelEdit()">取消</button>
+                  <span class="dim small">改的是池里的这条；保存后「新增节点 → 共享池」导入的就是新配置</span>
+                </div>
+              </div>
+            }
           } @empty {
-            <div class="dim small">共享池还是空的：左边勾选节点（或拖过来）。之后到「新增节点 → 共享池」页签就能选用。</div>
+            <div class="dim small">
+              {{ nodeFilter().trim() ? '没有匹配「' + nodeFilter() + '」的共享节点。' : '共享池还是空的：左边勾选节点（或拖过来），也可从「🛰 远程 VPS」一键添加 client。' }}
+            </div>
           }
         </div>
         @if (note()) {

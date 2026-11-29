@@ -4,7 +4,6 @@ package main
 // 发行版清单、本地 .tar.gz 缓存与解包逻辑见 version_cache.go。
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -190,65 +189,22 @@ func handleVersionDownload(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	req.Version = strings.TrimSpace(strings.TrimPrefix(req.Version, "v"))
-	req.Arch = strings.TrimSpace(req.Arch)
-	if !versionRe.MatchString(req.Version) {
-		fail(w, 400, "版本号不合法（只接受官方形如 1.15.0 / 1.15.0-alpha.15）")
-		return
-	}
-	if !versionArches[req.Arch] {
-		fail(w, 400, "不支持的架构："+req.Arch)
-		return
-	}
-	if !versionVariants[req.Variant] {
-		fail(w, 400, "不支持的变体："+req.Variant+"（可选 musl / glibc / 留空=默认包）")
-		return
-	}
-	key := req.Version + "|" + req.Arch + "|" + req.Variant
-	mu := lockFor(key)
-	mu.Lock()
-	defer mu.Unlock()
-
-	dest := versionCachePath(req.Version, req.Arch, req.Variant)
-	if fi, err := os.Stat(dest); err == nil && fi.Size() > 1<<20 && !req.Force {
-		writeJSON(w, 200, map[string]any{"ok": true, "cached": true, "version": req.Version, "arch": req.Arch,
-			"variant": req.Variant, "size": fi.Size()})
-		return
-	}
-	dir := filepath.Dir(dest)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		fail(w, 500, "建缓存目录失败："+err.Error())
-		return
-	}
-	// 下载到暂存路径：校验通过之前绝不碰 dest。
-	staging := fmt.Sprintf("%s.%d.part", dest, time.Now().UnixNano())
-	defer os.Remove(staging)
-	t0 := time.Now()
-	src, size, err := downloadTo(staging, versionDownloadURL(req.Version, req.Arch, req.Variant))
+	res, code, err := ensureVersionCached(req.Version, req.Arch, req.Variant, req.Force)
 	if err != nil {
-		fail(w, 502, "下载失败（已试过所有镜像）："+err.Error())
+		fail(w, code, err.Error())
 		return
 	}
-	// 校验：能解出 sing-box 二进制才算有效包，同时算 sha256 存档
-	sum, err := tarGzBinarySha(staging)
-	if err != nil {
-		fail(w, 502, "下载内容不是有效的 sing-box 安装包："+err.Error())
+	if res.Cached {
+		writeJSON(w, 200, map[string]any{
+			"ok": true, "cached": true, "version": res.Item.Version, "arch": res.Item.Arch,
+			"variant": res.Item.Variant, "size": res.Item.Size,
+		})
 		return
 	}
-	if err := os.Rename(staging, dest); err != nil {
-		fail(w, 500, "落盘失败："+err.Error())
-		return
-	}
-	meta := cachedVersion{Version: req.Version, Arch: req.Arch, Variant: req.Variant, Size: size, Sha256: sum,
-		At: time.Now().UTC().Format(time.RFC3339), Source: prefixLabel(src)}
-	if raw, err := json.Marshal(meta); err == nil {
-		_ = os.WriteFile(versionMetaPath(req.Version, req.Arch, req.Variant), raw, 0o600)
-	}
-	log.Printf("版本已下载：%s/%s/%s（%d 字节，来源 %s，%.1fs）", req.Version, req.Arch, variantLabel(req.Variant), size, prefixLabel(src), time.Since(t0).Seconds())
 	writeJSON(w, 200, map[string]any{
-		"ok": true, "version": req.Version, "arch": req.Arch, "variant": req.Variant,
-		"size": size, "sha256": sum, "source": prefixLabel(src),
-		"secs": time.Since(t0).Seconds(),
+		"ok": true, "version": res.Item.Version, "arch": res.Item.Arch, "variant": res.Item.Variant,
+		"size": res.Item.Size, "sha256": res.Item.Sha256, "source": res.Item.Source,
+		"secs": res.Secs,
 	})
 }
 

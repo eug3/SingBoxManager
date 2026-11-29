@@ -33,40 +33,62 @@ const (
 
 // vpsRec 一台受管 VPS（SQLite vps 表）
 type vpsRec struct {
-	Host         string `json:"host"`
-	Name         string `json:"name"`
-	User         string `json:"user"`
-	Password     string `json:"password,omitempty"` // 只写不读
-	Port         int    `json:"port"`
-	SNI          string `json:"sni"`
-	ListenPort   int    `json:"listenPort"`
-	AddrPool     string `json:"addrPool"`
-	CertMode     string `json:"certMode"` // self | existing
-	CertPath     string `json:"certPath"`
-	KeyPath      string `json:"keyPath"`
-	Version      string `json:"version"` // 期望部署的 sing-box 版本（从 99 缓存选）
-	State        string `json:"state"`   // new | deployed | failed
-	LastDeployAt string `json:"lastDeployAt"`
-	LastError    string `json:"lastError"`
-	LastLog      string `json:"lastLog"`
-	NodeJSON     string `json:"nodeJson"` // 生成的 masque-client endpoint
-	UpdatedAt    string `json:"updatedAt"`
+	Host             string `json:"host"`
+	Name             string `json:"name"`
+	User             string `json:"user"`
+	Password         string `json:"password,omitempty"` // 只写不读
+	Port             int    `json:"port"`
+	SNI              string `json:"sni"`
+	ListenPort       int    `json:"listenPort"`
+	AddrPool         string `json:"addrPool"`
+	CertMode         string `json:"certMode"` // self | existing
+	CertPath         string `json:"certPath"`
+	KeyPath          string `json:"keyPath"`
+	Version          string `json:"version"` // 期望部署的 sing-box 版本（从 99 缓存选）
+	State            string `json:"state"`   // new | deployed | failed
+	LastDeployAt     string `json:"lastDeployAt"`
+	LastError        string `json:"lastError"`
+	LastLog          string `json:"lastLog"`
+	NodeJSON         string `json:"nodeJson"` // 生成的 masque-client endpoint
+	UpdatedAt        string `json:"updatedAt"`
+	BinPath          string `json:"binPath"`          // 空 = 默认 /opt/sing-box-masque/sing-box（探测可自动识别）
+	ConfigPath       string `json:"configPath"`       // 空 = 默认 /etc/sing-box-masque/config.json
+	ServiceName      string `json:"serviceName"`      // 空 = 默认 sing-box-masque
+	Arch             string `json:"arch"`             // 探测得到的发布架构名（amd64/arm64…）
+	Libc             string `json:"libc"`             // glibc / musl
+	InstalledVersion string `json:"installedVersion"` // 远端实际运行/探测到的版本号
+	HasBackup        bool   `json:"hasBackup"`        // 远端是否存在 <binPath>.prev.gz
+	AutoUpdate       bool   `json:"autoUpdate"`       // 是否开启后台自动更新
+	UpdateChannel    string `json:"updateChannel"`    // prerelease | stable
+	LastCheckAt      string `json:"lastCheckAt"`      // 最近一次版本探测时间
+	LastUpdateAt     string `json:"lastUpdateAt"`     // 最近一次升级/回滚时间
+	LastUpdateStatus string `json:"lastUpdateStatus"` // ok | uptodate | skipped | rolled_back | failed
+	LastUpdateMsg    string `json:"lastUpdateMsg"`    // 最近一次版本检查/更新说明
+	SshVerified      bool   `json:"sshVerified"`      // SSH 连接通道是否已验证可用
+	HasPassword      bool   `json:"hasPassword"`      // 对外输出标记是否已保存 SSH 密码（绝不回传明文）
 }
 
 // vpsReq POST /vps/save|preview|deploy 的请求体（Password 空 = 沿用库里已存的）
 type vpsReq struct {
-	Host       string `json:"host"`
-	Name       string `json:"name"`
-	User       string `json:"user"`
-	Password   string `json:"password"`
-	Port       int    `json:"port"`
-	SNI        string `json:"sni"`
-	ListenPort int    `json:"listenPort"`
-	AddrPool   string `json:"addrPool"`
-	CertMode   string `json:"certMode"`
-	CertPath   string `json:"certPath"`
-	KeyPath    string `json:"keyPath"`
-	Version    string `json:"version"`
+	Host            string  `json:"host"`
+	Name            string  `json:"name"`
+	User            string  `json:"user"`
+	Password        string  `json:"password"`
+	Port            int     `json:"port"`
+	SNI             string  `json:"sni"`
+	ListenPort      int     `json:"listenPort"`
+	AddrPool        string  `json:"addrPool"`
+	CertMode        string  `json:"certMode"`
+	CertPath        string  `json:"certPath"`
+	KeyPath         string  `json:"keyPath"`
+	Version         string  `json:"version"`
+	BinPath         *string `json:"binPath,omitempty"`
+	ConfigPath      *string `json:"configPath,omitempty"`
+	ServiceName     *string `json:"serviceName,omitempty"`
+	AutoUpdate      *bool   `json:"autoUpdate,omitempty"`
+	UpdateChannel   string  `json:"updateChannel"`
+	AllowNoPassword bool    `json:"allowNoPassword,omitempty"`
+	NodeJSON        string  `json:"nodeJson,omitempty"`
 }
 
 // vpsDeployPlan 单次部署的全部入参（纯函数的输入，便于单测）
@@ -370,23 +392,48 @@ echo OK_DEPLOYED`
 // vpsMasquePW 随机 masque 用户密码（16 字节 hex）
 func vpsMasquePW() string { return randomToken(16) }
 
-// maskVps 对外输出：抹掉密码
+// maskVps 对外输出：抹掉密码并标记是否已有密码
 func maskVps(v vpsRec) vpsRec {
-	if v.Password != "" {
+	v.HasPassword = strings.TrimSpace(v.Password) != ""
+	if v.HasPassword {
 		v.Password = "••••••"
+	} else {
+		v.Password = ""
 	}
 	return v
 }
 
 // ---- 请求解析 + 校验 ----
 
-// planFromReq 把请求体转成部署计划（复用库里已有的密码/地址池/密码）
+// planFromReq 把请求体转成部署计划（强制校验 SSH 密码已就绪，用于探测/部署）
 func planFromReq(req vpsReq) (vpsDeployPlan, vpsRec, error) {
+	return planFromReqOpts(req, true)
+}
+
+// planFromReqOpts 把请求体转成部署计划；requirePassword=false 时允许暂存无 SSH 密码的「未验证」VPS
+func planFromReqOpts(req vpsReq, requirePassword bool) (vpsDeployPlan, vpsRec, error) {
 	host := strings.TrimSpace(req.Host)
 	if host == "" {
 		return vpsDeployPlan{}, vpsRec{}, fmt.Errorf("host 不能为空")
 	}
 	old, had := getVps(host)
+	usedPools := []string{}
+	if strings.TrimSpace(req.AddrPool) == "" && (!had || strings.TrimSpace(old.AddrPool) == "") {
+		if list, err := loadVpsList(); err == nil {
+			for _, v := range list {
+				usedPools = append(usedPools, v.AddrPool)
+			}
+		}
+	}
+	return resolvePlanFromReq(req, old, had, usedPools, requirePassword)
+}
+
+// resolvePlanFromReq 纯函数版本：合并请求与已有台账（便于无 DB 状态单测）
+func resolvePlanFromReq(req vpsReq, old vpsRec, had bool, usedPools []string, requirePassword bool) (vpsDeployPlan, vpsRec, error) {
+	host := strings.TrimSpace(req.Host)
+	if host == "" {
+		return vpsDeployPlan{}, vpsRec{}, fmt.Errorf("host 不能为空")
+	}
 	rec := old
 	rec.Host = host
 	rec.Name = strings.TrimSpace(req.Name)
@@ -397,11 +444,15 @@ func planFromReq(req vpsReq) (vpsDeployPlan, vpsRec, error) {
 	if rec.User == "" {
 		rec.User = "root"
 	}
-	rec.Password = strings.TrimSpace(req.Password)
+	rawPass := strings.TrimSpace(req.Password)
+	rec.Password = rawPass
 	if rec.Password == "" && had {
 		rec.Password = old.Password // 空 = 沿用
 	}
-	if rec.Password == "" {
+	if requirePassword && rec.Password == "" {
+		if had {
+			return vpsDeployPlan{}, rec, fmt.Errorf("该 VPS 尚未配置 SSH 密码（未验证），请先填写 SSH 凭据并验证连接")
+		}
 		return vpsDeployPlan{}, rec, fmt.Errorf("首次添加必须填 SSH 密码")
 	}
 	if req.Port > 65535 {
@@ -410,6 +461,18 @@ func planFromReq(req vpsReq) (vpsDeployPlan, vpsRec, error) {
 	rec.Port = req.Port
 	if rec.Port <= 0 {
 		rec.Port = 22
+	}
+	if !had {
+		rec.SshVerified = false
+	} else if rec.Password == "" || rec.User != old.User || rec.Port != old.Port || (rawPass != "" && rawPass != old.Password) {
+		rec.SshVerified = false
+	}
+	if nj := strings.TrimSpace(req.NodeJSON); nj != "" {
+		var parsed map[string]any
+		if err := json.Unmarshal([]byte(nj), &parsed); err != nil || len(parsed) == 0 {
+			return vpsDeployPlan{}, rec, fmt.Errorf("nodeJson 必须是合法的 JSON 对象")
+		}
+		rec.NodeJSON = nj
 	}
 	rec.SNI = strings.TrimSpace(req.SNI)
 	if rec.SNI == "" {
@@ -431,13 +494,7 @@ func planFromReq(req vpsReq) (vpsDeployPlan, vpsRec, error) {
 		rec.AddrPool = old.AddrPool
 	}
 	if rec.AddrPool == "" {
-		used := []string{}
-		if list, err := loadVpsList(); err == nil {
-			for _, v := range list {
-				used = append(used, v.AddrPool)
-			}
-		}
-		rec.AddrPool = nextAddrPool(used)
+		rec.AddrPool = nextAddrPool(usedPools)
 		if rec.AddrPool == "" {
 			return vpsDeployPlan{}, rec, fmt.Errorf("172.20.0.0/16 地址池已用尽，请手工指定")
 		}
@@ -457,6 +514,26 @@ func planFromReq(req vpsReq) (vpsDeployPlan, vpsRec, error) {
 	rec.Version = strings.TrimSpace(req.Version)
 	if rec.Version == "" && had {
 		rec.Version = old.Version
+	}
+	if req.BinPath != nil {
+		rec.BinPath = strings.TrimSpace(*req.BinPath)
+	}
+	if req.ConfigPath != nil {
+		rec.ConfigPath = strings.TrimSpace(*req.ConfigPath)
+	}
+	if req.ServiceName != nil {
+		rec.ServiceName = strings.TrimSuffix(strings.TrimSpace(*req.ServiceName), ".service")
+	}
+	if err := validateVpsLayout(rec.BinPath, rec.ConfigPath, rec.ServiceName); err != nil {
+		return vpsDeployPlan{}, rec, err
+	}
+	if req.AutoUpdate != nil {
+		rec.AutoUpdate = *req.AutoUpdate
+	}
+	if strings.TrimSpace(req.UpdateChannel) != "" {
+		rec.UpdateChannel = normalizeUpdateChannel(req.UpdateChannel)
+	} else if rec.UpdateChannel == "" {
+		rec.UpdateChannel = "prerelease"
 	}
 	// masque 用户密码：沿用已部署的（从 nodeJson 里取），否则新生成
 	maskPW := ""

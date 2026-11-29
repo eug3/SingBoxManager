@@ -55,7 +55,13 @@ export class SharedPoolService {
       const nodes = Array.isArray(st.nodes)
         ? st.nodes
             .filter((n) => n && typeof n.tag === 'string' && n.node && typeof n.node === 'object')
-            .map((n) => ({ ...n, kind: n.kind === 'endpoint' ? 'endpoint' : 'outbound' }) as PoolNode)
+            .map((n) => ({
+              ...n,
+              sourceApi: typeof n.sourceApi === 'string' ? n.sourceApi : '',
+              sourceName: typeof n.sourceName === 'string' ? n.sourceName : '',
+              vpsHost: typeof n.vpsHost === 'string' && n.vpsHost.trim() ? n.vpsHost.trim() : undefined,
+              kind: n.kind === 'endpoint' ? 'endpoint' : 'outbound',
+            }) as PoolNode)
         : [];
       const rules = Array.isArray(st.rules)
         ? (st.rules as Partial<PoolRules>[])
@@ -103,6 +109,7 @@ export class SharedPoolService {
       id: same?.id ?? newPoolId(),
       sourceApi: source.api,
       sourceName: source.name || source.api,
+      vpsHost: same?.vpsHost,
       tag,
       kind,
       node: structuredClone(node),
@@ -110,6 +117,94 @@ export class SharedPoolService {
     };
     this.save({ nodes: same ? list.map((n) => (n.id === same.id ? entry : n)) : [entry, ...list] });
     return { ok: true, dup: !!same };
+  }
+
+  /** 按关联 VPS 主机查找共享节点 */
+  findByVpsHost(host: string): PoolNode | undefined {
+    const h = String(host ?? '').trim();
+    if (!h) return undefined;
+    return this.nodes().find((n) => n.vpsHost === h || (!n.vpsHost && n.sourceApi === 'vps:' + h));
+  }
+
+  /** 将远程 VPS 推导出的 client 节点写入或更新到共享节点池，并绑定 vpsHost */
+  upsertVpsClient(
+    host: string,
+    node: AnyObj,
+    kind: PoolKind = 'endpoint',
+  ): { ok: boolean; id?: string; tag?: string; renamed?: boolean; updated?: boolean; reason?: string } {
+    const h = String(host ?? '').trim();
+    if (!h) return { ok: false, reason: '缺少 VPS 主机名' };
+    if (!node || typeof node !== 'object') return { ok: false, reason: '节点配置为空' };
+    const type = String(node['type'] ?? '').trim();
+    if (!type || type === 'selector' || type === 'urltest' || type === 'direct' || type === 'block') {
+      return { ok: false, reason: `不支持的节点类型「${type || '空'}」` };
+    }
+    const rawTag = String(node['tag'] ?? '').trim();
+    if (!rawTag) return { ok: false, reason: '节点缺少 tag' };
+    const server = String(node['server'] ?? '').trim();
+    if (!server) return { ok: false, reason: '节点缺少 server' };
+
+    const list = this.nodes();
+    const fp = nodeFingerprint(node, kind);
+    const existing = this.findByVpsHost(h) ?? list.find((n) => !n.vpsHost && nodeFingerprint(n.node, n.kind) === fp);
+    const taken = new Set(list.filter((n) => n.id !== existing?.id).map((n) => n.tag));
+    let finalTag = rawTag;
+    if (taken.has(finalTag)) {
+      let picked = '';
+      for (let i = 2; i <= 20; i++) {
+        const cand = `${rawTag}-${i}`;
+        if (!taken.has(cand)) {
+          picked = cand;
+          break;
+        }
+      }
+      finalTag = picked || `${rawTag}-${Date.now().toString(36).slice(-4)}`;
+    }
+    const cloned = { ...structuredClone(node), tag: finalTag } as AnyObj;
+    const entry: PoolNode = {
+      id: existing?.id ?? newPoolId(),
+      sourceApi: existing?.sourceApi || 'vps:' + h,
+      sourceName: existing?.sourceName || '',
+      vpsHost: h,
+      tag: finalTag,
+      kind,
+      node: cloned,
+      addedAt: existing?.addedAt ?? Date.now(),
+    };
+    this.save({ nodes: existing ? list.map((n) => (n.id === existing.id ? entry : n)) : [entry, ...list] });
+    return { ok: true, id: entry.id, tag: finalTag, renamed: finalTag !== rawTag, updated: !!existing };
+  }
+
+  /** 将共享池里的节点绑定到远程 VPS 主机（同 host 之前的旧绑定自动解绑） */
+  linkNodeToVps(id: string, host: string): { ok: boolean; reason?: string } {
+    const h = String(host ?? '').trim();
+    if (!h) return { ok: false, reason: 'host 不能为空' };
+    const list = this.nodes();
+    if (!list.some((n) => n.id === id)) return { ok: false, reason: '池里找不到这条共享节点' };
+    this.save({
+      nodes: list.map((n) => {
+        if (n.id === id) return { ...n, vpsHost: h };
+        if (n.vpsHost === h) return { ...n, vpsHost: undefined };
+        return n;
+      }),
+    });
+    return { ok: true };
+  }
+
+  /** 解除与指定 VPS 主机的关联（保留共享节点本身） */
+  unlinkVpsHost(host: string): void {
+    const h = String(host ?? '').trim();
+    if (!h) return;
+    const list = this.nodes();
+    if (!list.some((n) => n.vpsHost === h)) return;
+    this.save({
+      nodes: list.map((n) => (n.vpsHost === h ? { ...n, vpsHost: undefined } : n)),
+    });
+  }
+
+  /** 扁平共享节点列表（不按来源分组，按 tag 排序） */
+  nodesList(): PoolNode[] {
+    return [...this.nodes()].sort((a, b) => a.tag.localeCompare(b.tag));
   }
 
   /** 编辑池里的节点（整体替换 JSON；tag 改了也允许，同来源同 tag 的去重口径不变） */
@@ -278,7 +373,7 @@ export class SharedPoolService {
       const st = JSON.parse(text) as Partial<PoolState>;
       const incoming = Array.isArray(st?.nodes) ? (st!.nodes as PoolNode[]) : [];
       const valid = incoming.filter(
-        (n) => n && typeof n.tag === 'string' && n.node && typeof n.node === 'object' && typeof n.sourceApi === 'string',
+        (n) => n && typeof n.tag === 'string' && n.node && typeof n.node === 'object',
       );
       const incomingRulesRaw = Array.isArray((st as PoolState)?.rules) ? (st as PoolState).rules : [];
       const incomingRules = incomingRulesRaw.filter(
@@ -290,16 +385,21 @@ export class SharedPoolService {
       const list = [...this.nodes()];
       let added = 0;
       for (const n of valid) {
+        const vh = typeof n.vpsHost === 'string' && n.vpsHost.trim() ? n.vpsHost.trim() : undefined;
+        const sa = typeof n.sourceApi === 'string' ? n.sourceApi : vh ? 'vps:' + vh : '';
         const entry: PoolNode = {
           id: n.id || newPoolId(),
-          sourceApi: n.sourceApi,
-          sourceName: n.sourceName || n.sourceApi,
+          sourceApi: sa,
+          sourceName: typeof n.sourceName === 'string' ? n.sourceName : '',
+          vpsHost: vh,
           tag: n.tag,
           kind: n.kind === 'endpoint' ? 'endpoint' : 'outbound',
           node: structuredClone(n.node),
           addedAt: n.addedAt || Date.now(),
         };
-        const i = list.findIndex((x) => x.sourceApi === entry.sourceApi && x.tag === entry.tag);
+        const i = list.findIndex(
+          (x) => (vh && x.vpsHost === vh) || (x.sourceApi === entry.sourceApi && x.tag === entry.tag),
+        );
         if (i >= 0) list[i] = entry;
         else {
           list.unshift(entry);

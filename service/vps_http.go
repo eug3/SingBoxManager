@@ -54,6 +54,8 @@ func handleVpsList(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
 		"ok": true, "items": items, "cache": pkgs,
 		"nextAddrPool": nextAddrPool(used),
+		"autoUpdate":   currentVpsAutoUpdateCfg(),
+		"latest":       peekLatestVersions(),
 	})
 }
 
@@ -69,7 +71,9 @@ func handleVpsSave(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	_, rec, err := planFromReq(req)
+	old, had := getVps(strings.TrimSpace(req.Host))
+	requirePw := !req.AllowNoPassword && !(had && strings.TrimSpace(old.Password) == "" && strings.TrimSpace(req.Password) == "")
+	_, rec, err := planFromReqOpts(req, requirePw)
 	if err != nil {
 		fail(w, 400, err.Error())
 		return
@@ -118,7 +122,7 @@ func handleVpsPreview(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	plan, rec, err := planFromReq(req)
+	plan, rec, err := planFromReqOpts(req, false)
 	if err != nil {
 		fail(w, 400, err.Error())
 		return
@@ -230,7 +234,26 @@ func handleVpsProbe(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	writeJSON(w, 200, map[string]any{"ok": true, "probe": p})
+	resp := map[string]any{"ok": true, "probe": p}
+	if dbRec, had := getVps(rec.Host); had && dbRec.User == rec.User && dbRec.Port == rec.Port && dbRec.Password == rec.Password {
+		now := time.Now().UTC().Format(time.RFC3339)
+		dbRec.SshVerified = true
+		if p.Arch != "" {
+			dbRec.Arch = unameArch(p.Arch)
+		}
+		if p.Libc != "" {
+			dbRec.Libc = p.Libc
+		}
+		if ver := parseSingboxVersion(p.ExistingVer); ver != "" && dbRec.InstalledVersion == "" {
+			dbRec.InstalledVersion = ver
+		}
+		dbRec.LastCheckAt = now
+		dbRec.UpdatedAt = now
+		if err := saveVps(dbRec); err == nil {
+			resp["item"] = maskVps(dbRec)
+		}
+	}
+	writeJSON(w, 200, resp)
 }
 
 // adoptedVpsCfg 从远端已有 masque 配置里"接管"的字段：重装时沿用，才不会踢掉现网节点
@@ -243,10 +266,11 @@ type adoptedVpsCfg struct {
 	AddrPool   string
 }
 
-// readRemoteConfigRaw 读远端 config.json 原文（读不到返回 false）
+// readRemoteConfigRaw 读远端配置原文（优先自定义/已识别 ConfigPath，默认 /etc/sing-box-masque/config.json；读不到返回 false）
 func readRemoteConfigRaw(rec vpsRec) (string, bool) {
+	layout, _ := resolveVpsLayout(rec)
 	out, err := sshExec(rec.Host, vpsCred(rec),
-		"cat "+vpsRemoteDir+"/config.json 2>/dev/null", nil, 20*time.Second)
+		"cat "+shq(layout.ConfigPath)+" 2>/dev/null", nil, 20*time.Second)
 	if err != nil || strings.TrimSpace(out) == "" {
 		return "", false
 	}
@@ -386,7 +410,7 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	plan, rec, err := planFromReq(req)
+	plan, rec, err := planFromReqOpts(req, false)
 	if err != nil {
 		fail(w, 400, err.Error())
 		return
@@ -405,6 +429,7 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 502, resp)
 		return
 	}
+	rec.SshVerified = true
 	resp["probe"] = probe
 	if !probe.HasSystemd {
 		resp["error"] = "目标没有 systemd，本功能只支持 systemd 的 Linux（Debian/Ubuntu 等）"
@@ -513,10 +538,15 @@ func handleVpsDeploy(w http.ResponseWriter, r *http.Request) {
 	node := masqueClientEndpoint(plan.Tag, srv, rec.SNI, plan.ListenPort, plan.MasquePassword)
 	nodeJSON, _ := json.Marshal(node)
 	rec.State = "deployed"
+	rec.SshVerified = true
 	rec.LastError = ""
 	rec.LastDeployAt = time.Now().UTC().Format(time.RFC3339)
 	rec.LastLog = resp["log"].(string)
 	rec.NodeJSON = string(nodeJSON)
+	rec.Arch = unameArch(probe.Arch)
+	rec.Libc = probe.Libc
+	rec.InstalledVersion = pkg.Version
+	rec.LastCheckAt = rec.LastDeployAt
 	rec.UpdatedAt = rec.LastDeployAt
 	if err := saveVps(rec); err != nil {
 		log.Printf("警告：部署成功但台账保存失败：%v", err)
