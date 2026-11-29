@@ -1,68 +1,64 @@
 ---
 type: concept
 title: Rule-Set Bucket Model
-description: The domain model of rule buckets — naming whitelist, .json/.srs pairing, the allowed rule keys, bucket ordering and shadow-bucket semantics on routers, the 60s remote-pull effect, and bucket lifecycle (create/rename/delete, local-only rule-sets).
-tags: [rule-set, buckets, shadow-buckets, ordering, lifecycle, semantics]
+description: The domain model of rule buckets — naming whitelist, .json/.srs pairing, the four allowed rule keys, bucket ordering/shadow-bucket semantics on routers, the 60s remote-pull effect, and bucket lifecycle (create/rename/delete, local-only rule-sets).
+tags: [rule-sets, buckets, ordering-semantics, shadow-buckets, lifecycle]
 ---
 
 # Rule-Set Bucket Model
 
-A **bucket** is one rule-set file pair on the NAS (`<tag>.json` source +
-`<tag>.srs` compiled binary), referenced by routers as remote rule-sets
-with `update_interval: 1m`. Content changes publish through
-[/publish](../workflows/publish-rule-bucket.md) and propagate in ≤60 s
-**with zero restart**; routers re-pull only when the file hash changes
-(touch without change does nothing).
-
-## Invariants enforced in code
-
-- Names must match `^(rs-[a-z0-9-]+|bard-domains)$` (`bucketRe`,
-  config.go) — prevents arbitrary-path writes to the NAS; the file
-  whitelist `rsFileRe` guards every read too.
-- `/publish` accepts only rule documents whose keys are in the
-  server's `ruleKeys` whitelist — domain/domain_suffix/domain_keyword/
-  ip_cidr, non-empty string arrays (per-index validation errors).
-  The frontend pre-check (`vault.service ALLOWED`) is intentionally
-  wider and shows issues instantly; the server remains the authority.
-- `.json` and `.srs` are always written as a pair; rename/delete moves
-  both. `rule-set create` writes only the empty `.json` (an empty doc
-  can't compile) — the editor tells users to fill + publish.
-- Only buckets with a `.json` source appear in the rule editor's file
-  tree; `.srs`-only artifacts are hidden compile outputs.
+A **bucket** is a pair of files on the NAS: `<name>.json` (source) and
+`<name>.srs` (compiled binary), always written together. Names must
+match `^(rs-[a-z0-9-]+|bard-domains)$` (server `bucketRe`, mirrored in
+rule-editor.ts) — this prevents arbitrary path writes onto the share.
+`/publish` accepts only pure rule buckets whose rules use the four
+server-side keys (`domain`, `domain_suffix`, `domain_keyword`,
+`ip_cidr`) with non-empty string arrays; the frontend pre-check allows
+a wider set but the server gate is authoritative. Full route-rule
+changes belong to config.json, not buckets.
 
 ## Ordering & shadow-bucket semantics
 
-Routers evaluate `route.rules` **in order**; entries inside a bucket
-are OR'd. Runbook bucket table: ~23 numbered buckets where position
-carries meaning. **Shadow buckets** (`rs-custom-2`, `rs-openai-2`,
-`rs-custom-3` — one or two duplicate entries) exist purely to hold
-order positions: e.g. googleapis must hit `bard` before the later
-keyword bucket, youtube-upload must hit the IPLC bucket at its
-position. Moving entries between buckets, or merging a shadow bucket
-into its main bucket, **changes evaluation semantics** — any structural
-change requires re-running the domain+IP dual-dimension equivalence
-verification (the historical trap: pure-IP rules pass domain-only
-testing falsely — the telegram range incident).
+Routers evaluate `route.rules` **in order**; bucket entries are
+OR-inside. The ~35 rules map onto ~23 buckets in a fixed order. Some
+buckets exist only as **shadow buckets** (`rs-custom-2`, `rs-openai-2`,
+`rs-custom-3`): one-or-two duplicate entries pinned at a specific
+position so a keyword hit lands in the right outbound at the right
+point (googleapis must fall to bard *first*; youtube uploads must hit
+IPLC). Moving entries between buckets — or merging shadow buckets into
+their parents — changes evaluation order semantics and **requires
+re-running the domain+IP dual-dimension equivalence check** (pure-IP
+rules are invisible to domain-only tests; this bit once when telegram
+IP ranges jumped ahead of rs-tg).
 
-## Local-only rule-sets
+## The 60-second effect model
 
-`cn_ip`/`hk_ip` etc. live only on the routers (local `.srs`), never on
-the NAS — they're entries in the routers' configs, not in the bucket
-system, and are documented as "本地保留" in runbook §4.
+Routers hold `type: remote` rule_sets with `update_interval: 1m`;
+content changes are detected by hash, so **publishes need no restart**
+and no downtime. Gotchas: touching a file without changing content
+doesn't trigger re-pull (recompiling always changes bytes); NAS nginx
+caches handles ~1 min. **Local-only rule-sets** (`cn_ip`, `hk_ip`, etc.)
+live on the routers themselves, not the NAS — they're invisible to this
+pipeline.
 
-## Lifecycle endpoints (buckets.go / files.go)
+## Lifecycle (buckets.go / files.go, driven by rule-editor's file tree)
 
-`GET /rule-set/index` (public listing straight from the storage
-directory — the UI's tree follows bucket changes automatically),
-`POST /rule-set/create`, `POST /rule-set/rename` (409 on collision),
-`DELETE /rule-set/<bucket>.json`. Write ops authenticate via page
-same-origin or key (`bucketWriteAuth`). The rule-editor tab drives all
-of it, publishing via `/publish` after Monaco edits (strict JSON, no
-comments).
+| Action | Endpoint | Semantics |
+|---|---|---|
+| list | `GET /rule-set/index` | live directory listing; only buckets with `.json` appear (`.srs`-only artifacts hidden) |
+| create | `POST /rule-set/create` | writes only `.json` (empty rules can't compile); duplicate → 409 |
+| rename | `POST /rule-set/rename` | moves `.json` **and** `.srs`; target exists → 409 |
+| delete | `DELETE /rule-set/<b>.json` | removes both files |
+
+Write actions accept a page same-origin call or a key (same auth family
+as /publish). The console's rule-set-create dialog deliberately does
+**not** create NAS bucket files — it looks buckets up via `/rule-set/index`
+and tells the user to create and publish them in the rule editor first,
+avoiding router-side 404 pulls.
 
 ## Related pages
 
 - [Publish Rule Bucket Flow](../workflows/publish-rule-bucket.md) — the write path.
-- [Rule Storage (ShareFS)](storage-sharefs.md) — the atomic file layer.
-- [System Overview & Topology](../architecture/overview.md) — the 60 s pull in context.
-- [Testing & Verification](../testing/verification.md) — the dual-dimension equivalence rule.
+- [System Overview & Topology](../architecture/overview.md) — where buckets sit.
+- [Router Config Apply Flow](router-config-apply.md) — the structural-change channel.
+- [Angular Console Architecture](../architecture/console-frontend.md) — the rule editor main tab.

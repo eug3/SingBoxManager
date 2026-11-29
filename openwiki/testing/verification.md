@@ -2,70 +2,54 @@
 type: testing
 title: Testing & Verification
 description: How changes are verified before deploy — Go unit/regression tests, the console ops regression runner over bundled pure functions, real-router fixtures policy, the mock clash_api server, and the pre-deploy checklist.
-tags: [testing, go-test, ops-tests, fixtures, mock-clash, pre-deploy]
+tags: [testing, verification, go-test, ops-tests, mock-clash, checklist]
 ---
 
 # Testing & Verification
 
 ## Go suites (`cd service && go test ./...`)
 
-- **service_test** — pure-function guards.
-- **rules_summary_test** — route-rule summarization.
-- **equivalence_test** — regression guards for refactors: client-roster
-  merge (lease/ARP precedence, zero-MAC drop), public-rules rewrite +
-  base normalization, password-reuse semantics, remote-script markers.
-- **db_perm_test** — the SQLite sidecar permission incident (dir 0700,
-  db/-wal/-shm 0600).
-- **httpx_test / login_test / ssh_console_test / vps_test** — helper
-  contracts, login fail-closed paths, session/targets, deploy-plan
-  functions.
+| Suite | Guards |
+|---|---|
+| service_test.go | pure functions |
+| rules_summary_test.go | route-rule summarization |
+| equivalence_test.go | client-roster merge (leases+ARP), public-rules rewrite, password-reuse semantics, remote-script markers |
+| httpx_test.go / login_test.go / db_perm_test.go / ssh_console_test.go / vps_test.go | helpers, login gate incl. fail-closed, db sidecar permissions, session limits, VPS planning |
 
 Deploy gates: `gofmt -l .` empty, `go vet ./...` clean, tests green.
 
-## Console ops runner (`npm run test:ops`)
+## Console ops regression (`npm run test:ops`)
 
-`test/run-ops-tests.mjs` esbuild-bundles `config-ops.ts`,
-`shared-pool.service.ts`, `vps-model.ts` to ESM, then asserts
-`test/ops/*.mjs`: fingerprint, pool-nodes/pool-rules/pool-override,
-group-apply, detach, rule-applied, format-casing, cond-merge,
-string-rule-set, tun-exclude, vps-model (~180 assertions with fixtures).
+`test/run-ops-tests.mjs` bundles `config-ops.ts`,
+`shared-pool.service.ts` and `vps-model.ts` to ESM with esbuild, then
+runs `test/ops/*.mjs` — 12 modules covering fingerprint, pool
+nodes/rules/override, rule-applied, group-apply, detach, format-casing,
+cond-merge, string-rule-set, tun-exclude, vps-model. Fixture-dependent
+cases (`test/ops/fixtures/router-*.json`) **skip when absent**; the
+fixtures contain real node secrets and must never be committed
+(gitignored; sanitized FAKE- placeholders since 2026-11-28).
 
-**Fixture policy**: fixture-dependent cases (cond-merge, string-rule-set)
-skip when `test/ops/fixtures/router-32.json` is absent; fixtures hold
-real node secrets and are gitignored — the committed sample versions use
-`FAKE-…` placeholders so structure tests still run. Never commit real
-fixtures.
+## Mock acceptance without routers
 
-## Acceptance modes for UI work
+`node scripts/mock_clash.mjs` serves a fake clash_api (~420 connections
+with natural-expiry and zombie samples) plus the ng build at
+127.0.0.1:8080 — run the full console with backend address
+`http://127.0.0.1:8080` for data-shape-heavy pages (connections
+browser, flow view).
 
-- **mock_clash.mjs** — fake clash_api with ~420 connections (natural
-  churn + zombie samples) while serving the ng build at
-  `127.0.0.1:8080`; full console runs without routers (backend address =
-  `http://127.0.0.1:8080`). For data-shape-heavy pages (connections
-  browser) and pre-deploy screenshots.
-- **Real-browser closed loop** after deploy: gate → read → form edit →
-  stage → check → apply → revert. No component-level unit tests exist;
-  this loop plus the ops runner is the UI acceptance bar.
-- Type gate: `npx tsc --noEmit -p tsconfig.app.json` (0 errors).
+## Pre-deploy checklist (docs/architecture.md §5)
 
-## Pre-deploy checklist
-
-1. `gofmt -l` / `go vet` / `go test` (service changes).
-2. `ng build` without ERROR (frontend changes).
-3. `npm run test:ops` all-pass.
-4. Deploy per unit (see [Deployment](../operations/deployment.md)).
-5. `scripts/check.sh` green (basic 13 / full with credentials 23 items).
-6. Post-apply re-check: `/version` 200, api port reachable, egress 204.
-
-## The rule-semantics rule
-
-Any bucket restructuring requires the **domain+IP dual-dimension
-equivalence check** — IP-only rules pass falsely under domain-only
-testing (historical incident: telegram IP ranges jumped ahead of rs-tg).
-Keep structural rule edits backed by both dimensions before publishing.
+1. `ng build` zero ERROR; Go fmt/vet/test green; `tsc --noEmit` clean.
+2. Real-browser closed loop after deploy: gate → read → form → stage →
+   validate → apply → revert.
+3. Post-apply re-check: clash `/version` 200, API port reachable,
+   egress probe 204.
+4. **Rule-semantics rule**: any bucket restructuring requires the
+   domain+IP dual-dimension equivalence check — IP-only test traffic
+   gives a false pass under domain-only testing (historical incident).
 
 ## Related pages
 
-- [Angular Console Architecture](../architecture/console-frontend.md) — the ops-tested pure modules.
-- [Health Checks & Rollback](../operations/health-checks-and-rollback.md) — post-deploy checks.
-- [Rule-Set Bucket Model](../concepts/rule-set-buckets.md) — shadow-bucket semantics.
+- [Angular Console Architecture](../architecture/console-frontend.md) — the modules under test.
+- [Deployment & Release Units](../operations/deployment.md) — what ships after verification.
+- [Health Checks & Rollback](../operations/health-checks-and-rollback.md) — the after-deploy half.

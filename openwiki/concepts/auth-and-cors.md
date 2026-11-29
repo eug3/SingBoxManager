@@ -1,80 +1,69 @@
 ---
 type: concept
 title: Auth, Secrets & CORS Model
-description: The layered credential model (VAULT_KEY, per-backend clash secrets, router SSH credentials, login sessions), the dual /router/* auth scheme validated against router /version, exact-origin CORS requirements, and the public/private boundary.
-tags: [auth, cors, secrets, login-gate, vault-key, session]
+description: The layered credential model (VAULT_KEY, per-backend clash secrets, router SSH credentials), the dual /router/* auth scheme validated against router /version, exact-origin CORS requirements, and the public/private boundary.
+tags: [auth, secrets, cors, login-gate, credentials, security]
 ---
 
 # Auth, Secrets & CORS Model
 
-## Credential layers
+## Three credential layers
 
-| Credential | Lives in | Who can read |
+| Credential | Lives at | Visible to |
 |---|---|---|
-| `VAULT_KEY` | `/etc/vault-edit.env` (0600, systemd env) | service process only |
-| clash secret (per router) | browser localStorage + router config | page user |
-| router SSH user/password | SQLite `routers` table (0600 dir/file) | service only; never echoed |
-| login password | `/etc/vault-edit/login.json` (0600) | service; never logged |
+| `VAULT_KEY` (publish auth) | admin host `/etc/vault-edit.env` (0600) | service process only |
+| clash secret (router management key) | browser localStorage + router config.json | page user |
+| router SSH user/password | **SQLite `routers` table** (`/etc/vault-edit/sbm.db`, 0600 dir, WAL sidecars also 0600) | service process only; never echoed back, cleared from page memory after submit |
 
-## /router/* auth rule — "能访问 clash_api 就是有密钥"
+On top sits the **single-password login gate** (login.go, 2026-11-28):
+cookie `sbm_session = v1.<expiry>.<HMAC-SHA256(exp|password-hash)>`,
+HttpOnly SameSite=Lax, default 7 days. Changing the password
+immediately invalidates all cookies (hash is in the HMAC). Config
+`/etc/vault-edit/login.json` (0600); if unreadable/empty the service is
+**fail-closed** — a random unlogged password makes page login fail but
+service continue; `/health` and `X-Vault-Key` script traffic still work.
+The password is never printed to logs. Passthroughs: `/login`,
+`/logout`, `/health`, favicon, and any request with the correct
+`X-Vault-Key` (scripts, publish chain, console API calls).
 
-The presented key is valid if it equals `VAULT_KEY`, **or** the router's
-own clash_api accepts it: the server calls
-`http://<router>:9090/version` with `Authorization: Bearer <key>` —
-200 passes (router_http.go `routerKeyValid`). So the console sends
-`X-Vault-Key = that backend's clash key` (router.service.ts) and users
-never manage a second credential. Handler order matters: pickRouter
-**before** auth, because the "credentials not configured" 400 is a
-frontend gate trigger.
+## The `/router/*` dual-key rule
 
-`/publish` differs: page same-origin calls pass without a key
-(Origin/Referer in `allowOrigins`); scripts use `X-Vault-Key`.
-Bucket write ops share this dual scheme via `bucketWriteAuth`.
+User-settled principle: **whoever can reach clash_api has the key**.
+The server validates the presented key by calling the target router's
+`/version` with it — 200 passes. `VAULT_KEY` also works directly.
+The frontend sends `X-Vault-Key: keyFor(backend)` (router.service.ts).
+`/publish` remains stricter: only `VAULT_KEY` (or a same-origin page
+call — Origin/Referer against `allowOrigins`, so bucket writes never
+require the clash key).
 
-## The login gate (login.go, 2026-11-28)
+## The CORS contract
 
-Single-password, no username. Session cookie
-`sbm_session = v1.<exp>.<HMAC-SHA256(exp|password-hash)>`, HttpOnly,
-SameSite=Lax, 7 days; changing the password instantly invalidates old
-cookies. Exemptions: `/login /logout /health /favicon.ico` and any
-request with a correct `X-Vault-Key` (script/publish lanes unaffected).
-**Fail-closed**: unreadable/broken/empty-password config → random
-in-memory password (page login always fails, service stays up, logs
-warn) — the old silent fallback to a public default was a real incident.
-Passwords never hit logs (early versions printed the default on every
-start — fixed).
-
-## CORS contract
-
-Browsers talk **directly** to each router's clash_api, so every router's
-`access_control_allow_origin` must list the exact page origins. The
-triangulation must stay consistent:
-
-`models.ts PAGE_ORIGINS` ↔ `service/config.go allowOrigins` ↔ each
-router's clash_api whitelist (currently the 99 LAN and EasyTier origins
-plus the legacy dash origin on routers).
-
-Origins are exact `scheme://host:port` — never CIDR. WebSocket auth uses
-`?token=` query (sing-box reads only that). Changing a page origin
-requires syncing all three places; a mismatch shows the trust-origin
-banner in the console and browser-side blocks regardless of server
-health (a classic false-negative trap: probes return 200, browser
-doesn't).
+Browsers hit routers' clash_api directly, so each router's
+`access_control_allow_origin` must list the **exact page origins** —
+`PAGE_ORIGINS` in console `models.ts` ↔ `allowOrigins` in
+service/config.go ↔ router config must stay identical. Origins are
+exact `scheme://host:port`, never CIDR. WebSocket auth uses `?token=`
+(sing-box reads only the query param). On mismatch the console shows a
+trust banner; the browser blocks the calls regardless of server probes
+being green (classic misdiagnosis — runbook pit 9).
 
 ## Security invariants
 
-- No secrets in repo or wiki; rotation order: router secrets → env file
-  → restart vault-edit → restart routers → refill page keys.
-- Public surface is read-only desensitized homepage + buckets;
+- No secrets in repo, wiki, or binary; login failures don't leak the
+  password to logs.
+- Public surface is read-only: homepage + rule-set + zashboard;
   `/edit/` must 404 publicly (check.sh asserts).
-- Service listens internal-only (`LISTEN :9099` never 0.0.0.0 on public
-  interfaces); the :9098 files port is the only co-exposable surface.
-- History note: an old key leaked via a deleted Python file's git
-  history — rotation is a standing runbook item.
+- `/router/*` SSH orchestration only targets hosts in `ROUTER_HOSTS`;
+  the browser SSH console only opens sessions to **enrolled** machines
+  (routers + VPS ledger) — never an arbitrary jump host.
+- Key rotation must sync: router configs → admin env → restart
+  vault-edit → restart routers → re-fill page keys. Rotation is
+  **pending**: an old key leaked via a deleted Python file's git
+  history (runbook §7).
 
 ## Related pages
 
-- [System Overview & Topology](../architecture/overview.md) — the boundary.
-- [Router Config Apply Flow](../workflows/router-config-apply.md) — the gated channel.
-- [Health Checks & Rollback](../operations/health-checks-and-rollback.md) — the 401 failure mode.
-- [Angular Console Architecture](../architecture/console-frontend.md) — PAGE_ORIGINS consumer.
+- [Go Service (vault-edit) Module Map](../architecture/service-modules.md) — where the gates live.
+- [Router Config Apply Flow](../workflows/router-config-apply.md) — the auth consumer.
+- [SQLite Persistence](persistence-sqlite.md) — credential storage details.
+- [Health Checks & Rollback](../operations/health-checks-and-rollback.md) — how check.sh verifies all of this.

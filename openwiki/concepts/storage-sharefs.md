@@ -2,56 +2,62 @@
 type: concept
 title: Rule Storage (ShareFS)
 description: The ShareFS storage abstraction (share.go) — smb/sftp/local implementations, atomic tmp+rename writes, session reuse and retry, hot-swappable runtime config (sharecfg), and the separate read-only file port.
-tags: [sharefs, smb, sftp, local, atomic-write, hot-swap, files-port]
+tags: [sharefs, smb, sftp, atomic-write, hot-swap, files-server]
 ---
 
 # Rule Storage (ShareFS)
 
-## The interface contract
+`share.go` defines the minimal interface the whole service codes
+against:
 
-`ShareFS` (share.go) is the minimal file interface every backend must
-satisfy: `ReadFile` returns content **plus FileInfo** (for
-Last-Modified), `WriteFile` must be atomic (temp-name + rename so
-routers never pull a half-written file), `List` returns all entries,
-`Stat`, `Remove`, and `Describe` (human-readable, feeds /health and
-logs).
+```go
+type ShareFS interface {
+    ReadFile(name string) ([]byte, os.FileInfo, error) // FileInfo for Last-Modified
+    WriteFile(name string, data []byte) error          // MUST be atomic
+    Stat(name string) (os.FileInfo, error)
+    List() ([]os.FileInfo, error)
+    Remove(name string) error
+    Describe() string
+}
+```
 
-## Three implementations, chosen by SHARE_MODE
+**WriteFile contract**: implementations write to a temp name then
+rename, so routers never pull a half-written file. Three
+implementations selected by `SHARE_MODE` (or the hot config):
 
 | Mode | Implementation | Notes |
 |---|---|---|
-| `smb` (default) | pure-Go SMB2 (`cloudsoda/go-smb2`) direct to NAS :445 | no kernel mount needed; NAS share is guest/sec=none so zero credentials by default |
-| `sftp` | `pkg/sftp` + `x/crypto/ssh` | for NAS-with-SSH-only; password or key |
-| `local` | plain directory on the admin host | the legacy `/mnt/hdd` cifs-mount usage |
-
-Session resilience: the SMB session is kept in-process behind a mutex;
-on failure it's dropped and rebuilt once (self-heals NAS reboots and
-network blips). When the share is unreachable, publishes return **503**
-and `/share/health` goes red.
+| `smb` (default) | cloudsoda/go-smb2, direct to NAS :445 | pure Go, no kernel mount; session kept in-process, dropped and rebuilt once on failure (NAS reboot self-heal) |
+| `sftp` | pkg/sftp + x/crypto/ssh | when the NAS only exposes SSH |
+| `local` | plain directory (old cifs-mount usage) | simplest; public reads need reverse-proxying instead |
 
 ## Hot-swappable runtime config (sharecfg.go)
 
-Config is persisted in SQLite kv (key `shareConfig`), not hardcoded —
-surfaced as `GET/POST /share/config` (passwords masked in echoes),
-`POST /share/probe` (test a candidate without saving), `POST /share/import`
-(copy the current share's buckets into the local dir before switching to
-local mode). `applyShareConfig` swaps the global ShareFS **live**, and a
-changed `filesListen` hot-restarts the file port — no service restart.
-Legacy env vars (`SMB_ADDR` etc.) still seed defaults for old deploys.
+Config persists in SQLite kv (`shareConfig`), surfaced as
+`GET/POST /share/config`, `POST /share/probe` (test-without-save), and
+`POST /share/import` (copy current share into local dir before
+switching). `applyShareConfig` swaps the FS live — **no restart** — and
+even restarts the :9098 file listener when `filesListen` changes. Env
+vars remain the fallback defaults for old deployments.
 
-## The separate read-only port (files_server.go)
+## The port split
 
-:9099 is console + API and stays internal; :9098 (`filesListen`) mounts
-**only** `GET/HEAD /rule-set/<bucket>.{json,srs}` + `/health`, with
-permissive read-only CORS — everything else 404s. That split lets
-"files externally, console internally" be reverse-proxied
-independently (`/rule-set/*` → 9098; never expose 9099). Byte-identical
-responses to the main port (shared `writeRuleSetData`). The listener is
-hot-restartable on config save.
+The **:9099 main port** stays internal (console + API + publish). The
+**:9098 read-only port** (files_server.go) mounts only `/rule-set/*` +
+`/health` — no auth surface, no directory traversal (whitelist regex),
+CORS open for read-only GETs. This is what "files outward, console
+inward" reverse-proxying means in practice; never expose 9099.
+
+## Health surface
+
+`/share/health` (share_health.go) probes List + sample Stat (file
+channel) and a cache-busted GET of `${PUBLIC_BASE}<sample>` (public
+channel); the same function powers the dialog's probe-with-candidate.
+If the share is down, publishes return 503 and the status dot goes red.
 
 ## Related pages
 
-- [Rule-Set Bucket Model](rule-set-buckets.md) — what the files are.
-- [Storage Rewire & Public Rules Flow](../workflows/storage-rewire-public-rules.md) — the hot-swap user flow.
-- [SQLite Persistence](persistence-sqlite.md) — where the config lives.
-- [Publish Rule Bucket Flow](../workflows/publish-rule-bucket.md) — the write path through ShareFS.
+- [Storage Rewire & Public Rules Flow](../workflows/storage-rewire-public-rules.md) — the hot-swap walkthrough.
+- [SQLite Persistence](persistence-sqlite.md) — where the config is stored.
+- [Publish Rule Bucket Flow](../workflows/publish-rule-bucket.md) — the atomic write consumer.
+- [Deployment & Release Units](../operations/deployment.md) — env vars per mode.

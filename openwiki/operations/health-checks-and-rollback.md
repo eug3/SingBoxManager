@@ -2,73 +2,67 @@
 type: operations
 title: Health Checks & Rollback
 description: The observability and recovery surface — /health and /share/health payloads, scripts/check.sh link-by-link assertions, router-side backup naming and rollback procedures, and the top recurring failure modes with their fixes.
-tags: [health, check-sh, rollback, backups, failure-modes, observability]
+tags: [health-checks, rollback, check-sh, failure-modes, backups, observability]
 ---
 
 # Health Checks & Rollback
 
-## The two probes everything trusts
+## The two health endpoints
 
-**`GET /health`** (main.go): share mode/readiness, page/static dirs,
-files port, dbOK/dbError, routers file readiness, share file count —
-the degraded-startup report. Exempt from the login gate.
+**`/health`** (main.go) self-checks: share mode/readiness, page/static
+dirs, files-port address, `dbOK`/`dbError`, routers file presence,
+share file count/error. Degraded services answer 200 with the problem
+fields set — the warn-not-exit philosophy made visible.
 
-**`GET /share/health`** (share_health.go): two probes — file channel
-(mode/files/sample size/ms) + public URL (status/bytes/ms). The console
-top-bar status dot (30 s cycle, click to re-probe) and check.sh both
-consume it. Login-gated (401 without session/key).
+**`/share/health`** (share_health.go) probes the two things the storage
+layer owns: the file channel (List + Stat a sample — mode/files/sample
+size/ms) and the public URL (GET with cache-buster, ≤1 MB read —
+status/bytes/ms). Consumers: the console's top-bar status dot (30 s
+cycle) and check.sh's bucket section.
 
-## check.sh sections
+## check.sh's four sections
 
-1. Console dual entries + login gate: unauth `/edit/` → 302, `/login`
-   200, API without key → 401, Monaco loader unauth → 302,
-   `/share/health` unauth → 401; with `LOGIN_PW`: login POST → 302,
-   page 200, entry `main-*.js` 200, logout round-trip, plus the full
-   `/share/health` JSON verdict.
-2. Public boundary: public `/edit/` **must 404**, homepage and three
-   sample buckets 200.
-3. Both routers' clash_api `/version` with key + the exact page origins
-   returning ACAO (legacy origin reported informationally).
-4. (Via §1's login session) the bucket channel verdict from
-   `/share/health`.
+1. **Console dual entries + login gate** — unauthenticated /edit/ must
+   302 to /login, /login 200, API without key 401, /publish without key
+   401, Monaco/static gated; with `LOGIN_PW`: login → page 200 →
+   find+fetch hashed `main-*.js` → loader.js/share/health 200 → logout
+   round-trip.
+2. **Public boundary** — public `/edit/` **404**, homepage 200, sample
+   buckets (`rs-tg/rs-media/bard-domains`) 200.
+3. **Routers (with `VAULT_KEY`)** — /version 200 per router, ACAO
+   present for both page origins, absent for unknown; legacy origin
+   reported informationally.
+4. **Bucket channel** — via the logged-in /share/health payload parsed
+   and asserted in-shell.
 
-Run: `LOGIN_PW=… VAULT_KEY=… scripts/check.sh`; exit 0 = all green,
-each line states what the expected value is.
+## Failure modes → fixes (README + runbook)
 
-## Backup naming conventions
-
-| What | Name | Made by |
-|---|---|---|
-| Router config before apply | `config.json.bak-<ts>-before-apply` (on the router) | apply script, automatic |
-| Router config before manual edits | `bak-<date>-before-<topic>` | convention (before-cors, before-99origin, before-api…) |
-| Console page dir | `edit.bak-<ts>` on admin host | deploy_console.sh |
-| Go binary | `vault-edit.bak-<ts>` | deploy_service.sh |
-| sing-box binary | `sing-box.prev.gz` (gzip — overlay space is tight) | version deploy |
-
-Rollback = restore the backup + restart (config: cp back + init.d
-restart; binary: cp/.gz-decompress + restart; console: cp -a the dir,
-no restart).
-
-## Top failure modes → fixes
-
-| Symptom | Cause → fix |
+| Symptom | Cause / fix |
 |---|---|
-| Console backend 401 | missing backend key → fill clash key (global or per-backend) |
-| `Failed to fetch` / no ACAO | router CORS whitelist lacks the **exact** origin (never CIDR) → add origin, check + restart |
-| `/edit/` white screen, `main-*.js` 404 | partial upload → whole-dir replace (deploy_console.sh handles) |
-| Monaco missing | `static/monaco/vs` absent or incomplete (needs worker tree) |
-| Rules not taking effect | hash unchanged (touch ≠ change) / within 60 s window / NAS write failed → check router log `update rule-set <bucket>` |
-| `/publish` 503 | share down → self-heal retry, or rewire via ⚙ dialog |
-| Login always fails after restart | `login.json` unreadable → fail-closed mode; fix file, restart (scripts with X-Vault-Key unaffected) |
-| EasyTier peers ok but unreachable | socat `udp → tcp4` poisoning → `dest_proto=udp4`, kill socat forks, restart EasyTier (runbook pitfall 12) |
-| sing-box silently dead | OOM-killed, procd won't respawn after crash loop → `ubus call service list` exit_code 137, restart, capture `logread -f` live (64K logd ring) |
+| 401 in a backend page | missing key — fill backend or global key |
+| `Failed to fetch` / no ACAO | router CORS whitelist lacks the **exact** origin (never CIDR); page moved → update all routers |
+| `/edit/` blank, `main-*.js` 404 | partial upload — replace the whole directory (hashed output) |
+| Monaco missing | `/static/monaco/vs` not vendored (needs full min/vs incl. workers) |
+| rules not taking effect | hash-unchanged (touch ≠ change) / inside the 60 s window / NAS write failed — check router log `update rule-set` |
+| EasyTier peers ok but unreachable | Socat `udp→tcp4` misconfig poisoning the data plane → `dest_proto=udp4`, clear socat processes, restart |
+| sing-box silently down | OOM kill + procd respawn exhausted — `ubus call service list` shows exit_code 137; grab `logread -f` immediately (main router's logd keeps ~64 K) |
 
-Post-apply re-check ritual: clash `/version` 200, api port reachable,
-egress probe 204.
+## Backup & rollback conventions
+
+| What | Backup | Restore |
+|---|---|---|
+| router config | `config.json.bak-<ts>-before-apply` (automatic in apply) | `cp` back + `/etc/init.d/sing-box restart` |
+| sing-box binary | `sing-box.prev.gz` (gzip — overlay space) | `gzip -dc` → chmod → `mv` → restart, or redeploy old version from page |
+| console assets | `edit.bak-<ts>` on the admin host (**admin-host timezone** — don't misread as ancient) | `cp -a edit.bak-<ts>/. edit/` |
+| Go binary | `vault-edit.bak-<ts>` per deploy | `cp` back + systemctl restart |
+| rule buckets | re-publish old content, or restore NAS files | republish |
+
+`apply_log` rows (host/changed/shas/backup/ms) are the forensics source
+when reconstructing what happened.
 
 ## Related pages
 
-- [Router Config Apply Flow](../workflows/router-config-apply.md) — where the backups come from.
-- [Storage Rewire & Public Rules Flow](../workflows/storage-rewire-public-rules.md) — the status dot's data.
-- [Deployment & Release Units](deployment.md) — deploy-time assertions.
+- [Deployment & Release Units](deployment.md) — the scripts that make these backups.
+- [Rule Storage (ShareFS)](../concepts/storage-sharefs.md) — the health probe internals.
+- [Router Config Apply Flow](../workflows/router-config-apply.md) — the automatic backup/rollback channel.
 - [Testing & Verification](../testing/verification.md) — pre-deploy gates.
