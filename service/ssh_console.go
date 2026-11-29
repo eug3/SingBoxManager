@@ -170,6 +170,9 @@ func openSshSession(t sshTarget, cols, rows int) (*sshSession, error) {
 	if !ok {
 		return nil, fmt.Errorf("找不到 %s 的 SSH 凭据（先在路由凭据 / VPS 台账里保存）", t.Host)
 	}
+	if t.Kind == "vps" && strings.TrimSpace(cred.Password) == "" {
+		return nil, fmt.Errorf("该 VPS 尚未配置 SSH 连接通道（未验证），请先在「连接与 masque 部署」中填写 SSH 凭据并验证")
+	}
 
 	client, sess, err := sshDial(t.Host, cred)
 	if err != nil {

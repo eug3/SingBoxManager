@@ -75,4 +75,247 @@ const out = []; const ok = (n, c, x = '') => out.push([n, !!c, x]);
   ok('缺 keyPath 不切证书模式', r4.form.certMode === 'self' && r4.form.certPath === '');
 }
 
+// 6) 版本比较与通道/升级判定
+{
+  ok('数值版本 1.10.0 > 1.9.0', m.compareSemver('1.10.0', '1.9.0') > 0);
+  ok('正式版 > rc > beta > alpha',
+    m.compareSemver('1.15.0', '1.15.0-rc.1') > 0 &&
+    m.compareSemver('1.15.0-rc.1', '1.15.0-beta.2') > 0 &&
+    m.compareSemver('1.15.0-beta.2', '1.15.0-alpha.15') > 0);
+  ok('alpha.15 > alpha.9（数值序）', m.compareSemver('1.15.0-alpha.15', '1.15.0-alpha.9') > 0);
+
+  const rels = [
+    { version: '1.15.0-alpha.13', prerelease: true },
+    { version: '1.15.0-alpha.15', prerelease: true },
+    { version: '1.14.9', prerelease: false },
+    { version: '1.14.10', prerelease: false },
+  ];
+  ok('prerelease 通道选最高', m.latestForChannel(rels, 'prerelease') === '1.15.0-alpha.15');
+  ok('stable 通道过滤预发布', m.latestForChannel(rels, 'stable') === '1.14.10');
+
+  ok('可升级：alpha.13 -> alpha.15', m.hasNewerVersion('1.15.0-alpha.13', '1.15.0-alpha.15'));
+  ok('同版本不触发升级', !m.hasNewerVersion('1.15.0-alpha.15', '1.15.0-alpha.15'));
+  ok('不自动降级：alpha.15 vs 1.14.10', !m.hasNewerVersion('1.15.0-alpha.15', '1.14.10'));
+  ok('空或非法版本号不触发', !m.hasNewerVersion('', '1.15.0-alpha.15') && !m.hasNewerVersion('1.15.0-custom', '1.15.0-alpha.15'));
+}
+
+// 7) libc 变体、状态文案、布局回落与版本下拉选项分组
+{
+  ok('musl 推荐 musl', m.recommendedVariantForLibc('musl') === 'musl');
+  ok('glibc 推荐默认包', m.recommendedVariantForLibc('glibc') === '');
+  ok('状态映射 rolled_back', m.formatUpdateStatus('rolled_back').kind === 'warn' && m.formatUpdateStatus('rolled_back').label.includes('回滚'));
+  ok('状态映射 failed', m.formatUpdateStatus('failed').kind === 'bad');
+
+  const dflt = m.effectiveLayout({});
+  ok('默认布局标准路径', !dflt.isCustom && dflt.binPath === m.DEFAULT_VPS_BIN && dflt.serviceName === m.DEFAULT_VPS_SERVICE);
+  const cust = m.effectiveLayout({ binPath: '/usr/bin/sing-box', serviceName: 'sing-box.service' });
+  ok('自定义布局剥离 .service 并标记 custom', cust.isCustom && cust.serviceName === 'sing-box' && cust.binPath === '/usr/bin/sing-box');
+
+  const opts = m.buildVersionOptions(
+    [
+      { version: '1.15.0-alpha.13', arch: 'amd64', variant: '' },
+      { version: '1.15.0-alpha.15', arch: 'amd64', variant: 'glibc' },
+      { version: '1.15.0-alpha.14', arch: 'amd64', variant: 'musl' },
+      { version: '1.15.0-alpha.12', arch: 'arm64', variant: '' },
+    ],
+    [
+      { version: '1.15.0-alpha.15', prerelease: true, note: 'alpha' },
+      { version: '1.15.0-alpha.14', prerelease: true, note: 'alpha' },
+      { version: '1.14.10', prerelease: false, note: 'stable' },
+    ],
+    'x86_64',
+    'glibc',
+  );
+  ok('cached 按架构/libc 过滤且倒序', opts.cached.length === 2 && opts.cached[0] === '1.15.0-alpha.15' && opts.cached[1] === '1.15.0-alpha.13', JSON.stringify(opts.cached));
+  ok('downloadable 排除已缓存', opts.downloadable.length === 2 && opts.downloadable[0].version === '1.15.0-alpha.14' && opts.downloadable[1].version === '1.14.10', JSON.stringify(opts.downloadable));
+}
+
+// 8) 实时进度与状态表达纯函数
+{
+  ok('状态 running -> kind=run', m.formatUpdateStatus('running').kind === 'run' && m.formatUpdateStatus('running').label === '更新中');
+  ok('空状态但 hasChecked -> 已探测', m.formatUpdateStatus('', true).label === '已探测' && m.formatUpdateStatus('', false).label === '未检查');
+
+  ok('formatBytes 覆盖 B/KB/MB/GB',
+    m.formatBytes(-5) === '0 B' &&
+    m.formatBytes(512) === '512 B' &&
+    m.formatBytes(2048) === '2 KB' &&
+    m.formatBytes(10 * 1024 * 1024) === '10.0 MB' &&
+    m.formatBytes(2 * 1024 * 1024 * 1024) === '2.00 GB');
+
+  const trKnown = m.formatTransfer({ kind: 'upload', done: 40 * 1024 * 1024, total: 80 * 1024 * 1024, pct: 50, bps: 2 * 1024 * 1024 });
+  ok('已知总字节 formatTransfer 含百分比与速率', trKnown === '40.0 MB / 80.0 MB (50%) · 2.0 MB/s', trKnown);
+
+  const trUnk = m.formatTransfer({ kind: 'download', done: 12 * 1024 * 1024, total: -1, pct: -1, bps: 1.5 * 1024 * 1024 });
+  ok('未知总字节 formatTransfer 无 NaN', trUnk === '12.0 MB · 1.5 MB/s', trUnk);
+
+  const opt = m.buildOptimisticProgress('g.onino.xyz', 'g', 'upgrade', '1.15.0-alpha.13', '1.15.0-alpha.15');
+  ok('乐观升级进度初始化 5 步', opt.status === 'running' && opt.steps.length === 5 && opt.steps[0].state === 'active', JSON.stringify(opt));
+  ok('probe 阶段徽标', m.progressBadgeText(opt) === '探测中…', m.progressBadgeText(opt));
+
+  const uploading = { ...opt, stage: 'upload', percent: 48, transfer: { kind: 'upload', done: 40, total: 80, pct: 50, bps: 10 } };
+  ok('上传阶段徽标含传输百分比', m.progressBadgeText(uploading) === '上传中 50%', m.progressBadgeText(uploading));
+
+  const dlUnk = { ...opt, stage: 'package', transfer: { kind: 'download', done: 100, total: -1, pct: -1, bps: 10 } };
+  ok('未知总长下载徽标不现负百分比', m.progressBadgeText(dlUnk) === '下载中…', m.progressBadgeText(dlUnk));
+
+  const sum = m.summarizeStepTimings([
+    { key: 'probe', label: '探测', state: 'done', secs: 1.2 },
+    { key: 'package', label: '准备', state: 'done', secs: 0.4 },
+    { key: 'upload', label: '上传', state: 'done', secs: 41.3 },
+    { key: 'apply', label: '重启', state: 'skipped' },
+    { key: 'verify', label: '确认', state: 'failed' },
+  ]);
+  ok('summarizeStepTimings 汇总各步耗时与结果', sum === '探测 1.2s · 准备 0.4s · 上传 41.3s · 重启 跳过 · 确认 失败', sum);
+
+  ok('hostManageState deployed -> 已部署', m.hostManageState({ state: 'deployed' }).kind === 'ok');
+  ok('hostManageState sshVerified=false -> 未验证(warn)', m.hostManageState({ state: 'new', sshVerified: false }).label === '未验证' && m.hostManageState({ state: 'new', sshVerified: false }).kind === 'warn');
+  ok('hostManageState failed -> 部署失败', m.hostManageState({ state: 'failed' }).kind === 'bad');
+  ok('hostManageState new + installedVersion -> 已部署', m.hostManageState({ state: 'new', sshVerified: true, installedVersion: '1.15.0-alpha.15' }).label === '已部署' && m.hostManageState({ state: 'new', sshVerified: true, installedVersion: '1.15.0-alpha.15' }).kind === 'ok');
+  ok('hostManageState new + 无版本 -> 未部署', m.hostManageState({ state: 'new' }).kind === 'dim');
+
+  const reqRes = m.buildVpsReqFromPoolNode({
+    tag: 'sg-node',
+    node: { type: 'hysteria2', tag: 'sg-node', server: 'sg.example.com', server_port: 8443, password: 'pw', tls: { enabled: true, server_name: 'sni.example.com' } },
+  });
+  ok('共享节点转 VPS 请求提取字段并设 allowNoPassword',
+    reqRes.ok && reqRes.host === 'sg.example.com' && reqRes.req?.listenPort === 8443 && reqRes.req?.sni === 'sni.example.com' && reqRes.req?.allowNoPassword === true,
+    JSON.stringify(reqRes));
+  ok('缺少 server 时拒绝加入远程 VPS', !m.buildVpsReqFromPoolNode({ tag: 'bad', node: { type: 'vless', server: '' } }).ok);
+
+  const syncedClient = m.applyVpsParamsToClientNode({
+    type: 'masque-client', tag: 'a', server: 'old.example.com', server_port: 443, tls: { enabled: true, server_name: 'old.example.com', insecure: true },
+  }, { listenPort: 9443, sni: 'new.example.com' });
+  ok('VPS 参数同步回 client JSON',
+    syncedClient.server_port === 9443 && syncedClient.server === 'new.example.com' && syncedClient.tls.server_name === 'new.example.com',
+    JSON.stringify(syncedClient));
+}
+
+// 9) 服务端 Client 清单标签与共享池状态匹配
+{
+  const poolMod = await import('../../.test-build/shared-pool.mjs');
+  ok('protocol label 格式化',
+    m.clientProtocolLabel('masque-client') === 'MASQUE'
+    && m.clientProtocolLabel('shadowsocks') === 'Shadowsocks'
+    && m.clientProtocolLabel('vmess') === 'VMess'
+    && m.clientProtocolLabel('hysteria2') === 'Hysteria2');
+
+  const chips = m.clientMetaChips({
+    network: 'tcp',
+    transport: 'ws',
+    path: '/rayws',
+    tls: true,
+    sni: 'skn.onino.xyz',
+    server: 'skn.onino.xyz',
+  });
+  ok('clientMetaChips 组合网络/WS/TLS', chips.join('|') === 'TCP|WS /rayws|TLS', JSON.stringify(chips));
+
+  const primaryNode = { type: 'masque-client', tag: 'ali', server: 'ali.onino.xyz', server_port: 443, password: 'pw1' };
+  const ssNode = { type: 'shadowsocks', tag: 'ali-ss', server: 'ali.onino.xyz', server_port: 65345, method: 'aes-256-gcm', password: 'ss1' };
+  const poolNodes = [
+    { id: 'p1', tag: 'ali-custom', kind: 'endpoint', sourceApi: 'vps:ali.onino.xyz', vpsHost: 'ali.onino.xyz', node: { ...primaryNode, tag: 'ali-custom' } },
+    { id: 'p2', tag: 'ali-ss', kind: 'outbound', sourceApi: 'vps-client:ali.onino.xyz', node: { ...ssNode } },
+  ];
+
+  const st1 = m.matchClientInPool({ tag: 'ali', kind: 'endpoint', primary: true, node: primaryNode }, poolNodes, 'ali.onino.xyz', poolMod.nodeFingerprint);
+  ok('主节点指纹一致识别为 synced', st1.state === 'synced' && st1.poolTag === 'ali-custom', JSON.stringify(st1));
+
+  const st2 = m.matchClientInPool({ tag: 'ali', kind: 'endpoint', primary: true, node: { ...primaryNode, server_port: 9443 } }, poolNodes, 'ali.onino.xyz', poolMod.nodeFingerprint);
+  ok('主节点端口变化识别为 drifted', st2.state === 'drifted' && st2.poolTag === 'ali-custom', JSON.stringify(st2));
+
+  const st3 = m.matchClientInPool({ tag: 'ali-ss', kind: 'outbound', primary: false, node: { ...ssNode, password: 'new' } }, poolNodes, 'ali.onino.xyz', poolMod.nodeFingerprint);
+  ok('附属节点密码变化识别为 drifted', st3.state === 'drifted' && st3.poolTag === 'ali-ss', JSON.stringify(st3));
+
+  const st4 = m.matchClientInPool({ tag: 'ali-vmess', kind: 'outbound', primary: false, node: { type: 'vmess', tag: 'ali-vmess', server: 'ali.onino.xyz', server_port: 443 } }, poolNodes, 'ali.onino.xyz', poolMod.nodeFingerprint);
+  ok('未入池节点识别为 none', st4.state === 'none', JSON.stringify(st4));
+}
+
+// 10) 服务端接入配置增删改表单与序列化
+{
+  const p = m.pickAvailableInboundPort([10000, 10001], 10000);
+  ok('pickAvailableInboundPort 避开已有端口', p !== 10000 && p >= 10000 && p <= 65535, String(p));
+  ok('prefer 可用时直接返回 prefer', m.pickAvailableInboundPort([10000], 23456) === 23456);
+
+  const ss128 = m.generateInboundSecret('ss2022-128');
+  const ss256 = m.generateInboundSecret('ss2022-256');
+  const uuid = m.generateInboundSecret('uuid');
+  ok('SS-2022 密钥长度合法且 UUID 为标准格式',
+    Buffer.from(ss128, 'base64').length === 16
+    && Buffer.from(ss256, 'base64').length === 32
+    && /^[0-9a-f-]{36}$/.test(uuid),
+    `${ss128} | ${uuid}`);
+
+  const blank = m.createBlankInboundDraft(
+    { host: 'ali.onino.xyz', sni: 'ali.onino.xyz' },
+    [{ service: 'sing-box-proxy', configPath: '/etc/sing-box-proxy/config.json', listenPort: 65345 }],
+    'shadowsocks',
+  );
+  ok('新建草稿避开 65345 并落到 sing-box-proxy',
+    blank.service === 'sing-box-proxy' && blank.listenPort !== 65345 && !!blank.password,
+    JSON.stringify(blank));
+
+  const builtBlank = m.buildServerInboundFromDraft(blank, true);
+  ok('新建草稿可编译为合法服务端入站 JSON',
+    builtBlank.ok && builtBlank.inbound.type === 'shadowsocks' && builtBlank.inbound.listen_port === blank.listenPort,
+    JSON.stringify(builtBlank));
+
+  // 编辑既有 trojan（带 fallback），修改端口后必须保留 fallback
+  const editTrojan = m.inboundDraftFromEntry({
+    tag: 'skn-sec-trojan',
+    protocol: 'trojan',
+    section: 'inbounds',
+    index: 0,
+    service: 'sing-box-proxy',
+    configPath: '/etc/sing-box-proxy/config.json',
+    sourceTag: 'trojan-in',
+    listenPort: 12443,
+    serverConfig: {
+      type: 'trojan',
+      tag: 'trojan-in',
+      listen: '::',
+      listen_port: 12443,
+      users: [{ password: 'tpw' }],
+      fallback: { server: '127.0.0.1', server_port: 80 },
+      tls: { enabled: true, server_name: 'skn-sec.onino.xyz', certificate_path: '/c.pem', key_path: '/k.pem' },
+    },
+  });
+  editTrojan.listenPort = 13443;
+  const builtTrojan = m.buildServerInboundFromDraft(editTrojan, true);
+  ok('编辑 trojan 保留 fallback 与全部 TLS 字段',
+    builtTrojan.ok && builtTrojan.inbound.listen_port === 13443 && builtTrojan.inbound.fallback?.server_port === 80 && builtTrojan.inbound.tls?.certificate_path === '/c.pem',
+    JSON.stringify(builtTrojan));
+
+  // 编辑 masque-server 保留 advertise_routes 与 version
+  const editMasque = m.inboundDraftFromEntry({
+    tag: 'ali',
+    protocol: 'masque-client',
+    section: 'endpoints',
+    index: 0,
+    service: 'sing-box-masque',
+    configPath: '/etc/sing-box-masque/config.json',
+    sourceTag: 'masque-server',
+    listenPort: 443,
+    serverConfig: {
+      type: 'masque-server',
+      tag: 'masque-server',
+      listen: '::',
+      listen_port: 443,
+      version: [3],
+      address: ['172.20.2.1/24'],
+      advertise_routes: ['0.0.0.0/0', '::/0'],
+      users: [{ username: 'masque', password: 'mpw' }],
+      mtu: 1280,
+      tls: { enabled: true, server_name: 'ali.onino.xyz', certificate_path: '/c.pem', key_path: '/k.pem' },
+    },
+  });
+  const builtMasque = m.buildServerInboundFromDraft({ ...editMasque, listenPort: 9443 }, true);
+  ok('编辑 masque-server 保留 advertise_routes 与 version',
+    builtMasque.ok && builtMasque.inbound.listen_port === 9443 && Array.isArray(builtMasque.inbound.advertise_routes) && Array.isArray(builtMasque.inbound.version),
+    JSON.stringify(builtMasque));
+
+  // 非法表单校验：端口越界 / gRPC 缺 service_name / TLS 缺证书
+  ok('端口 0 被拦截', !m.buildServerInboundFromDraft({ ...blank, listenPort: 0 }, true).ok);
+  ok('TLS 缺证书路径被拦截', !m.buildServerInboundFromDraft({ ...blank, tlsEnabled: true, tlsCertPath: '', tlsKeyPath: '' }, true).ok);
+  ok('gRPC 缺 service_name 被拦截', !m.buildServerInboundFromDraft({ ...blank, protocol: 'vless', uuid: uuid, transportType: 'grpc', grpcServiceName: '' }, true).ok);
+}
+
 export const results = out;

@@ -13,6 +13,8 @@ import { RuleEditor } from './rule-editor';
 import { VersionPane } from './version-pane';
 import { VpsPane } from './vps-pane';
 import { BackendsService } from './backends.service';
+import { PoolApiService } from './pool-api.service';
+import { SharedPoolService } from './shared-pool.service';
 import { SharedPanel } from './shared-panel';
 import { ClashService } from './clash.service';
 import { Backend, CONSOLE_VERSION, PAGE_ORIGINS } from './models';
@@ -32,6 +34,9 @@ import { Toast } from './toast';
 export class App {
   /** 后端列表服务：后端增删改、全局密钥与有效性判断 */
   readonly bsvc = inject(BackendsService);
+  /** 共享池与后端持久化：启动时挂接传输层并从 99 后端拉取（自动迁移旧 localStorage） */
+  private readonly pool = inject(SharedPoolService);
+  private readonly poolApi = inject(PoolApiService);
   /** clash_api 客户端：这里只用于探测 sing-box 版本 */
   private readonly clash = inject(ClashService);
   /** 存储体检服务：周期性探测文件通道与公网 URL */
@@ -44,6 +49,23 @@ export class App {
   readonly backends = this.bsvc.backends;
   /** 当前主 tab：'b'+序号 = 第 n 个后端面板，'edit' = 规则编辑；没有后端时落在规则编辑 */
   readonly active = signal<string>(this.backends().length ? 'b0' : 'edit');
+  /** 从共享池跳到「远程 VPS」时聚焦的主机/分页与触发序号 */
+  readonly vpsFocusHost = signal<string | null>(null);
+  readonly vpsFocusTab = signal<'version' | 'deploy' | 'term' | null>(null);
+  readonly vpsFocusSeq = signal(0);
+
+  /** 从其它页面跳到「远程 VPS」并选中指定主机 */
+  openVpsHost(ev: { host: string; tab?: 'version' | 'deploy' | 'term' }): void {
+    this.vpsFocusHost.set(ev.host);
+    this.vpsFocusTab.set(ev.tab ?? null);
+    this.vpsFocusSeq.update((n) => n + 1);
+    this.active.set('vps');
+  }
+
+  /** 从其它页面跳到「共享编辑」 */
+  openSharedPool(): void {
+    this.active.set('pool');
+  }
   /** 退出登录：服务端清 Cookie 后回到登录页 */
   logout(): void {
     location.href = '/logout';
@@ -134,7 +156,16 @@ export class App {
   private lastVerKey = '';
 
   constructor() {
+    void this.bsvc.syncFromServer();
+    this.pool.attachRemote(this.poolApi);
+    void this.pool.syncFromServer();
     this.shareHealth.start(); // 每 30s 体检一次文件通道 + 公网 URL
+    // 若远端同步导致列表变短、当前激活的后端下标越界，自动切回首个可用后端或规则编辑
+    effect(() => {
+      if (/^b\d+$/.test(this.active()) && this.activeIndex() === null) {
+        this.active.set(this.backends().length ? 'b0' : 'edit');
+      }
+    });
     // 记录最近停留的后端（给共享编辑页做默认来源）
     effect(() => {
       const i = this.activeIndex();

@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"log"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -137,5 +140,76 @@ func TestLoadLogin_FillsMissingNonSecretFields(t *testing.T) {
 	var saved loginCfg
 	if json.Unmarshal(b, &saved) != nil || saved.SessionSecret != currentLogin.SessionSecret {
 		t.Fatalf("sessionSecret 未写回文件：%s", b)
+	}
+}
+
+func TestHandleLoginSubmit_FetchAndForm(t *testing.T) {
+	oldLogin := currentLogin
+	t.Cleanup(func() { currentLogin = oldLogin })
+	currentLogin = loginCfg{Password: "test-pw-99", SessionSecret: "secret-key-for-test", SessionDays: 7}
+
+	// 1) 传统表单 POST → 302 /edit/ + 下发 sbm_session Cookie
+	{
+		form := url.Values{"password": {"test-pw-99"}}.Encode()
+		req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(form))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		handleLoginSubmit(rec, req)
+		if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/edit/" {
+			t.Fatalf("传统表单登录应 302 → /edit/，实际 %d location=%q", rec.Code, rec.Header().Get("Location"))
+		}
+		if !strings.Contains(rec.Header().Get("Set-Cookie"), loginCookieName+"=") {
+			t.Fatalf("缺少会话 Cookie：%q", rec.Header().Get("Set-Cookie"))
+		}
+	}
+
+	// 2) Fetch POST → 200 JSON + 下发 sbm_session Cookie
+	{
+		form := url.Values{"password": {"test-pw-99"}}.Encode()
+		req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(form))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("X-Requested-With", "fetch")
+		rec := httptest.NewRecorder()
+		handleLoginSubmit(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("Fetch 登录应回 200，实际 %d: %s", rec.Code, rec.Body.String())
+		}
+		var body struct {
+			OK       bool   `json:"ok"`
+			Redirect string `json:"redirect"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || !body.OK || body.Redirect != "/edit/" {
+			t.Fatalf("Fetch 登录响应异常：%s", rec.Body.String())
+		}
+		if !strings.Contains(rec.Header().Get("Set-Cookie"), loginCookieName+"=") {
+			t.Fatalf("Fetch 登录缺少会话 Cookie：%q", rec.Header().Get("Set-Cookie"))
+		}
+	}
+
+	// 3) Fetch 空密码 → 400 JSON
+	{
+		req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader("password="))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("X-Requested-With", "fetch")
+		rec := httptest.NewRecorder()
+		handleLoginSubmit(rec, req)
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "请输入密码") {
+			t.Fatalf("空密码应回 400 JSON，实际 %d: %s", rec.Code, rec.Body.String())
+		}
+	}
+
+	// 4) Fetch 错误密码 → 401 JSON 且不发 Cookie
+	{
+		req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader("password=wrong"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("X-Requested-With", "fetch")
+		rec := httptest.NewRecorder()
+		handleLoginSubmit(rec, req)
+		if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), "密码不正确") {
+			t.Fatalf("错误密码应回 401 JSON，实际 %d: %s", rec.Code, rec.Body.String())
+		}
+		if rec.Header().Get("Set-Cookie") != "" {
+			t.Fatalf("错误密码不应下发 Cookie：%q", rec.Header().Get("Set-Cookie"))
+		}
 	}
 }

@@ -21,10 +21,12 @@ import { LiveStatService } from './live-stat.service';
 import { setGroupDefault } from './group-default';
 import { RouterService } from './router.service';
 import { ToastService } from './toast.service';
-import { errMsg, fmtBytes, fmtRate } from './util';
+import { errMsg, fmtBytes, fmtRate, storageGetJson, storageSetJson } from './util';
 import { AreaChartComponent } from './area-chart';
 import type { ChartSeries } from './area-chart';
 import {
+  DEVICE_ICON,
+  DEVICE_LABEL,
   buildFlow,
   buildLayout,
   buildStatic,
@@ -39,6 +41,8 @@ import {
 } from './flow-model';
 import type { ActivityState } from './flow-model';
 import type {
+  ClientDeviceType,
+  ClientIconOverrides,
   ClientInfo,
   ClientMap,
   DelayMap,
@@ -50,6 +54,22 @@ import type {
   FlowSize,
   FlowStat,
 } from './flow-model';
+
+const CLIENT_ICONS_KEY = 'sbm.clientIcons.v1';
+
+function normalizeClientIconMap(raw: unknown): Record<string, ClientDeviceType> {
+  const out: Record<string, ClientDeviceType> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const key = String(k ?? '').trim().toLowerCase();
+    const val = String(v ?? '').trim().toLowerCase();
+    if (!key) continue;
+    if (val === 'pc' || val === 'phone' || val === 'tablet' || val === 'router') {
+      out[key] = val;
+    }
+  }
+  return out;
+}
 
 /** 连接采样间隔（clash_api /connections） */
 const SAMPLE_MS = 1500;
@@ -335,6 +355,17 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   private delayTimer: ReturnType<typeof setInterval> | null = null;
   private lastFrame = 0;
 
+  /** ① 列终端设备图标手动覆盖（MAC 或 IP → pc/phone/tablet/router；本地缓存 + 99 后端持久化） */
+  readonly deviceOverrides = signal<Record<string, ClientDeviceType>>(
+    normalizeClientIconMap(storageGetJson<unknown>(CLIENT_ICONS_KEY, {})),
+  );
+  readonly deviceChoices: { type: ClientDeviceType; label: string; icon: string; tint: string }[] = [
+    { type: 'pc', label: '电脑', icon: '#ico-pc', tint: 'col-pc' },
+    { type: 'phone', label: '手机', icon: '#ico-phone', tint: 'dev-phone' },
+    { type: 'tablet', label: '平板', icon: '#ico-tablet', tint: 'dev-tablet' },
+    { type: 'router', label: '路由器', icon: '#ico-router', tint: 'dev-router' },
+  ];
+
   readonly stats = computed(() => this.flow().stats);
 
   /** 微型图：速率双系列（镜像，上=↑ 下=↓）+ 内存单系列；空数据时给空数组（图表显示「等待数据」） */
@@ -481,6 +512,39 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     };
   });
 
+  /** 点 ① 设备方块后固定的弹层：查看识别结果与手动切换图标 */
+  readonly pickPcCard = computed(() => {
+    const key = this.picked();
+    if (!key) return null;
+    const n = this.geom().nodes.find((x) => x.key === key);
+    if (!n || n.col !== 'pc' || !n.deviceId) return null;
+    const type: ClientDeviceType = n.deviceType ?? 'pc';
+    const autoType: ClientDeviceType = n.deviceAutoType ?? 'pc';
+    const manual = !!n.deviceManual;
+    const p = this.pickAt();
+    const g = this.geom();
+    const el = this.canvas()?.nativeElement as HTMLElement | undefined;
+    const fit = this.scaleMode() === 'fit';
+    const bw = fit ? Math.max(120, el?.clientWidth ?? g.w) : g.w;
+    const bh = fit ? Math.max(80, el?.clientHeight ?? g.h) : g.h;
+    const lines = (n.tip || '').split('\n').filter((l) => l && !l.startsWith('点击可切换'));
+    return {
+      key,
+      deviceId: n.deviceId,
+      label: n.label || n.deviceId,
+      type,
+      manual,
+      modeNote: manual ? `手动 · ${DEVICE_LABEL[type]}` : `自动 · ${DEVICE_LABEL[type]}`,
+      info: lines.join('\n'),
+      autoType,
+      autoLabel: DEVICE_LABEL[autoType],
+      autoIcon: DEVICE_ICON[autoType],
+      autoReason: n.deviceAutoReason || '默认电脑图标',
+      x: Math.min(p.x + 12, Math.max(6, bw - 306)),
+      y: Math.min(p.y + 14, Math.max(6, bh - 186)),
+    };
+  });
+
   /** tooltip（自绘 HTML 层，位置跟随指针，靠近右边/下边时收进来；弹层固定显示时让位） */
   readonly tip = computed<{ x: number; y: number; text: string } | null>(() => {
     const key = this.hover();
@@ -533,6 +597,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     this.started = true;
     const b = this.backend();
     this.lastResetKey = `${b.api}|${this.backends.globalKey()}`;
+    void this.loadClientIcons();
     this.reset(b);
   }
 
@@ -702,6 +767,35 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  private deviceOpts(): { overrides: ClientIconOverrides; routerHosts: ReadonlySet<string> } {
+    const hosts = new Set<string>();
+    for (const b of this.backends.backends()) {
+      const h = this.hostOf(b);
+      if (h) hosts.add(h);
+    }
+    return { overrides: this.deviceOverrides(), routerHosts: hosts };
+  }
+
+  private async loadClientIcons(): Promise<void> {
+    try {
+      const r = await this.router.clientIcons();
+      if (this.destroyed || !r?.ok) return;
+      if (r.saved) {
+        const clean = normalizeClientIconMap(r.items);
+        this.deviceOverrides.set(clean);
+        storageSetJson(CLIENT_ICONS_KEY, clean);
+        this.rebuild();
+        return;
+      }
+      const local = this.deviceOverrides();
+      if (Object.keys(local).length) {
+        await this.router.saveClientIcons(local);
+      }
+    } catch {
+      // 未登录或接口不可用时保留本地配置
+    }
+  }
+
   /** 用当前连接 + 静态结构 + 名册重建六列（唯一出口，避免各处漏传 clients） */
   private rebuild(): void {
     this.flow.set(
@@ -712,6 +806,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
         this.delays,
         this.activeEdges,
         this.activeNodes,
+        this.deviceOpts(),
       ),
     );
   }
@@ -854,7 +949,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   private apply(conns: Connection[]): void {
     const now = Date.now();
     // 先用本次连接 + 最新路径推活跃度（路径来自这次的 flow.sample，天然无延迟），再贴回 flow
-    const base = buildFlow(conns, this.stat(), this.clients, this.delays);
+    const base = buildFlow(conns, this.stat(), this.clients, this.delays, undefined, undefined, this.deviceOpts());
     const paths = new Map(base.sample.map((s) => [s.id, s.path]));
     const prevTotals = this.actState.totals;
     const connById = new Map(conns.map((c) => [c.id, c]));
@@ -979,7 +1074,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
       else if (n.col === 'group') this.editGroup.emit(nameOfKey(n.key));
       return;
     }
-    if (n.col !== 'node') return;
+    if (n.col !== 'node' && !(n.col === 'pc' && n.deviceId)) return;
     // 节点上的点击不冒泡到画布（否则弹层刚开就被「点空白关闭」收掉）
     ev.stopPropagation();
     if (this.picked() === n.key) {
@@ -1001,6 +1096,27 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     this.pickBusy.set(null);
     this.pickMsg.set('');
     this.pickErr.set(false);
+  }
+
+  /** 切换 ① 列设备方块图标（auto = 恢复自动识别），并同步持久化到 99 后端 */
+  async setPcDeviceIcon(deviceId: string, next: ClientDeviceType | 'auto'): Promise<void> {
+    const id = String(deviceId ?? '').trim().toLowerCase();
+    if (!id) return;
+    const nextMap: Record<string, ClientDeviceType> = { ...this.deviceOverrides() };
+    if (next === 'auto') {
+      delete nextMap[id];
+    } else {
+      nextMap[id] = next;
+    }
+    this.deviceOverrides.set(nextMap);
+    storageSetJson(CLIENT_ICONS_KEY, nextMap);
+    this.rebuild();
+    try {
+      await this.router.saveClientIcons(nextMap);
+      this.toast.ok(next === 'auto' ? '已恢复自动识别设备图标' : `已将设备图标设为「${DEVICE_LABEL[next]}」`);
+    } catch (e) {
+      this.toast.error(`图标已在当前视图切换，但保存到服务端失败：${errMsg(e)}`);
+    }
   }
 
   /** Esc：先收弹层，没有弹层再退全屏 */

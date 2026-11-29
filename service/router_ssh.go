@@ -88,11 +88,16 @@ func sshDial(host string, cred routerCred) (*ssh.Client, *ssh.Session, error) {
 // 返回的就是第 3 次重跑的「open …: no such file」，真实报错被完全掩盖。
 // 所以：连不上 → sshDial 里重试；命令跑了 → 首次输出 + 原样错误直接返回。
 func sshExec(host string, cred routerCred, cmd string, stdin []byte, timeout time.Duration) (string, error) {
+	return sshExecOnLine(host, cred, cmd, stdin, timeout, nil)
+}
+
+// sshExecOnLine 执行远端命令并逐行实时回调 stdout（onLine 可为 nil），同时返回完整合并输出。
+func sshExecOnLine(host string, cred routerCred, cmd string, stdin []byte, timeout time.Duration, onLine func(string)) (string, error) {
 	var r io.Reader
 	if len(stdin) > 0 {
 		r = bytes.NewReader(stdin)
 	}
-	return sshExecStream(host, cred, cmd, r, timeout)
+	return sshExecStreamHooks(host, cred, cmd, r, timeout, onLine)
 }
 
 // sshExecStream 单次 SSH 会话（stdin 可为任意 io.Reader 流）：拨号 → 建会话 → 跑命令 → 收输出，带整体超时。
@@ -100,6 +105,10 @@ func sshExec(host string, cred routerCred, cmd string, stdin []byte, timeout tim
 // 正常结束时 stderr 非空则追加在 stdout 之后（补换行分隔）。
 // 命令非零退出返回 *ssh.ExitError（调用方按需取退出码），输出照常带回。
 func sshExecStream(host string, cred routerCred, cmd string, stdin io.Reader, timeout time.Duration) (string, error) {
+	return sshExecStreamHooks(host, cred, cmd, stdin, timeout, nil)
+}
+
+func sshExecStreamHooks(host string, cred routerCred, cmd string, stdin io.Reader, timeout time.Duration, onLine func(string)) (string, error) {
 	client, sess, err := sshDial(host, cred)
 	if err != nil {
 		return "", err
@@ -112,7 +121,13 @@ func sshExecStream(host string, cred routerCred, cmd string, stdin io.Reader, ti
 	// 用带锁的 writer：超时分支返回时 sess.Run 还在后台 goroutine 里可能继续写，
 	// 而 bytes.Buffer 不是并发安全的（-race 会报）。
 	var outBuf, errBuf syncBuffer
-	sess.Stdout = &outBuf
+	var hook *lineHookWriter
+	if onLine != nil {
+		hook = &lineHookWriter{dst: &outBuf, onLine: onLine}
+		sess.Stdout = hook
+	} else {
+		sess.Stdout = &outBuf
+	}
 	sess.Stderr = &errBuf
 	if stdin != nil {
 		sess.Stdin = stdin
@@ -123,6 +138,7 @@ func sshExecStream(host string, cred routerCred, cmd string, stdin io.Reader, ti
 	go func() { done <- sess.Run(cmd) }()
 	select {
 	case err = <-done:
+		hook.Flush()
 	case <-time.After(timeout):
 		_ = sess.Signal(ssh.SIGKILL)
 		// 给后台 goroutine 一点时间把 SIGKILL 后残余的输出写完，再取快照（避免读到一半）
@@ -130,6 +146,7 @@ func sshExecStream(host string, cred routerCred, cmd string, stdin io.Reader, ti
 		case <-done:
 		case <-time.After(500 * time.Millisecond):
 		}
+		hook.Flush()
 		return outBuf.combined(&errBuf), fmt.Errorf("超时（%s）", timeout)
 	}
 	return outBuf.combined(&errBuf), err
@@ -137,12 +154,22 @@ func sshExecStream(host string, cred routerCred, cmd string, stdin io.Reader, ti
 
 // sshUploadFile 流式把本地大文件上传到远端路径（不把整个二进制 read 进内存切片）
 func sshUploadFile(host string, cred routerCred, remotePath, umask, localPath string, timeout time.Duration) error {
+	return sshUploadFileProgress(host, cred, remotePath, umask, localPath, timeout, nil)
+}
+
+// sshUploadFileProgress 带实时上传字节进度回调的流式上传（onProgress 可为 nil）。
+func sshUploadFileProgress(host string, cred routerCred, remotePath, umask, localPath string, timeout time.Duration, onProgress func(done, total int64, bps float64)) error {
 	f, err := os.Open(localPath)
 	if err != nil {
 		return fmt.Errorf("读本地文件失败: %w", err)
 	}
 	defer f.Close()
-	out, err := sshExecStream(host, cred, "umask "+umask+"; cat > "+shq(remotePath), f, timeout)
+	var total int64
+	if fi, err := f.Stat(); err == nil {
+		total = fi.Size()
+	}
+	reader := newProgressReader(f, total, onProgress)
+	out, err := sshExecStream(host, cred, "umask "+umask+"; cat > "+shq(remotePath), reader, timeout)
 	if err != nil {
 		return fmt.Errorf("上传失败: %w %s", err, cleanLine(out))
 	}

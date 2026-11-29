@@ -267,7 +267,7 @@ export function buildLayout(flow: FlowLayout, size: FlowSize): FlowGeom {
         badge: '',
         count: it.count,
         kind: it.kind,
-        icon: FLOW_ICONS.pc,
+        icon: it.rowIcon || FLOW_ICONS.pc,
         x,
         y,
         w: tile,
@@ -279,12 +279,17 @@ export function buildLayout(flow: FlowLayout, size: FlowSize): FlowGeom {
         countX: round1(x + tile / 2),
         countY: y + tile - 5,
         countAnchor: 'middle',
-        tint: 'col-pc',
+        tint: it.deviceType && it.deviceType !== 'pc' ? `dev-${it.deviceType}` : 'col-pc',
         labelY: y + tile + 10,
         badgeY: 0,
         labelX: round1(colX.pc + widths.pc / 2),
         labelAnchor: 'middle',
         tip: it.tip || it.name,
+        deviceId: it.deviceId,
+        deviceType: it.deviceType,
+        deviceManual: it.deviceManual,
+        deviceAutoType: it.deviceAutoType,
+        deviceAutoReason: it.deviceAutoReason,
       });
       pushAnchor(it.key, x, x + tile, y, tile);
       y += tile + G.pcLabelGap + labelH;

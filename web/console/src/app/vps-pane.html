@@ -2,132 +2,1057 @@
   <div class="vps-hd">
     <b>🛰 远程 VPS</b>
     <span class="dim small">
-      SSH 到 VPS 自动部署 sing-box <strong>masque server</strong>；成功后把对应的
-      <strong>masque-client</strong> 节点自动加入共享节点池
+      统一纳管已运行的 VPS 或部署新 masque 服务 · 自动探测 sing-box 版本与后台滚动更新
     </span>
     <span class="vps-grow"></span>
+    <button type="button" (click)="probeVersions()" [disabled]="probingVer() || loading() || !!upgrading()">
+      {{ probingVer() ? '探测中…' : '探测全部版本' }}
+    </button>
     <button type="button" (click)="load()" [disabled]="loading() || busy()">刷新</button>
-    <button type="button" (click)="newVps()" [disabled]="busy()">＋ 新增 VPS</button>
+    <button type="button" class="acc" (click)="newVps()" [disabled]="busy() || creating()">＋ 新增 VPS</button>
   </div>
 
+  <!-- 全局后台自动更新调度条 -->
+  <div class="vps-autobar">
+    <label class="vps-autochk">
+      <input type="checkbox" [checked]="autoCfg().enabled" (change)="toggleAutoCfgEnabled($any($event.target).checked)" />
+      <b>后台自动更新</b>
+    </label>
+    <label class="vps-autoint">
+      <span class="dim">周期</span>
+      <select [value]="autoCfg().intervalHours" (change)="changeAutoCfgInterval($any($event.target).value)">
+        @for (h of intervalChoices; track h) {
+          <option [value]="h" [selected]="autoCfg().intervalHours === h">每 {{ h }} 小时</option>
+        }
+      </select>
+    </label>
+    <span class="dim small">已开启 <b>{{ autoEnabledCount() }}/{{ items().length }}</b> 台</span>
+    @if (latestPre() || latestStable()) {
+      <span class="dim small">
+        最新:
+        @if (latestPre()) { <span class="mono">预发布 {{ latestPre() }}</span> }
+        @if (latestStable()) { · <span class="mono">正式版 {{ latestStable() }}</span> }
+      </span>
+    }
+    @if (sweepProgress()?.running || autoCfg().running || autoRunning()) {
+      <span class="vps-pill run"><span class="sp-spin"></span> {{ sweepBannerText() }}</span>
+    } @else if (autoCfg().lastRunNote) {
+      <span class="dim small" [title]="'上次巡检：' + shortTime(autoCfg().lastRunAt)">
+        上次: {{ autoCfg().lastRunNote }}
+      </span>
+    }
+    @if (autoCfg().enabled && autoCfg().nextRunAt) {
+      <span class="dim small">下次 {{ shortTime(autoCfg().nextRunAt) }}</span>
+    }
+    <span class="vps-grow"></span>
+    <button type="button" (click)="runSweep()" [disabled]="autoRunning() || busy() || !!upgrading()">
+      {{ autoRunning() ? '巡检中…' : '立即自动更新' }}
+    </button>
+  </div>
+
+  @if (releaseWarn()) { <div class="vps-msg">⚠ 上游版本列表提示：{{ releaseWarn() }}</div> }
   @if (err()) { <div class="vps-msg bad">{{ err() }}</div> }
   @if (note()) { <div class="vps-msg ok">{{ note() }}</div> }
   @if (poolMsg()) { <div class="vps-msg ok">{{ poolMsg() }}</div> }
 
   <div class="vps-cols">
-    <!-- 左：台账 -->
+    <!-- 左：台账侧栏（主列表） -->
     <div class="vps-list">
       <div class="vps-listhd">
-        台账 {{ items().length }} 台 · 已部署 {{ deployedCount() }}
+        <span>
+          <b>台账 {{ items().length }} 台</b> · 已部署 {{ deployedCount() }}
+          @if (unverifiedCount()) { · 未验证 {{ unverifiedCount() }} }
+        </span>
         <span class="dim small">（密码只写不读）</span>
       </div>
-      @if (!items().length) {
-        <div class="vps-empty">还没有记录。右边填主机与凭据 → 保存台账 → 探测 → 预览 → 部署。</div>
+      @if (items().length > 3) {
+        <div class="vps-list-filter">
+          <input type="search" [value]="hostFilter()" (input)="hostFilter.set($any($event.target).value)"
+                 (keydown.escape)="hostFilter.set('')" placeholder="筛选主机 / 名称 / 版本…" aria-label="筛选 VPS" />
+        </div>
       }
-      @for (v of items(); track v.host) {
-        <div class="vps-row" [class.on]="selectedHost() === v.host" (click)="pick(v)">
+      @if (!items().length) {
+        <div class="vps-empty">还没有纳管的 VPS。在右侧填主机与 SSH 凭据 → 探测并加入台账。</div>
+      }
+      @for (v of filteredItems(); track v.host) {
+        @let hb = hostBadge(v);
+        @let hp = hostProgress(v.host);
+        @let lp = hostLinkedPool(v.host);
+        <div class="vps-row" [class.on]="!creating() && selectedHost() === v.host" (click)="pick(v)">
           <div class="vps-rowhd">
+            <span class="vps-dot"
+                  [class.run]="hp?.status === 'running'"
+                  [class.warn]="v.sshVerified === false && hp?.status !== 'running'"
+                  [class.bad]="v.sshVerified !== false && (v.state === 'failed' || v.lastUpdateStatus === 'failed')"
+                  [class.up]="v.sshVerified !== false && hostHasNewer(v) && hp?.status !== 'running'"
+                  [class.ok]="v.sshVerified !== false && v.state !== 'failed' && v.lastUpdateStatus !== 'failed' && !hostHasNewer(v) && hp?.status !== 'running'"></span>
             <b>{{ v.name || v.host }}</b>
-            <span class="vps-state" [class.ok]="v.state === 'deployed'" [class.bad]="v.state === 'failed'">
-              {{ stateLabel(v.state) }}
-            </span>
-            <button class="vps-ssh" type="button" (click)="openTerm(v); $event.stopPropagation()"
-                    title="打开这台 VPS 的 SSH 终端">ssh</button>
-            <button class="vps-del" type="button" (click)="remove(v); $event.stopPropagation()" [disabled]="busy()"
-                    title="只删台账记录，不卸载远端服务">删除</button>
+            <span [class]="'vps-pill ' + hb.kind">{{ hb.label }}</span>
+            @if (v.sshVerified === false) {
+              <button class="vps-ssh" type="button" (click)="openDeploy(v); $event.stopPropagation()"
+                      title="尚未配置 SSH 通道，点此手动配置并验证">配置 SSH</button>
+            } @else {
+              <button class="vps-ssh" type="button" (click)="openTerm(v); $event.stopPropagation()"
+                      title="打开这台 VPS 的 SSH 终端">ssh</button>
+            }
           </div>
-          <div class="dim small">{{ v.host }}:{{ v.port }} · UDP {{ v.listenPort }} · {{ v.addrPool }}</div>
-          @if (v.version) { <div class="dim small">sing-box {{ v.version }}</div> }
-          @if (v.lastDeployAt) { <div class="dim small">上次部署 {{ v.lastDeployAt }}</div> }
+          <div class="dim small mono vps-subline">{{ v.host }}:{{ v.port }} · UDP {{ v.listenPort }} · {{ v.addrPool }}</div>
+          <div class="vps-rowmeta">
+            @if (v.sshVerified === false) {
+              <span class="dim">需人工补充 SSH 凭据并验证</span>
+            } @else if (hostCurrentVer(v)) {
+              <span class="mono">sing-box {{ hostCurrentVer(v) }}</span>
+            } @else {
+              <span class="dim">sing-box 未探测</span>
+            }
+            @if (v.arch) { <span class="dim">{{ v.arch }}{{ v.libc ? '/' + v.libc : '' }}</span> }
+            @if (lp) {
+              <span class="vps-pill ok" [title]="'已关联共享节点：' + lp.tag">🔗 共享节点</span>
+            }
+            @if (hostHasNewer(v)) {
+              <span class="vps-pill up" [title]="'可升级到 ' + latestForHost(v)">↑ {{ latestForHost(v) }}</span>
+            }
+            @if (v.autoUpdate) {
+              <span class="vps-pill auto">自动·{{ v.updateChannel === 'stable' ? '正式版' : '预发布' }}</span>
+            }
+            @if (hp && hp.status === 'running') {
+              <span class="vps-pill run" [title]="hp.detail"><span class="sp-spin"></span> {{ progressBadge(hp) }}</span>
+            }
+            @if (v.lastUpdateStatus === 'failed' || v.lastUpdateStatus === 'rolled_back') {
+              <span class="vps-pill" [class.bad]="v.lastUpdateStatus === 'failed'"
+                    [class.warn]="v.lastUpdateStatus === 'rolled_back'" [title]="v.lastUpdateMsg || ''">
+                {{ statusInfo(v.lastUpdateStatus).label }}
+              </span>
+            }
+          </div>
           @if (v.lastError) { <div class="vps-rowerr">{{ v.lastError }}</div> }
         </div>
+      } @empty {
+        @if (items().length) {
+          <div class="vps-empty">没有匹配「{{ hostFilter() }}」的 VPS。</div>
+        }
       }
     </div>
 
-    <!-- 右：表单与操作 -->
-    <div class="vps-form">
-      <div class="vps-fieldset">
-        <div class="vps-t">连接</div>
-        <div class="vps-grid">
-          <label>主机 <input type="text" [value]="form().host" (input)="patch({ host: $any($event.target).value })"
-                    placeholder="1.2.3.4 或 vps.example.com" /></label>
-          <label>SSH 端口 <input type="number" [value]="form().port" (input)="patch({ port: num($any($event.target).value, 22) })" /></label>
-          <label>用户 <input type="text" [value]="form().user" (input)="patch({ user: $any($event.target).value })" placeholder="root" /></label>
-          <label>密码
-            <input type="password" [value]="form().password" (input)="patch({ password: $any($event.target).value })"
-                   [placeholder]="selectedHost() ? '留空 = 沿用已保存的' : '首次添加必填'" />
-          </label>
-          <label>显示名 <input type="text" [value]="form().name" (input)="patch({ name: $any($event.target).value })"
-                    placeholder="不填则用主机名；也是节点 tag 的来源" /></label>
-          <label>证书 SNI <input type="text" [value]="form().sni" (input)="patch({ sni: $any($event.target).value })"
-                    placeholder="不填则用主机名" /></label>
-        </div>
-      </div>
+    <!-- 右：详情工作区（引导新增 / 单机三分页控制台） -->
+    <div class="vps-detail">
+      @if (creating() || !selectedItem()) {
+        <div class="vps-card">
+          <div class="vps-hostbar">
+            <div class="vps-hostbar-main">
+              <h3>＋ 新增远程 VPS</h3>
+              <span class="dim small">接入已运行 sing-box 的老 VPS 或准备部署一台新 masque server</span>
+            </div>
+            @if (items().length) {
+              <button type="button" (click)="cancelCreate()">返回台账</button>
+            }
+          </div>
 
-      <div class="vps-fieldset">
-        <div class="vps-t">masque 服务</div>
-        <div class="vps-grid">
-          <label>UDP 端口 <input type="number" [value]="form().listenPort"
-                    (input)="patch({ listenPort: num($any($event.target).value, 443) })" /></label>
-          <label>地址池 <input type="text" [value]="form().addrPool"
-                    (input)="patch({ addrPool: $any($event.target).value })" placeholder="172.20.N.1/24" /></label>
-          <label>证书方式
-            <select [value]="form().certMode" (change)="patch({ certMode: $any($event.target).value })">
-              <option value="self">自签（推荐，自动生成）</option>
-              <option value="existing">复用服务器上已有的</option>
-            </select>
-          </label>
-          <label>sing-box 版本
-            <select [value]="form().version" (change)="patch({ version: $any($event.target).value })">
-              <option value="">自动（99 缓存里最新的匹配包）</option>
-              @for (v of cacheVersions(); track v) {
-                <option [value]="v">{{ v }}</option>
+          <div class="vps-steps-guide">
+            <span class="vps-gstep"><b>①</b> 填主机与 SSH 凭据</span>
+            <span class="dim">→</span>
+            <span class="vps-gstep"><b>②</b> 点「探测（只读）」自动回填现网配置</span>
+            <span class="dim">→</span>
+            <span class="vps-gstep"><b>③</b> 保存加入台账，或预览后直接部署</span>
+          </div>
+
+          <div class="vps-fieldset">
+            <div class="vps-t">连接信息</div>
+            <div class="vps-grid">
+              <label>主机 <input type="text" [value]="form().host" (input)="patch({ host: $any($event.target).value })"
+                        placeholder="1.2.3.4 或 vps.example.com" /></label>
+              <label>SSH 端口 <input type="number" [value]="form().port" (input)="patch({ port: num($any($event.target).value, 22) })" /></label>
+              <label>用户 <input type="text" [value]="form().user" (input)="patch({ user: $any($event.target).value })" placeholder="root" /></label>
+              <label>密码 <input type="password" [value]="form().password" (input)="patch({ password: $any($event.target).value })"
+                        placeholder="首次添加必填" /></label>
+              <label>显示名 <input type="text" [value]="form().name" (input)="patch({ name: $any($event.target).value })"
+                        placeholder="不填则用主机名" /></label>
+              <label>证书 SNI <input type="text" [value]="form().sni" (input)="patch({ sni: $any($event.target).value })"
+                        placeholder="不填则用主机名" /></label>
+            </div>
+          </div>
+
+          <div class="vps-fieldset">
+            <div class="vps-t">masque 服务参数</div>
+            <div class="vps-grid">
+              <label>UDP 端口 <input type="number" [value]="form().listenPort"
+                        (input)="patch({ listenPort: num($any($event.target).value, 443) })" /></label>
+              <label>地址池 <input type="text" [value]="form().addrPool"
+                        (input)="patch({ addrPool: $any($event.target).value })" placeholder="172.20.N.1/24" /></label>
+              <label>证书方式
+                <select [value]="form().certMode" (change)="patch({ certMode: $any($event.target).value })">
+                  <option value="self" [selected]="form().certMode === 'self'">自签（推荐，自动生成）</option>
+                  <option value="existing" [selected]="form().certMode === 'existing'">复用服务器上已有的</option>
+                </select>
+              </label>
+              <label>sing-box 版本
+                <select [value]="form().version" (change)="patch({ version: $any($event.target).value })">
+                  <option value="" [selected]="form().version === ''">自动（99 缓存里最新的匹配包）</option>
+                  @if (form().version && !cacheVersions().includes(form().version)) {
+                    <option [value]="form().version" [selected]="true">{{ form().version }}（当前配置，99 未缓存）</option>
+                  }
+                  @for (v of cacheVersions(); track v) {
+                    <option [value]="v" [selected]="v === form().version">{{ v }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            @if (form().certMode === 'existing') {
+              <div class="vps-grid" style="margin-top:6px">
+                <label>证书路径 <input type="text" [value]="form().certPath" (input)="patch({ certPath: $any($event.target).value })"
+                          placeholder="/etc/ssl/fullchain.pem" /></label>
+                <label>私钥路径 <input type="text" [value]="form().keyPath" (input)="patch({ keyPath: $any($event.target).value })"
+                          placeholder="/etc/ssl/privkey.pem" /></label>
+              </div>
+            }
+          </div>
+
+          <div class="vps-act">
+            <button type="button" (click)="probe()" [disabled]="busy()">探测现网配置（只读）</button>
+            <button type="button" class="acc" (click)="save()" [disabled]="busy() || !form().host.trim()">保存并加入台账</button>
+            <button type="button" (click)="preview()" [disabled]="busy() || !form().host.trim()">预览脚本（dry-run）</button>
+            <button type="button" class="acc" (click)="deploy()" [disabled]="!canDeploy()"
+                    [title]="canDeploy() ? '在远端安装并启动 masque server' : '如需部署新服务，请先点「预览脚本」'">
+              部署 masque server
+            </button>
+            @if (busy()) { <span class="dim small">执行中…</span> }
+          </div>
+        </div>
+      } @else if (selectedItem(); as cur) {
+        @let hb = hostBadge(cur);
+        <div class="vps-card">
+          <!-- 单机头部汇总条 -->
+          <div class="vps-hostbar">
+            <div class="vps-hostbar-main">
+              <h3>{{ cur.name || cur.host }}</h3>
+              <span class="bp-api">{{ cur.host }}:{{ cur.port }}</span>
+              <span [class]="'vps-pill ' + hb.kind">{{ hb.label }}</span>
+              @if (selectedRunning() && selectedProgress(); as pr) {
+                <span class="vps-pill run" [title]="pr.detail"><span class="sp-spin"></span> {{ progressBadge(pr) }}</span>
+              } @else if (probingVer()) {
+                <span class="vps-pill run"><span class="sp-spin"></span> 探测中…</span>
               }
-            </select>
-          </label>
-        </div>
-        @if (form().certMode === 'existing') {
-          <div class="vps-grid">
-            <label>证书路径 <input type="text" [value]="form().certPath" (input)="patch({ certPath: $any($event.target).value })"
-                      placeholder="/etc/ssl/fullchain.pem" /></label>
-            <label>私钥路径 <input type="text" [value]="form().keyPath" (input)="patch({ keyPath: $any($event.target).value })"
-                      placeholder="/etc/ssl/privkey.pem" /></label>
+            </div>
+            <div class="vps-hostbar-act">
+              @if (linkedPoolNode(); as lp) {
+                <button type="button" class="vps-link-pill" (click)="openPool.emit()"
+                        [title]="'已关联共享节点「' + lp.tag + '」，点击前往共享编辑页'">
+                  🔗 已关联: {{ lp.tag }}
+                </button>
+                <button type="button" (click)="syncClientToPool(cur, true)"
+                        [disabled]="syncingClient() || busy() || selectedRunning() || cur.sshVerified === false"
+                        [title]="cur.sshVerified === false ? '请先验证 SSH 连接后再同步服务端配置' : '从远端 VPS 重新读取服务端配置并同步更新共享节点'">
+                  {{ syncingClient() ? '同步中…' : '↻ 同步 client' }}
+                </button>
+              } @else {
+                <button type="button" (click)="syncClientToPool(cur, false)"
+                        [disabled]="syncingClient() || busy() || selectedRunning() || (cur.sshVerified === false && !cur.nodeJson)"
+                        [title]="cur.sshVerified === false && !cur.nodeJson ? '未验证 SSH 且暂无节点配置，请先配置 SSH 凭据并验证' : '把这台 VPS 的 client 节点加入共享节点池并与当前 VPS 关联'">
+                  {{ syncingClient() ? '添加中…' : '＋ 添加 client 到共享节点' }}
+                </button>
+              }
+              <button type="button" (click)="probeVersions(cur.host)"
+                      [disabled]="probingVer() || !!upgrading() || selectedRunning() || cur.sshVerified === false"
+                      [title]="cur.sshVerified === false ? 'SSH 未验证，请先配置并验证 SSH 连接通道' : '通过 SSH 探测远端 sing-box 版本'">
+                {{ probingVer() ? '探测中…' : '探测版本' }}
+              </button>
+              <button type="button" class="danger" (click)="remove(cur)" [disabled]="busy() || selectedRunning()"
+                      title="只删台账记录，不卸载远端服务">删除台账</button>
+            </div>
           </div>
-        }
-        <div class="dim small" style="margin-top:6px">{{ cacheHint() }}</div>
-      </div>
 
-      <div class="vps-act">
-        <button type="button" (click)="save()" [disabled]="busy()">保存台账</button>
-        <button type="button" (click)="probe()" [disabled]="busy()">探测（只读）</button>
-        <button type="button" (click)="addToLedger()" [disabled]="!canAddToLedger()"
-                [title]="canAddToLedger() ? '把当前表单写入台账（探测成功后才可用）' : '先点「探测（只读）」，成功后即可加入台账'">
-          {{ inLedger() ? '更新台账' : '加入台账' }}
-        </button>
-        <button type="button" (click)="termOpen.update((v) => !v)" [disabled]="!selectedHost()"
-                [title]="selectedHost() ? 'SSH 到这台 VPS（真 PTY 终端）' : '先在左边选一台 VPS'">
-          {{ termOpen() ? '收起终端' : '终端' }}
-        </button>
-        <button type="button" (click)="importToPool()" [disabled]="busy() || !canImportToPool()"
-                title="老部署只要登记进台账就能用这个把节点导进共享池，不用重装">导入共享池</button>
-        <button type="button" (click)="preview()" [disabled]="busy()">预览脚本（dry-run）</button>
-        <button class="acc" type="button" (click)="deploy()" [disabled]="!canDeploy()"
-                [title]="canDeploy() ? '在远端安装并启动 masque server' : '请先「预览脚本」；改任何参数都要重新预览'">
-          部署 masque server
-        </button>
-        @if (busy()) { <span class="dim small">执行中…</span> }
-      </div>
+          @if (cur.sshVerified === false) {
+            <div class="vps-unverified-banner">
+              <div class="vps-unverified-txt">
+                <b>⚠ SSH 连接通道未验证（需要人工处理）</b>
+                <span>该节点尚未获得可用的 SSH 凭据或未验证通过。请在下方的「⚙ 连接与 masque 部署」中补充 SSH 端口、用户名与密码后点击「保存并验证 SSH」。</span>
+              </div>
+              @if (detailTab() !== 'deploy') {
+                <button type="button" class="acc" (click)="detailTab.set('deploy')">前往验证 SSH →</button>
+              }
+            </div>
+          }
 
-      @if (termOpen() && selectedHost()) {
-        <div class="cfgterm">
-          <div class="cfgterm-hd">
-            <b>🖥 {{ selectedHost() }} 终端</b>
-            <span class="dim small">SSH 到这台 VPS（用台账里保存的凭据）</span>
-          </div>
-          @defer (on immediate) {
-            <app-ssh-console [target]="'vps:' + selectedHost()" kind="vps" height="340px" />
-          } @placeholder {
-            <div class="dim small" style="padding: 10px">终端组件加载中…</div>
+          <!-- 详情三分页 -->
+          <nav class="vps-subtabs" role="tablist" aria-label="VPS 操作分页">
+            <button type="button" class="vps-subtab" [class.on]="detailTab() === 'version'"
+                    (click)="detailTab.set('version')">
+              📦 版本与自动更新
+              @if (selectedRunning()) {
+                <span class="vps-pill run"><span class="sp-spin"></span> 进行中</span>
+              } @else if (selectedHasNewer()) {
+                <span class="vps-pill up">↑ {{ selectedLatest() }}</span>
+              }
+            </button>
+            <button type="button" class="vps-subtab" [class.on]="detailTab() === 'deploy'"
+                    (click)="detailTab.set('deploy')">
+              ⚙ 连接与 masque 部署
+              @if (selectedClients(); as sc) {
+                <span class="vps-pill info" [title]="'已发现 ' + sc.items.length + ' 个服务端 Client'">{{ sc.items.length }}</span>
+              }
+            </button>
+            <button type="button" class="vps-subtab" [class.on]="detailTab() === 'term'"
+                    (click)="detailTab.set('term')">
+              🖥 SSH 终端
+            </button>
+          </nav>
+
+          @switch (detailTab()) {
+            @case ('version') {
+              <!-- 4 指标概览卡片 -->
+              <div class="vps-metrics">
+                <div class="vps-metric">
+                  <span class="dim small">当前版本</span>
+                  <div class="vps-metric-val">
+                    <b class="mono">{{ selectedCurrentVer() || '未探测' }}</b>
+                    @if (selectedHasNewer()) {
+                      <span class="vps-pill up">↑ 可升级 {{ selectedLatest() }}</span>
+                    } @else if (selectedCurrentVer() && selectedLatest()) {
+                      <span class="vps-pill ok">已是最新</span>
+                    }
+                  </div>
+                </div>
+                <div class="vps-metric">
+                  <span class="dim small">架构 / libc</span>
+                  <div class="vps-metric-val">
+                    <b class="mono">{{ selectedArch() || '—' }}{{ selectedLibc() ? ' / ' + selectedLibc() : '' }}</b>
+                  </div>
+                </div>
+                <div class="vps-metric">
+                  <span class="dim small">服务单元与磁盘</span>
+                  <div class="vps-metric-val">
+                    <b class="mono">{{ selectedLayout().serviceName }}</b>
+                    @if (selectedProbe(); as pr) {
+                      <span class="dim small">({{ pr.serviceActive ? 'active/' + pr.serviceSubState : pr.serviceSubState }} · {{ pr.binMB }}/{{ pr.freeMB }}MB)</span>
+                    }
+                  </div>
+                </div>
+                <div class="vps-metric">
+                  <span class="dim small">回滚备份与最近检查</span>
+                  <div class="vps-metric-val">
+                    <b>{{ selectedHasBackup() ? '有 .prev.gz' : '暂无备份' }}</b>
+                    @if (selectedProbe()?.backupVer) { <span class="mono small">({{ selectedProbe()?.backupVer }})</span> }
+                    <span class="dim small">· {{ shortTime(cur.lastCheckAt) }}</span>
+                    <span [class]="'vps-pill ' + statusInfo(cur.lastUpdateStatus, !!cur.lastCheckAt).kind">
+                      {{ statusInfo(cur.lastUpdateStatus, !!cur.lastCheckAt).label }}
+                    </span>
+                  </div>
+                  @if (cur.lastUpdateMsg) {
+                    <div class="dim small" style="margin-top:2px">{{ cur.lastUpdateMsg }}</div>
+                  }
+                </div>
+              </div>
+
+              <!-- 实时升级 / 回滚 / 检查进度与结果面板 -->
+              @if (selectedProgress(); as pr) {
+                <div class="vps-prog"
+                     [class.running]="pr.status === 'running'"
+                     [class.ok]="pr.status === 'ok' || pr.status === 'uptodate' || pr.status === 'skipped'"
+                     [class.warn]="pr.status === 'rolled_back'"
+                     [class.bad]="pr.status === 'failed'">
+                  <div class="vps-prog-hd">
+                    @if (pr.status === 'running') { <span class="sp-spin"></span> }
+                    <b>{{ actionTitle(pr) }}</b>
+                    @if (pr.fromVersion || pr.targetVersion) {
+                      <span class="mono">{{ pr.fromVersion || '?' }} → {{ pr.targetVersion || '?' }}</span>
+                    }
+                    <span [class]="'vps-pill ' + (pr.status === 'running' ? 'run' : statusInfo(pr.status).kind)">
+                      {{ pr.status === 'running' ? (pr.stageLabel || progressBadge(pr)) : statusInfo(pr.status).label }}
+                    </span>
+                    <span class="vps-grow"></span>
+                    <span class="sp-elapsed mono">{{ liveElapsed(pr).toFixed(1) }}s</span>
+                    @if (pr.status !== 'running' && pr.status !== 'failed' && pr.status !== 'rolled_back') {
+                      <button type="button" (click)="showStepDetails.set(!showStepDetails())">
+                        {{ showStepDetails() ? '收起步骤' : '步骤明细' }}
+                      </button>
+                    }
+                    @if (upgradeRes(); as ur) {
+                      @if (ur.host === cur.host && ur.log) {
+                        <button type="button" (click)="showUpgradeLog.set(!showUpgradeLog())">
+                          {{ showUpgradeLog() ? '收起输出' : '查看输出' }}
+                        </button>
+                      }
+                    }
+                    @if (pr.status !== 'running') {
+                      <button type="button" (click)="dismissProgress(cur.host)">收起</button>
+                    }
+                  </div>
+
+                  @if (pr.status === 'running') {
+                    <div class="vps-pbar-wrap">
+                      <div class="vps-pbar" [class.indet]="progressBarPct(pr) < 0">
+                        <div class="vps-pbar-fill" [style.width.%]="progressBarPct(pr) >= 0 ? progressBarPct(pr) : 35"></div>
+                      </div>
+                      <span class="vps-ppct mono">{{ progressBarPct(pr) >= 0 ? progressBarPct(pr) + '%' : '…' }}</span>
+                    </div>
+                    <div class="vps-prog-detail">
+                      <span>{{ pr.detail }}</span>
+                      @if (pr.transfer && !pr.detail.includes('MB') && !pr.detail.includes('KB')) {
+                        <span class="mono"> · {{ transferText(pr.transfer) }}</span>
+                      }
+                    </div>
+                  } @else if (pr.detail && pr.status !== 'ok') {
+                    <div class="vps-prog-detail">{{ pr.detail }}</div>
+                  }
+
+                  @if (pr.error) {
+                    <div class="vps-msg bad" style="margin-top:6px">{{ pr.error }}</div>
+                  }
+
+                  @if (pr.status === 'running' || pr.status === 'failed' || pr.status === 'rolled_back' || showStepDetails()) {
+                    <div class="vps-psteps">
+                      @for (st of pr.steps; track st.key) {
+                        <div class="vps-pstep" [class.done]="st.state === 'done'" [class.active]="st.state === 'active'"
+                             [class.failed]="st.state === 'failed'" [class.skipped]="st.state === 'skipped'"
+                             [class.pending]="st.state === 'pending'">
+                          <span class="vps-pstep-ico">
+                            @switch (st.state) {
+                              @case ('done') { ✓ }
+                              @case ('active') { <span class="sp-spin"></span> }
+                              @case ('failed') { ✗ }
+                              @case ('skipped') { — }
+                              @default { <span class="sp-dot"></span> }
+                            }
+                          </span>
+                          <div class="vps-pstep-body">
+                            <div class="vps-pstep-lbl">{{ st.label }}</div>
+                            @if (st.detail) { <div class="vps-pstep-detail">{{ st.detail }}</div> }
+                          </div>
+                          @if (st.secs !== undefined && st.secs > 0) {
+                            <span class="vps-pstep-sec mono">{{ st.secs.toFixed(1) }}s</span>
+                          }
+                        </div>
+                      }
+                    </div>
+                  } @else if (stepSummary(pr.steps)) {
+                    <div class="vps-prog-sum mono">{{ stepSummary(pr.steps) }}</div>
+                  }
+
+                  @if (showUpgradeLog()) {
+                    @if (upgradeRes(); as ur) {
+                      @if (ur.host === cur.host && ur.log) {
+                        <pre class="vps-pre tall" style="margin-top:6px">{{ ur.log }}</pre>
+                      }
+                    }
+                  }
+                </div>
+              } @else if (upgradeRes(); as ur) {
+                @if (ur.host === cur.host) {
+                  <div class="vps-box" [class.badbox]="!ur.ok" style="margin-top:8px">
+                    <div class="vps-rowhd">
+                      <b>{{ ur.ok ? '✓ 版本操作成功' : (ur.rolledBack ? '⚠ 新版启动异常，已自动回滚' : '✗ 版本操作失败') }}</b>
+                      @if (ur.before || ur.after) { <span class="mono">{{ ur.before || '?' }} → {{ ur.after || ur.version || '?' }}</span> }
+                      @if (ur.secs) { <span class="dim small">{{ ur.secs.toFixed(1) }}s</span> }
+                      <span class="vps-grow"></span>
+                      @if (ur.log) {
+                        <button type="button" (click)="showUpgradeLog.set(!showUpgradeLog())">
+                          {{ showUpgradeLog() ? '收起输出' : '查看输出' }}
+                        </button>
+                      }
+                    </div>
+                    @if (ur.error) { <div class="vps-msg bad">{{ ur.error }}</div> }
+                    @if (showUpgradeLog() && ur.log) {
+                      <pre class="vps-pre tall">{{ ur.log }}</pre>
+                    }
+                  </div>
+                }
+              }
+
+              <!-- 操作区 1：手动版本切换 / 回滚 -->
+              <div class="vps-section-row">
+                <label class="vps-verpick">
+                  <span class="dim">目标版本</span>
+                  <select [value]="selectedVersion()" (change)="selectedVersion.set($any($event.target).value)">
+                    @if (!versionOptions().cached.length && !versionOptions().downloadable.length) {
+                      <option value="">暂无可用版本（点「刷新版本列表」）</option>
+                    }
+                    @if (versionOptions().cached.length) {
+                      <optgroup label="99 已缓存（免下载直接推送）">
+                        @for (ver of versionOptions().cached; track ver) {
+                          <option [value]="ver" [selected]="ver === selectedVersion()">{{ ver }}{{ ver === selectedCurrentVer() ? '（当前）' : '' }}</option>
+                        }
+                      </optgroup>
+                    }
+                    @if (versionOptions().downloadable.length) {
+                      <optgroup label="官方版本（自动下载到 99 缓存并升级）">
+                        @for (rel of versionOptions().downloadable; track rel.version) {
+                          <option [value]="rel.version" [selected]="rel.version === selectedVersion()">{{ rel.version }} ({{ rel.note }}){{ rel.version === selectedCurrentVer() ? ' · 当前' : '' }}</option>
+                        }
+                      </optgroup>
+                    }
+                  </select>
+                </label>
+                <button class="acc" type="button" (click)="upgradeSelected()"
+                        [disabled]="!selectedVersion() || selectedRunning() || !!upgrading() || busy() || autoRunning() || cur.sshVerified === false">
+                  @if (selectedRunning() && selectedProgress()?.action === 'upgrade') {
+                    {{ progressBadge(selectedProgress()) }}
+                  } @else {
+                    升级 / 切换版本
+                  }
+                </button>
+                <button type="button" (click)="rollbackSelected()"
+                        [disabled]="!selectedHasBackup() || selectedRunning() || !!upgrading() || busy() || autoRunning() || cur.sshVerified === false"
+                        [title]="cur.sshVerified === false ? '请先验证 SSH 连接通道' : (selectedHasBackup() ? '从远端 .prev.gz 备份恢复上一版本' : '远端还没有 .prev.gz 备份')">
+                  @if (selectedRunning() && selectedProgress()?.action === 'rollback') {
+                    {{ progressBadge(selectedProgress()) }}
+                  } @else {
+                    回滚上一版本
+                  }
+                </button>
+                <span class="vps-grow"></span>
+                <button type="button" (click)="loadReleases(true)" [disabled]="probingVer()">刷新版本列表</button>
+              </div>
+
+              <!-- 操作区 2：自动更新策略 -->
+              <div class="vps-section-row">
+                <label class="vps-autochk">
+                  <input type="checkbox" [checked]="!!cur.autoUpdate"
+                         (change)="saveHostPolicy({ autoUpdate: $any($event.target).checked })" />
+                  <span>允许后台自动更新</span>
+                </label>
+                <label class="vps-verpick">
+                  <span class="dim">通道</span>
+                  <select [value]="selectedChannel()" (change)="saveHostPolicy({ updateChannel: $any($event.target).value })">
+                    <option value="prerelease" [selected]="selectedChannel() === 'prerelease'">最新（含预发布，适合 1.15 masque）</option>
+                    <option value="stable" [selected]="selectedChannel() === 'stable'">仅正式版（不自动降级）</option>
+                  </select>
+                </label>
+                <button type="button" (click)="runSweep(cur.host)" [disabled]="autoRunning() || selectedRunning() || !!upgrading() || busy() || cur.sshVerified === false">
+                  @if (selectedRunning() && selectedProgress()?.action === 'check') {
+                    {{ progressBadge(selectedProgress()) }}
+                  } @else {
+                    立即按通道检查更新
+                  }
+                </button>
+              </div>
+
+              <!-- 路径与历史折叠区 -->
+              <details class="vps-det">
+                <summary>
+                  自定义二进制 / 配置 / systemd 路径
+                  @if (selectedLayout().isCustom) {
+                    <span class="vps-pill auto">已识别/自定义</span>
+                  } @else {
+                    <span class="dim">（当前使用默认 masque 布局，探测可自动识别）</span>
+                  }
+                </summary>
+                <div class="vps-grid" style="margin-top:6px">
+                  <label>二进制路径
+                    <input type="text" [value]="layoutDraft().binPath"
+                           (input)="patchLayout({ binPath: $any($event.target).value })"
+                           placeholder="/opt/sing-box-masque/sing-box" />
+                  </label>
+                  <label>配置路径
+                    <input type="text" [value]="layoutDraft().configPath"
+                           (input)="patchLayout({ configPath: $any($event.target).value })"
+                           placeholder="/etc/sing-box-masque/config.json" />
+                  </label>
+                  <label>systemd 服务名
+                    <input type="text" [value]="layoutDraft().serviceName"
+                           (input)="patchLayout({ serviceName: $any($event.target).value })"
+                           placeholder="sing-box-masque" />
+                  </label>
+                </div>
+                <div style="margin-top:8px">
+                  <button type="button" (click)="saveLayoutOverride()">保存路径</button>
+                  <span class="dim small" style="margin-left:8px">留空表示使用默认路径并允许探测自动识别</span>
+                </div>
+              </details>
+
+              <details class="vps-det">
+                <summary>最近更新历史（{{ updateLogs().length }} 条）</summary>
+                @if (!updateLogs().length) {
+                  <div class="dim small" style="padding:6px 0">这台 VPS 还没有版本更新或回滚记录。</div>
+                } @else {
+                  <div class="vps-verlog">
+                    @for (lg of updateLogs(); track lg.id) {
+                      <div class="vps-verlog-row">
+                        <div class="vps-rowhd">
+                          <span class="vps-pill auto">{{ triggerLabel(lg.trigger) }}</span>
+                          <span class="mono">{{ lg.fromVersion || '?' }} → {{ lg.toVersion || '?' }}</span>
+                          <span [class]="'vps-pill ' + statusInfo(lg.status).kind">{{ statusInfo(lg.status).label }}</span>
+                          @if (lg.secs) { <span class="dim small">{{ lg.secs.toFixed(1) }}s</span> }
+                          <span class="dim small">{{ shortTime(lg.ts) }}</span>
+                          <span class="vps-grow"></span>
+                          @if (lg.log) {
+                            <button type="button" class="mini" (click)="toggleExpandLog(lg.id)">
+                              {{ expandedLogId() === lg.id ? '收起' : '日志' }}
+                            </button>
+                          }
+                        </div>
+                        @if (lg.message) { <div class="dim small" style="margin-top:2px">{{ lg.message }}</div> }
+                        @if (expandedLogId() === lg.id && lg.log) {
+                          <pre class="vps-pre">{{ lg.log }}</pre>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </details>
+            }
+
+            @case ('deploy') {
+              <div class="vps-fieldset">
+                <div class="vps-t">连接与台账信息</div>
+                <div class="vps-grid">
+                  <label>主机 <input type="text" [value]="form().host" (input)="patch({ host: $any($event.target).value })"
+                            placeholder="1.2.3.4 或 vps.example.com" /></label>
+                  <label>SSH 端口 <input type="number" [value]="form().port" (input)="patch({ port: num($any($event.target).value, 22) })" /></label>
+                  <label>用户 <input type="text" [value]="form().user" (input)="patch({ user: $any($event.target).value })" placeholder="root" /></label>
+                  <label>密码
+                    <input type="password" [value]="form().password" (input)="patch({ password: $any($event.target).value })"
+                           [placeholder]="cur.hasPassword ? '留空 = 沿用已保存的' : '尚未设置 SSH 密码，请手动填写'" />
+                  </label>
+                  <label>显示名 <input type="text" [value]="form().name" (input)="patch({ name: $any($event.target).value })"
+                            placeholder="不填则用主机名；也是节点 tag 的来源" /></label>
+                  <label>证书 SNI <input type="text" [value]="form().sni" (input)="patch({ sni: $any($event.target).value })"
+                            placeholder="不填则用主机名" /></label>
+                </div>
+                <div class="vps-act" style="margin-top:8px">
+                  @if (cur.sshVerified === false) {
+                    <button type="button" class="acc" (click)="saveAndVerifySsh()" [disabled]="busy() || !form().host.trim()">
+                      {{ busy() ? '验证中…' : '保存并验证 SSH' }}
+                    </button>
+                  } @else {
+                    <button type="button" (click)="probe()" [disabled]="busy()">探测现网配置（只读）</button>
+                    <button type="button" class="acc" (click)="save()" [disabled]="busy() || !form().host.trim()">保存台账</button>
+                    @if (linkedPoolNode()?.node?.['type'] === 'masque-client') {
+                      <button type="button" (click)="syncServerAndClient()" [disabled]="busy() || syncingClient()"
+                              title="把当前端口与 SNI 双向同步到远端 masque-server 与共享节点池">
+                        {{ syncingClient() ? '同步中…' : '↻ 同步 server & client' }}
+                      </button>
+                    }
+                  }
+                </div>
+              </div>
+
+              <!-- 服务端 Client 清单 -->
+              <div class="vps-fieldset vps-clients-box">
+                <div class="vps-clients-hd">
+                  <div class="vps-clients-title">
+                    <span class="vps-t" style="margin:0">📋 服务端 Client 清单</span>
+                    @if (selectedClients(); as sc) {
+                      <span class="vps-pill info">{{ sc.items.length }} 个</span>
+                      @for (svc of sc.services; track svc.service + ':' + svc.configPath) {
+                        <span class="vps-pill vps-cl-svc" [class.ok]="svc.active" [class.bad]="!svc.active"
+                              [title]="svc.configPath + ' · 状态 ' + svc.state + ' · ' + svc.count + ' 个入站'">
+                          <span class="vps-dot" [class.ok]="svc.active" [class.bad]="!svc.active"></span>
+                          {{ svc.service }}
+                        </span>
+                      }
+                    }
+                  </div>
+                  <div class="vps-clients-act">
+                    <button type="button" class="acc" (click)="openCreateInbound(cur)"
+                            [disabled]="cur.sshVerified === false || mutatingInbound() || busy() || selectedRunning()"
+                            [title]="cur.sshVerified === false ? '请先验证 SSH 后再新增服务端接入' : '在 sing-box-proxy 新增一个入站协议'">
+                      ＋ 新增接入
+                    </button>
+                    @if (selectedUnpooledCount() > 0) {
+                      <button type="button" (click)="addAllClientsToPool(cur)" [disabled]="mutatingInbound()">
+                        ＋ 全部加入共享池 ({{ selectedUnpooledCount() }})
+                      </button>
+                    }
+                    <button type="button" (click)="loadClients(cur.host, true)" [disabled]="selectedClientsLoading() || mutatingInbound()">
+                      {{ selectedClientsLoading() ? '读取中…' : '↻ 刷新清单' }}
+                    </button>
+                  </div>
+                </div>
+
+                @if (inboundEditor(); as ed) {
+                  <div class="vps-inb-editor">
+                    <div class="vps-inb-hd">
+                      <div class="vps-inb-title">
+                        <b>{{ ed.mode === 'create' ? '＋ 新增服务端接入配置' : '✎ 编辑服务端接入配置' }}</b>
+                        <span class="vps-pill info mono">{{ ed.service }}</span>
+                        @if (ed.mode === 'update' && ed.origTag) {
+                          <span class="dim small mono">{{ ed.origTag }}</span>
+                        }
+                      </div>
+                      <div class="vps-inb-tabs">
+                        <button type="button" [class.on]="inboundEditorTab() === 'form'" (click)="switchInboundTab('form')">
+                          表单模式
+                        </button>
+                        <button type="button" [class.on]="inboundEditorTab() === 'json'" (click)="switchInboundTab('json')">
+                          高级 JSON
+                        </button>
+                        <button type="button" (click)="closeInboundEditor()" [disabled]="mutatingInbound()">取消</button>
+                      </div>
+                    </div>
+
+                    @if (ed.viaProxy) {
+                      <div class="vps-msg vps-inb-note">
+                        ℹ 该入站当前经由 <b>{{ ed.viaProxy }}</b> 反代对外暴露；若更改本地端口或 WebSocket 路径，请同步确认 Nginx / Caddy 反代配置。
+                      </div>
+                    }
+                    @if (ed.extraFields) {
+                      <div class="dim small" style="margin-bottom:4px">
+                        已自动保留高级扩展字段（如 fallback / advertise_routes / version），切换「高级 JSON」可查看完整对象。
+                      </div>
+                    }
+
+                    @if (inboundEditorTab() === 'form') {
+                      <div class="vps-grid">
+                        <label>协议类型
+                          @if (ed.mode === 'create') {
+                            <select [value]="ed.protocol" (change)="patchInbound({ protocol: $any($event.target).value })">
+                              @for (p of inboundProtocols; track p.value) {
+                                <option [value]="p.value" [selected]="p.value === ed.protocol">{{ p.label }}</option>
+                              }
+                            </select>
+                          } @else {
+                            <input type="text" [value]="protocolLabel(ed.protocol) + ' (' + ed.protocol + ')'" disabled />
+                          }
+                        </label>
+                        <label>目标服务与配置
+                          @if (ed.mode === 'create') {
+                            <select [value]="ed.configPath" (change)="patchInbound({ configPath: $any($event.target).value })">
+                              @for (svc of inboundTargetServices(); track svc.configPath) {
+                                <option [value]="svc.configPath" [selected]="svc.configPath === ed.configPath">
+                                  {{ svc.service }} ({{ svc.configPath }})
+                                </option>
+                              }
+                            </select>
+                          } @else {
+                            <input type="text" [value]="ed.service + ' · ' + ed.configPath" disabled />
+                          }
+                        </label>
+                        <label>服务端 Tag
+                          <input type="text" [value]="ed.tag" (input)="patchInbound({ tag: $any($event.target).value })"
+                                 placeholder="如 ss-51234-in" />
+                        </label>
+                        <label>监听端口
+                          <input type="number" [value]="ed.listenPort"
+                                 (input)="patchInbound({ listenPort: num($any($event.target).value, ed.listenPort) })" />
+                        </label>
+                        <label>监听地址
+                          <input type="text" [value]="ed.listen" (input)="patchInbound({ listen: $any($event.target).value })"
+                                 placeholder=":: 或 127.0.0.1" />
+                        </label>
+
+                        @if (ed.protocol === 'shadowsocks') {
+                          <label>加密方式
+                            <select [value]="ed.method" (change)="patchInbound({ method: $any($event.target).value })">
+                              @if (!ssMethods.includes($any(ed.method))) {
+                                <option [value]="ed.method" [selected]="true">{{ ed.method }}</option>
+                              }
+                              @for (m of ssMethods; track m) {
+                                <option [value]="m" [selected]="m === ed.method">{{ m }}</option>
+                              }
+                            </select>
+                          </label>
+                          <label>传输网络
+                            <select [value]="ed.network" (change)="patchInbound({ network: $any($event.target).value })">
+                              <option value="" [selected]="ed.network === ''">TCP + UDP（默认）</option>
+                              <option value="tcp" [selected]="ed.network === 'tcp'">仅 TCP</option>
+                              <option value="udp" [selected]="ed.network === 'udp'">仅 UDP</option>
+                            </select>
+                          </label>
+                        }
+
+                        @if (ed.protocol === 'masque-server') {
+                          <label>内网地址池
+                            <input type="text" [value]="ed.addrPool" (input)="patchInbound({ addrPool: $any($event.target).value })"
+                                   placeholder="172.20.N.1/24" />
+                          </label>
+                          <label>用户名
+                            <input type="text" [value]="ed.username" (input)="patchInbound({ username: $any($event.target).value })"
+                                   placeholder="masque" />
+                          </label>
+                          <label>MTU
+                            <input type="number" [value]="ed.mtu" (input)="patchInbound({ mtu: num($any($event.target).value, 1280) })" />
+                          </label>
+                        }
+
+                        @if (ed.protocol === 'vmess' || ed.protocol === 'vless' || ed.protocol === 'tuic') {
+                          <label>UUID
+                            <div class="vps-inb-inputbtn">
+                              <input type="text" [value]="ed.uuid" (input)="patchInbound({ uuid: $any($event.target).value })"
+                                     placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+                              <button type="button" (click)="regenInboundSecret('uuid')" title="生成随机 UUID">🎲 随机</button>
+                            </div>
+                          </label>
+                        }
+
+                        @if (ed.protocol === 'vless') {
+                          <label>Flow 流控
+                            <select [value]="ed.flow" (change)="patchInbound({ flow: $any($event.target).value })">
+                              <option value="" [selected]="ed.flow === ''">无</option>
+                              <option value="xtls-rprx-vision" [selected]="ed.flow === 'xtls-rprx-vision'">xtls-rprx-vision</option>
+                            </select>
+                          </label>
+                        }
+
+                        @if (ed.protocol === 'shadowsocks' || ed.protocol === 'trojan' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic' || ed.protocol === 'masque-server') {
+                          <label>认证密码
+                            <div class="vps-inb-inputbtn">
+                              <input type="text" [value]="ed.password" (input)="patchInbound({ password: $any($event.target).value })"
+                                     placeholder="服务端密码 / SS-2022 Base64 密钥" />
+                              <button type="button" (click)="regenInboundSecret('password')" title="生成随机密码或兼容密钥">🎲 随机</button>
+                            </div>
+                          </label>
+                        }
+
+                        @if (ed.protocol === 'vmess' || ed.protocol === 'vless' || ed.protocol === 'trojan') {
+                          <label>传输方式 (transport)
+                            <select [value]="ed.transportType" (change)="patchInbound({ transportType: $any($event.target).value })">
+                              <option value="" [selected]="ed.transportType === ''">默认（裸 TCP）</option>
+                              <option value="ws" [selected]="ed.transportType === 'ws'">WebSocket (ws)</option>
+                              <option value="grpc" [selected]="ed.transportType === 'grpc'">gRPC</option>
+                              <option value="http" [selected]="ed.transportType === 'http'">HTTP/2</option>
+                              <option value="httpupgrade" [selected]="ed.transportType === 'httpupgrade'">HTTPUpgrade</option>
+                            </select>
+                          </label>
+                          @if (ed.transportType === 'ws' || ed.transportType === 'http' || ed.transportType === 'httpupgrade') {
+                            <label>路径 (path)
+                              <div class="vps-inb-inputbtn">
+                                <input type="text" [value]="ed.wsPath" (input)="patchInbound({ wsPath: $any($event.target).value })"
+                                       placeholder="/ws" />
+                                <button type="button" (click)="regenInboundSecret('wspath')" title="生成随机路径">🎲 随机</button>
+                              </div>
+                            </label>
+                          } @else if (ed.transportType === 'grpc') {
+                            <label>gRPC service_name
+                              <input type="text" [value]="ed.grpcServiceName"
+                                     (input)="patchInbound({ grpcServiceName: $any($event.target).value })" placeholder="grpc" />
+                            </label>
+                          }
+                        }
+                      </div>
+
+                      <div class="vps-inb-tls">
+                        <label class="vps-autochk">
+                          <input type="checkbox"
+                                 [checked]="ed.tlsEnabled || ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic'"
+                                 [disabled]="ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic'"
+                                 (change)="patchInbound({ tlsEnabled: $any($event.target).checked })" />
+                          <span>启用服务端直连 TLS（若由 Nginx / Caddy 反代 TLS 请保持关闭）</span>
+                        </label>
+                        @if (ed.tlsEnabled || ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic') {
+                          <div class="vps-grid" style="margin-top:6px">
+                            <label>TLS SNI (server_name)
+                              <input type="text" [value]="ed.tlsServerName"
+                                     (input)="patchInbound({ tlsServerName: $any($event.target).value })"
+                                     placeholder="如 sa.onino.xyz" />
+                            </label>
+                            <label>证书路径 (certificate_path)
+                              <input type="text" [value]="ed.tlsCertPath"
+                                     (input)="patchInbound({ tlsCertPath: $any($event.target).value })"
+                                     placeholder="/etc/sing-box-masque/cert.pem" />
+                            </label>
+                            <label>私钥路径 (key_path)
+                              <input type="text" [value]="ed.tlsKeyPath"
+                                     (input)="patchInbound({ tlsKeyPath: $any($event.target).value })"
+                                     placeholder="/etc/sing-box-masque/key.pem" />
+                            </label>
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <textarea class="vps-inb-json mono" rows="12" [value]="inboundJsonText()"
+                                (input)="inboundJsonText.set($any($event.target).value)"
+                                spellcheck="false" aria-label="接入配置 JSON"></textarea>
+                    }
+
+                    @if (inboundEditorErr()) {
+                      <div class="vps-msg bad" style="margin-top:6px">{{ inboundEditorErr() }}</div>
+                    }
+                    @if (inboundEditorLog()) {
+                      <pre class="vps-pre">{{ inboundEditorLog() }}</pre>
+                    }
+
+                    <div class="vps-inb-foot">
+                      <label class="vps-autochk">
+                        <input type="checkbox" [checked]="inboundSyncPool()"
+                               (change)="inboundSyncPool.set($any($event.target).checked)" />
+                        <span>保存成功后同步加入/更新共享节点池</span>
+                      </label>
+                      <span class="vps-grow"></span>
+                      <span class="dim small">远端先备份并通过 sing-box check，重启异常自动回滚</span>
+                      <button type="button" (click)="closeInboundEditor()" [disabled]="mutatingInbound()">取消</button>
+                      <button type="button" class="acc" (click)="saveInbound(cur)" [disabled]="mutatingInbound() || busy()">
+                        {{ mutatingInbound() ? '应用中…' : '保存并应用到远端' }}
+                      </button>
+                    </div>
+                  </div>
+                }
+
+                @if (selectedClientsLoading() && !selectedClients()) {
+                  <div class="vps-cl-empty"><span class="sp-spin"></span> 正在读取远端 sing-box 与反代配置…</div>
+                } @else if (selectedClientsErr()) {
+                  <div class="vps-msg bad vps-cl-alert">
+                    <span>读取 Client 清单失败：{{ selectedClientsErr() }}</span>
+                    <button type="button" (click)="loadClients(cur.host, true)">重试</button>
+                  </div>
+                } @else if (selectedClients(); as sc) {
+                  @if (sc.warning) {
+                    <div class="vps-msg vps-cl-alert" style="margin-top:6px">
+                      <span>⚠ {{ sc.warning }}</span>
+                    </div>
+                  }
+                  @if (!sc.items.length) {
+                    <div class="vps-cl-empty dim">未在这台 VPS 的 sing-box 配置里发现可导出的入站或 masque-server。</div>
+                  } @else {
+                    <div class="vps-clients-list">
+                      @for (c of sc.items; track c.id) {
+                        @let ps = clientPoolStatus(c, cur.host);
+                        <div class="vps-cl-row" [class.primary]="c.primary" [class.warn]="!!c.warning">
+                          <div class="vps-cl-top">
+                            <span class="vps-dot" [class.ok]="c.active" [class.bad]="!c.active"
+                                  [title]="c.service + (c.active ? ' 运行中' : ' 未运行')"></span>
+                            <span class="vps-pill vps-cl-proto" [class.ok]="c.primary" [class.auto]="!c.primary">
+                              {{ protocolLabel(c.protocol) }}
+                            </span>
+                            <b class="mono vps-cl-tag">{{ c.tag }}</b>
+                            <span class="vps-pill dim">{{ c.kind }}</span>
+                            <span class="dim small mono vps-cl-src" [title]="c.configPath || c.service">{{ c.service }}</span>
+                            @if (ps.state === 'synced') {
+                              <button type="button" class="vps-pill ok vps-cl-poolpill" (click)="openPool.emit()"
+                                      [title]="'已在共享池中（' + (ps.poolTag || c.tag) + '），点击前往共享页'">
+                                ✓ 已在共享池@if (ps.poolTag && ps.poolTag !== c.tag) { · {{ ps.poolTag }}}
+                              </button>
+                            } @else if (ps.state === 'drifted') {
+                              <span class="vps-pill warn" [title]="'共享池已有「' + (ps.poolTag || c.tag) + '」，但服务端配置已变化'">
+                                ⚠ 配置已变更
+                              </span>
+                            }
+                            <span class="vps-grow"></span>
+                            <div class="vps-cl-btns">
+                              <button type="button" (click)="toggleClientJson(c.id)">
+                                {{ isClientExpanded(c.id) ? '收起 JSON' : '查看 JSON' }}
+                              </button>
+                              <button type="button" (click)="copyClientJson(c)">
+                                {{ copiedClientId() === c.id ? '✓ 已复制' : '复制 JSON' }}
+                              </button>
+                              <button type="button" [class.acc]="ps.state !== 'synced'"
+                                      (click)="addClientEntryToPool(cur, c)">
+                                {{ ps.state === 'none' ? '＋ 加入共享池' : '↻ 更新共享池' }}
+                              </button>
+                              <button type="button" (click)="openEditInbound(cur, c)"
+                                      [disabled]="cur.sshVerified === false || mutatingInbound() || busy() || c.service === 'ledger'"
+                                      [title]="cur.sshVerified === false ? '请先验证 SSH 后再编辑服务端配置' : '编辑远端服务端配置'">
+                                编辑
+                              </button>
+                              <button type="button" class="danger" (click)="deleteInbound(cur, c)"
+                                      [disabled]="cur.sshVerified === false || !canDeleteClient(c, sc) || mutatingInbound() || busy()"
+                                      [title]="!canDeleteClient(c, sc) ? '主服务的最后一条接入不能直接删除，请点编辑调整' : '从远端移除此接入配置'">
+                                删除
+                              </button>
+                            </div>
+                          </div>
+
+                          <div class="vps-cl-meta">
+                            <span class="mono vps-cl-endpoint">{{ c.server }}:{{ c.clientPort }}</span>
+                            @if (c.listenPort && c.listenPort !== c.clientPort) {
+                              <span class="dim small mono">(监听 :{{ c.listenPort }})</span>
+                            }
+                            @for (chip of clientChips(c); track chip) {
+                              <span class="vps-pill dim">{{ chip }}</span>
+                            }
+                            @if (c.viaProxy) {
+                              <span class="vps-pill info" [title]="'经由反向代理暴露到公网端口'">反代 {{ c.viaProxy }}</span>
+                            }
+                            @if (c.egress) {
+                              <span class="vps-pill auto" [title]="'该服务的出站转发规则'">出口 {{ c.egress }}</span>
+                            }
+                          </div>
+
+                          @if (c.warning) {
+                            <div class="vps-cl-warn">⚠ {{ c.warning }}</div>
+                          }
+
+                          @if (isClientExpanded(c.id)) {
+                            <pre class="vps-pre vps-cl-json">{{ c.node | json }}</pre>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                  <div class="dim small vps-cl-foot">
+                    来源：{{ sc.source === 'remote' ? '远端实时读取（只读）' : '台账缓存' }}
+                    @if (sc.probedAt) { · 采集于 {{ shortTime(sc.probedAt) }} }
+                  </div>
+                }
+              </div>
+
+              <div class="vps-fieldset">
+                <div class="vps-t">masque 服务部署</div>
+                <div class="vps-steps-guide">
+                  <span class="vps-gstep"><b>①</b> 核对端口与证书参数</span>
+                  <span class="dim">→</span>
+                  <span class="vps-gstep"><b>②</b> 预览安装脚本与配置</span>
+                  <span class="dim">→</span>
+                  <span class="vps-gstep"><b>③</b> 执行部署并自动入池</span>
+                </div>
+                <div class="vps-grid">
+                  <label>UDP 端口 <input type="number" [value]="form().listenPort"
+                            (input)="patch({ listenPort: num($any($event.target).value, 443) })" /></label>
+                  <label>地址池 <input type="text" [value]="form().addrPool"
+                            (input)="patch({ addrPool: $any($event.target).value })" placeholder="172.20.N.1/24" /></label>
+                  <label>证书方式
+                    <select [value]="form().certMode" (change)="patch({ certMode: $any($event.target).value })">
+                      <option value="self" [selected]="form().certMode === 'self'">自签（推荐，自动生成）</option>
+                      <option value="existing" [selected]="form().certMode === 'existing'">复用服务器上已有的</option>
+                    </select>
+                  </label>
+                  <label>sing-box 版本
+                    <select [value]="form().version" (change)="patch({ version: $any($event.target).value })">
+                      <option value="" [selected]="form().version === ''">自动（99 缓存里最新的匹配包）</option>
+                      @if (form().version && !cacheVersions().includes(form().version)) {
+                        <option [value]="form().version" [selected]="true">{{ form().version }}（当前配置，99 未缓存）</option>
+                      }
+                      @for (v of cacheVersions(); track v) {
+                        <option [value]="v" [selected]="v === form().version">{{ v }}</option>
+                      }
+                    </select>
+                  </label>
+                </div>
+                @if (form().certMode === 'existing') {
+                  <div class="vps-grid" style="margin-top:6px">
+                    <label>证书路径 <input type="text" [value]="form().certPath" (input)="patch({ certPath: $any($event.target).value })"
+                              placeholder="/etc/ssl/fullchain.pem" /></label>
+                    <label>私钥路径 <input type="text" [value]="form().keyPath" (input)="patch({ keyPath: $any($event.target).value })"
+                              placeholder="/etc/ssl/privkey.pem" /></label>
+                  </div>
+                }
+                <div class="dim small" style="margin-top:6px">{{ cacheHint() }}</div>
+                <div class="vps-act" style="margin-top:8px">
+                  <button type="button" (click)="preview()" [disabled]="busy()">预览脚本（dry-run）</button>
+                  <button class="acc" type="button" (click)="deploy()" [disabled]="!canDeploy()"
+                          [title]="canDeploy() ? '在远端安装并启动 masque server' : '请先点「预览脚本」；改任何参数都要重新预览'">
+                    部署 masque server
+                  </button>
+                  @if (busy()) { <span class="dim small">执行中…</span> }
+                </div>
+              </div>
+            }
+
+            @case ('term') {
+              @if (cur.sshVerified === false) {
+                <div class="vps-box">
+                  <div class="vps-rowhd">
+                    <b>⚠ 尚未建立 SSH 连接通道（未验证）</b>
+                    <span class="vps-grow"></span>
+                    <button type="button" class="acc" (click)="detailTab.set('deploy')">前往配置并验证 SSH →</button>
+                  </div>
+                  <div class="dim small" style="margin-top:6px">
+                    请先填写 SSH 端口、用户名与密码并验证连通性，之后即可直接在这里打开交互式终端。
+                  </div>
+                </div>
+              } @else {
+                <div class="cfgterm" style="margin:0">
+                  <div class="cfgterm-hd">
+                    <b>🖥 {{ cur.name || cur.host }} ({{ cur.host }}) 终端</b>
+                    <span class="dim small">SSH 到这台 VPS（使用台账保存的凭据）</span>
+                  </div>
+                  @defer (on immediate) {
+                    <app-ssh-console [target]="'vps:' + cur.host" kind="vps" height="460px" />
+                  } @placeholder {
+                    <div class="dim small" style="padding: 10px">终端组件加载中…</div>
+                  }
+                </div>
+              }
+            }
           }
         </div>
       }
@@ -158,7 +1083,7 @@
           </div>
           <div class="vps-t">远端 /etc/sing-box-masque/config.json</div>
           <pre class="vps-pre">{{ pv.config }}</pre>
-          <div class="vps-t">将执行的脚本</div>
+          <div class="vps-t">将执行的远端脚本</div>
           <pre class="vps-pre tall">{{ pv.script }}</pre>
         </div>
       }
@@ -167,15 +1092,13 @@
       @if (deployRes(); as d) {
         <div class="vps-box" [class.badbox]="!d.ok">
           <div class="vps-rowhd">
-            <b>{{ d.ok ? '部署成功' : '部署失败' }}</b>
-            @if (d.version) { <span class="dim small">sing-box {{ d.version }}</span> }
-            @if (d.secs) { <span class="dim small">{{ d.secs }}s</span> }
+            <b>{{ d.ok ? '✓ 部署成功' : '✗ 部署失败' }}</b>
+            <span class="dim small">{{ d.host }} · tag {{ d.tag }} @if (d.secs) { · {{ d.secs.toFixed(1) }}s }</span>
             <span class="vps-grow"></span>
-            <button type="button" (click)="showLog.set(!showLog())">{{ showLog() ? '收起日志' : '看日志' }}</button>
+            <button type="button" (click)="showLog.set(!showLog())">{{ showLog() ? '收起日志' : '展开日志' }}</button>
           </div>
-          @if (d.error) { <div class="vps-msg bad">{{ d.error }}</div> }
-          @if (d.ok && d.node) {
-            <div class="vps-t">已生成的节点（已按此写入共享节点池）</div>
+          @if (d.node) {
+            <div class="vps-t">生成节点</div>
             <pre class="vps-pre">{{ d.node | json }}</pre>
           }
           @if (showLog() && d.log) {

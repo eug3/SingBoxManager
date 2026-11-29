@@ -56,7 +56,7 @@ export class NodeCreateDialog {
   readonly err = signal('');
   /** 共享池（跨路由复用节点） */
   readonly poolSvc = inject(SharedPoolService);
-  readonly poolGroups = computed(() => this.poolSvc.bySource());
+  readonly poolNodes = computed(() => this.poolSvc.nodesList());
   readonly poolTotal = computed(() => this.poolSvc.nodes().length);
 
   /** 类型下拉的协议清单 */

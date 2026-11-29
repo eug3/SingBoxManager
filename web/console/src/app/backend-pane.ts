@@ -542,26 +542,37 @@ export class BackendPane implements OnDestroy {
   }
 
   /* ── 后端配置 ── */
-  /** 保存后端配置（名称/地址/密钥）；成功提示 2s 后自动清空，失败提示地址格式 */
-  saveCfg(): void {
-    const ok = this.bsvc.save(this.index(), this.cfgName(), this.cfgApi(), this.cfgKey());
-    this.cfgMsg.set(ok ? '已保存' : '地址必须形如 http(s)://主机:端口');
-    if (ok) setTimeout(() => this.cfgMsg.set(''), 2000);
+  /** 保存后端配置（名称/地址/密钥，其中名称/地址同步到 99 后端持久化） */
+  async saveCfg(): Promise<void> {
+    const r = await this.bsvc.saveAsync(this.index(), this.cfgName(), this.cfgApi(), this.cfgKey());
+    if (!r.ok) {
+      this.cfgMsg.set('地址必须形如 http(s)://主机:端口');
+      return;
+    }
+    if (r.synced) {
+      this.cfgMsg.set('已保存并同步到后端');
+      this.toast.ok('后端配置已保存（名称已同步到后端）');
+    } else {
+      const msg = `已保存本地，但同步后端失败：${r.error ?? '未知错误'}`;
+      this.cfgMsg.set(msg);
+      this.toast.error(msg);
+    }
+    setTimeout(() => this.cfgMsg.set(''), 2500);
   }
 
-  /** 删除本后端：已保存的需确认，草稿直接删；删除后通知根组件切 tab */
+  /** 删除本后端：已保存的需确认，草稿直接删；删除后通知根组件切 tab 并同步后端 */
   async delCfg(): Promise<void> {
     const b = this.backend();
     if (!b.draft) {
       const ok = await this.ui.ask({
         title: `删除后端「${b.name}」？`,
-        body: '只影响本浏览器保存的后端清单，不会改动路由上的任何配置。',
+        body: '将从后端清单里移除该路由页签，不会改动路由器本身的 sing-box 配置。',
         okText: '删除',
         danger: true,
       });
       if (!ok) return;
     }
-    this.bsvc.remove(this.index());
+    await this.bsvc.removeAsync(this.index());
     this.removed.emit();
   }
 }

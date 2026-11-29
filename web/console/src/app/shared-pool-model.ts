@@ -13,8 +13,10 @@ export interface PoolNode {
   id: string;
   /** 来源后端 api（同一后端重复加入会覆盖同 tag 的旧条目） */
   sourceApi: string;
-  /** 来源后端的显示名（列表里标注「来自 32」） */
+  /** 来源标识（仅作内部/历史兼容，界面不再展示「来自 X」） */
   sourceName: string;
+  /** 关联的远程 VPS 主机（双向联动与 server/client 同步键） */
+  vpsHost?: string;
   /** 原始 tag（导入到别的路由时可能被加上来源前缀） */
   tag: string;
   /** 来自 outbounds 还是 endpoints（导入时原样放回同名数组；老数据默认 outbound） */
