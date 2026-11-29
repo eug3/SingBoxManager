@@ -31,6 +31,8 @@
             <span class="vp-state" [class.ok]="v.state === 'deployed'" [class.bad]="v.state === 'failed'">
               {{ stateLabel(v.state) }}
             </span>
+            <button class="vp-ssh" type="button" (click)="openTerm(v); $event.stopPropagation()"
+                    title="打开这台 VPS 的 SSH 终端">ssh</button>
             <button class="vp-del" type="button" (click)="remove(v); $event.stopPropagation()" [disabled]="busy()"
                     title="只删台账记录，不卸载远端服务">删除</button>
           </div>
@@ -102,6 +104,10 @@
                 [title]="canAddToLedger() ? '把当前表单写入台账（探测成功后才可用）' : '先点「探测（只读）」，成功后即可加入台账'">
           {{ inLedger() ? '更新台账' : '加入台账' }}
         </button>
+        <button type="button" (click)="termOpen.update((v) => !v)" [disabled]="!selectedHost()"
+                [title]="selectedHost() ? 'SSH 到这台 VPS（真 PTY 终端）' : '先在左边选一台 VPS'">
+          {{ termOpen() ? '收起终端' : '终端' }}
+        </button>
         <button type="button" (click)="importToPool()" [disabled]="busy() || !canImportToPool()"
                 title="老部署只要登记进台账就能用这个把节点导进共享池，不用重装">导入共享池</button>
         <button type="button" (click)="preview()" [disabled]="busy()">预览脚本（dry-run）</button>
@@ -111,6 +117,20 @@
         </button>
         @if (busy()) { <span class="dim small">执行中…</span> }
       </div>
+
+      @if (termOpen() && selectedHost()) {
+        <div class="cfgterm">
+          <div class="cfgterm-hd">
+            <b>🖥 {{ selectedHost() }} 终端</b>
+            <span class="dim small">SSH 到这台 VPS（用台账里保存的凭据）</span>
+          </div>
+          @defer (on immediate) {
+            <app-ssh-console [target]="'vps:' + selectedHost()" kind="vps" height="340px" />
+          } @placeholder {
+            <div class="dim small" style="padding: 10px">终端组件加载中…</div>
+          }
+        </div>
+      }
 
       <!-- 探测结果 -->
       @if (probeRes(); as p) {

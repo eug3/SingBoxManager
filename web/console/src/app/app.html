@@ -39,8 +39,6 @@
     <button class="tab" [class.on]="active() === 'pool'" (click)="active.set('pool')" title="跨路由共享池：把节点共享给其它路由用">⇄ 共享编辑</button>
     <button class="tab" [class.on]="active() === 'vps'" (click)="active.set('vps')"
             title="远程 VPS：SSH 过去一键部署 sing-box masque server，成功后自动把节点加入共享节点池">🛰 远程 VPS</button>
-    <button class="tab" [class.on]="active() === 'ssh'" (click)="active.set('ssh')"
-            title="浏览器里的 SSH 终端：直连已登记的路由 / VPS">🖥 SSH 控制台</button>
   </nav>
 
   <!-- 内容区：按当前 tab 只渲染对应后端面板或规则编辑器 -->
@@ -61,15 +59,6 @@
 
     @if (active() === 'vps') {
       <app-vps-pane />
-    }
-
-    @if (active() === 'ssh') {
-      <!-- xterm 体积大（~700KB），用 @defer 拆成独立 chunk：只有真的切到这个 tab 才下载 -->
-      @defer (on immediate) {
-        <app-ssh-console />
-      } @placeholder {
-        <div class="dim small" style="padding: 12px">终端组件加载中…</div>
-      }
     }
 
     @if (active() === 'edit') {

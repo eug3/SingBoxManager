@@ -6,6 +6,7 @@ import { applyProbeToForm, buildPoolNode } from './vps-model';
 import { CachedVersion } from './version.service';
 import { errMsg } from './util';
 import { ConfirmService } from './confirm.service';
+import { SshConsole } from './ssh-console';
 
 /** 空表单（默认值：443 / 自动地址池由后端补） */
 function blankForm(addrPool: string): VpsReq {
@@ -30,7 +31,7 @@ function blankForm(addrPool: string): VpsReq {
 @Component({
   selector: 'app-vps-pane',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [JsonPipe],
+  imports: [JsonPipe, SshConsole],
   templateUrl: './vps-pane.html',
 })
 export class VpsPane implements OnInit {
@@ -56,6 +57,8 @@ export class VpsPane implements OnInit {
   /** 部署成功后的入池结果提示 */
   readonly poolMsg = signal('');
   readonly showLog = signal(false);
+  /** 内嵌终端开关（针对当前选中的 VPS） */
+  readonly termOpen = signal(false);
 
   /** 该 host 是否已在台账里（决定按钮显示「加入台账」还是「更新台账」） */
   readonly inLedger = computed(() => {
@@ -170,6 +173,12 @@ export class VpsPane implements OnInit {
   private async pickFromHost(host: string): Promise<void> {
     const it = this.items().find((i) => i.host === host);
     if (it) this.pick(it);
+  }
+
+  /** 台账行上的 ssh 链接：选中这台并打开终端 */
+  openTerm(v: VpsItem): void {
+    this.pick(v);
+    this.termOpen.set(true);
   }
 
   /** 探测：只读，不改远端 */

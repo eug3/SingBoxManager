@@ -2380,3 +2380,13 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .ssh-term { flex: 1; min-height: 420px; background: #0b1220; border: 1px solid #1e2c44; padding: 6px; overflow: hidden; }
 .ssh-term .xterm { height: 100%; }
 .ssh-hint { line-height: 1.7; }
+
+/* ── 路由配置页内嵌终端 ── */
+.cfgterm { border: 1px solid var(--line); background: var(--panel); margin: 10px 0 4px; }
+.cfgterm-hd { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.cfgterm-hd b { font-size: 12px; }
+.ssh-hint.hide { display: none; }
+/* 台账行内的 ssh 链接 */
+.vp-ssh { margin-left: auto; font-size: 10px; padding: 1px 7px; font-family: var(--mono); color: var(--acc); border-color: #b7e3cd; background: #eafaf1; }
+.vp-ssh:hover { background: #d8f5e6; }
+.vp-rowhd .vp-del { margin-left: 4px; }

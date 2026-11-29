@@ -1,6 +1,6 @@
 import {
   AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed,
-  inject, signal, viewChild,
+  inject, input, signal, viewChild,
 } from '@angular/core';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
@@ -39,6 +39,16 @@ function b64decode(b64: string): Uint8Array {
   templateUrl: './ssh-console.html',
 })
 export class SshConsole implements AfterViewInit, OnDestroy {
+  /**
+   * 固定目标（如 'router:192.168.31.32'）：给了就不显示下拉框，并在挂载后自动连接。
+   * 用于「路由 → 配置 → 终端」与「VPS 台账 → 终端」这类"已知要连哪台"的入口。
+   */
+  readonly target = input<string>('');
+  /** 目标类别过滤：all（默认）/ vps（顶部 tab 只列 VPS）/ router */
+  readonly kind = input<string>('all');
+  /** 面板高度（嵌在别的页面里时给个矮一点的值） */
+  readonly height = input<string>('');
+
   private readonly svc = inject(SshService);
   private readonly hostRef = viewChild<ElementRef<HTMLDivElement>>('termHost');
 
@@ -60,8 +70,19 @@ export class SshConsole implements AfterViewInit, OnDestroy {
   /** 断线后是否已手动断开（避免重复 close 请求） */
   private closing = false;
 
-  readonly routers = computed(() => this.targets().filter((t) => t.kind === 'router'));
-  readonly vpses = computed(() => this.targets().filter((t) => t.kind === 'vps'));
+  /** 按 kind 过滤后的可选目标 */
+  private readonly visible = computed(() => {
+    const k = this.kind();
+    const fixed = this.target();
+    return this.targets().filter((t) => {
+      if (fixed) return t.id === fixed;
+      return k === 'all' ? true : t.kind === k;
+    });
+  });
+  readonly routers = computed(() => this.visible().filter((t) => t.kind === 'router'));
+  readonly vpses = computed(() => this.visible().filter((t) => t.kind === 'vps'));
+  /** 固定目标时不在界面上给下拉框 */
+  readonly selectable = computed(() => !this.target());
 
   ngAfterViewInit(): void {
     const host = this.hostRef();
@@ -104,7 +125,16 @@ export class SshConsole implements AfterViewInit, OnDestroy {
       ro.observe(host.nativeElement);
       this.ro = ro;
     }
-    void this.loadTargets();
+    void this.loadTargets().then(() => {
+      const fixed = this.target();
+      if (!fixed) return;
+      if (!this.visible().length) {
+        this.err.set(`服务端没有登记 ${fixed} 这个目标（先去「路由凭据」或「远程 VPS」台账保存）`);
+        return;
+      }
+      this.picked.set(fixed);
+      void this.connect();
+    });
   }
 
   private ro?: ResizeObserver;
@@ -119,7 +149,7 @@ export class SshConsole implements AfterViewInit, OnDestroy {
     try {
       const r = await this.svc.targets();
       this.targets.set(r.targets ?? []);
-      if (!this.picked() && this.targets().length) this.picked.set(this.targets()[0].id);
+      if (!this.picked() && this.visible().length) this.picked.set(this.visible()[0].id);
       this.err.set('');
     } catch (e) {
       this.err.set('读取可连接目标失败：' + errMsg(e));
@@ -225,6 +255,16 @@ export class SshConsole implements AfterViewInit, OnDestroy {
       this.flushing = false;
       if (this.pending.length && this.sid === id) void this.flush(id);
     }
+  }
+
+  termStyle(): Record<string, string> {
+    const h = this.height();
+    return h ? { height: h, minHeight: '240px' } : {};
+  }
+
+  /** 标题按类别（顶部 tab 用）；固定目标时父面板已有标题，不重复显示 */
+  titleText(): string {
+    return this.kind() === 'vps' ? '🖥 VPS 终端' : this.kind() === 'router' ? '🖥 路由终端' : '🖥 SSH 控制台';
   }
 
   statusLabel(): string {

@@ -12,7 +12,6 @@ import { BackendPane } from './backend-pane';
 import { RuleEditor } from './rule-editor';
 import { VersionPane } from './version-pane';
 import { VpsPane } from './vps-pane';
-import { SshConsole } from './ssh-console';
 import { BackendsService } from './backends.service';
 import { SharedPanel } from './shared-panel';
 import { ClashService } from './clash.service';
@@ -26,7 +25,7 @@ import { Toast } from './toast';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SharedPanel, BackendPane, RuleEditor, VersionPane, VpsPane, SshConsole, ShareConfigDialog, ConfirmDialog, Toast],
+  imports: [SharedPanel, BackendPane, RuleEditor, VersionPane, VpsPane, ShareConfigDialog, ConfirmDialog, Toast],
   templateUrl: './app.html',
 })
 /** 根组件：组装顶栏 / 主 tab / 内容区 / 页脚，并驱动存储体检与 sing-box 版本探测 */
