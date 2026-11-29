@@ -32,8 +32,9 @@ CFG=` + shq(cfg) + `
 TMP=` + shq(tmp) + `
 [ -f "$TMP" ] || { echo TMP_MISSING; exit 30; }
 BK="$CFG.bak-$(date +%Y%m%d-%H%M%S)-before-write"
-cp -a "$CFG" "$BK" || { echo BACKUP_FAILED; exit 31; }
-install -m 0644 "$TMP" "$CFG" || { echo WRITE_FAILED; exit 32; }
+cp -p "$CFG" "$BK" || { echo BACKUP_FAILED; rm -f "$TMP"; exit 31; }
+# 注意：OpenWrt/GL.iNet 固件没有 install（busybox 不带），必须用 cp+chmod+mv（与 applyScript 一致）
+cp -p "$TMP" "$CFG.tmp" && chmod 644 "$CFG.tmp" && mv "$CFG.tmp" "$CFG" || { echo WRITE_FAILED; rm -f "$TMP"; exit 32; }
 rm -f "$TMP"
 GOT=$(sha256sum "$CFG" | cut -d' ' -f1)
 if [ "$GOT" != ` + shq(newSha) + ` ]; then echo "SHA_MISMATCH got=$GOT"; exit 33; fi
