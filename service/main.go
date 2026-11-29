@@ -36,6 +36,7 @@ package main
 //   POST /router/versions/remove     删除 99 缓存包            version.go
 //   POST /router/check               路由上跑 sing-box check   router_http.go
 //   POST /router/apply               备份→替换→重启→健康→回滚  router_http.go
+//   POST /router/config/write        校验+备份+写盘，不重启       router_config_write.go
 //   POST /router/restart             仅重启 sing-box           router_http.go
 //   POST /router/dns/status|takeover|release  DNS 接管（dnsmasq→sing-box）  router_dns.go
 //   GET|POST|DELETE /router/credentials  路由 SSH 凭据管理     router_store.go
@@ -169,6 +170,8 @@ func main() {
 	mux.HandleFunc("POST /router/restart", handleRouterRestart)
 	mux.HandleFunc("POST /router/check", handleRouterCheck)
 	mux.HandleFunc("POST /router/apply", handleRouterApply)
+	// 只写盘不重启（改 selector default 这类「下次启动生效」的字段）
+	mux.HandleFunc("POST /router/config/write", handleRouterConfigWrite)
 	// sing-box 版本管理：99 下载缓存 → 推送部署到路由（下载/删除不需要 host，部署按 host 鉴权）
 	mux.HandleFunc("GET /router/versions", handleVersionList)
 	mux.HandleFunc("GET /router/versions/available", handleVersionAvailable)

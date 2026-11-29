@@ -46,6 +46,19 @@ export interface RouterConfigResp {
 }
 
 /** apply/restart 响应：changed=是否真的改写/重启，log=远端编排日志 */
+
+/** 只写盘不重启的配置写入结果（POST /router/config/write） */
+export interface RouterWriteResp {
+  ok: boolean;
+  changed?: boolean;
+  host: string;
+  backup?: string;
+  sha?: string;
+  log?: string;
+  ms?: number;
+  note?: string;
+}
+
 export interface RouterOpResp {
   ok: boolean;
   changed?: boolean;
@@ -187,6 +200,20 @@ export class RouterService {
   dnsRelease(b: Backend): Promise<RouterDnsResp> {
     return firstValueFrom(
       this.http.post<RouterDnsResp>('/router/dns/release', { host: this.host(b) }, { headers: this.headers(b) }),
+    );
+  }
+
+  /**
+   * 只写盘、不重启（改 selector default 这类「下次启动生效」的字段用）。
+   * 返回 changed=false 表示内容没变。
+   */
+  writeConfig(b: Backend, config: string, expectSha: string): Promise<RouterWriteResp> {
+    return firstValueFrom(
+      this.http.post<RouterWriteResp>(
+        '/router/config/write',
+        { host: this.host(b), config, expectSha },
+        { headers: this.headers(b) },
+      ),
     );
   }
 

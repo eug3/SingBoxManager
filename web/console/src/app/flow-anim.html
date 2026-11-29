@@ -334,6 +334,17 @@
               {{ p.busy === 'test' ? '测速中…' : '测速' }}
             </button>
           }
+          <button
+            type="button"
+            class="fpbtn def"
+            [disabled]="p.busy !== null || !p.canDefault"
+            [attr.title]="p.canDefault
+              ? '把该节点设为「' + p.group + '」的默认节点：写入配置 default（重启后仍生效），并立刻切过去'
+              : '只有 selector 组才有默认节点（URLTest 按延迟自动选）'"
+            (click)="defaultPick()"
+          >
+            {{ p.busy === 'default' ? '设置中…' : '设置为默认' }}
+          </button>
           @if (p.hint) {
             <span class="fphint">{{ p.hint }}</span>
           }
