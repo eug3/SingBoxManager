@@ -111,5 +111,17 @@ const cfg172 = {
   ok('describePlan 无变更时给原因', m.describePlan({ added: false, reason: 'x', config: '', existing: '', tag: '', inbound: null }) === 'x');
 }
 
+// 9) 「开启接管」前的问题判定
+{
+  const st = (singboxDns, takenOver) => ({ singboxDns, takenOver });
+  ok('正常路由 → 不拦（code 空）', m.takeoverBlock(st(true, false)).code === '', JSON.stringify(m.takeoverBlock(st(true, false))));
+  ok('已接管 → 拦，code=taken', m.takeoverBlock(st(true, true)).code === 'taken' && m.takeoverBlock(st(true, true)).title.includes('已经是接管状态'));
+  const noInbound = m.takeoverBlock(st(false, false));
+  ok('缺 DNS 入站 → 拦，code=no-inbound', noInbound.code === 'no-inbound', JSON.stringify(noInbound));
+  ok('缺入站时标题明确说"无法接管"', noInbound.title.includes('缺少 DNS 入站') && noInbound.title.includes('无法接管'), noInbound.title);
+  ok('传入 null → 不拦（交给调用方处理）', m.takeoverBlock(null).code === '');
+  ok('优先级：已接管优先于缺入站', m.takeoverBlock(st(false, true)).code === 'taken');
+}
+
 export const results = out;
 export default out;

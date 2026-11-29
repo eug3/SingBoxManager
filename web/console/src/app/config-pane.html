@@ -334,7 +334,12 @@
       <div class="csdns-grid">
         <div class="csdns-kv"><span>dnsmasq noresolv</span><b>{{ s.noResolv || '?' }}</b></div>
         <div class="csdns-kv"><span>dnsmasq 上游</span><b>{{ s.servers.length ? s.servers.join('、') : '（未设置，走系统 resolv）' }}</b></div>
-        <div class="csdns-kv"><span>sing-box 本地 DNS</span><b [class.bad]="!s.singboxDns">{{ s.singboxDns ? '127.0.0.1:5335 在监听' : '未监听 5335（不能接管）' }}</b></div>
+        <div class="csdns-kv">
+          <span>sing-box 本地 DNS</span>
+          <b [class.bad]="!s.singboxDns">
+            {{ s.singboxDns ? '127.0.0.1:5335 在监听' : '未监听 5335（点「开启接管」会自动补入站）' }}
+          </b>
+        </div>
         <div class="csdns-kv"><span>53 端口重定向</span><b>{{ s.redirectRules }} 条</b></div>
         <div class="csdns-kv"><span>实测 www.google.com</span><b>{{ s.probeLocal.length ? s.probeLocal.join('、') : '（无应答）' }}</b></div>
         <div class="csdns-kv"><span>解析判定</span><b [class.bad]="s.verdict !== 'ok'">{{ dnsVerdictLabel(s.verdict) }}</b></div>
@@ -353,25 +358,9 @@
         劫持就失效。接管后 DNS 走本机回环，<b>与排除列表完全无关</b>。
       </div>
 
-      @if (!s.singboxDns) {
-        <div class="vp-msg bad">
-          这台路由的 sing-box <b>没有提供本地 DNS 入站</b>（inbounds 里没有 <code>direct</code>/<code>udp</code> 类型、监听
-          <code>127.0.0.1:5335</code> 的入站），所以 dnsmasq 没有可指向的目标 —— 这也是「DNS 接管」在这里被禁用的原因
-          （强行指过去会整网断解析）。可以一键补上：写入
-          <code>&#123;"type":"direct","tag":"dns-in","listen":"127.0.0.1","listen_port":5335&#125;</code>
-          后自动接管。
-        </div>
-        <div class="csdns-act">
-          <button class="acc" (click)="dnsFixAndTakeover()" [disabled]="dnsBusy()">
-            修复：补 DNS 入站 → 开启接管
-          </button>
-          @if (dnsBusy()) { <span class="dim small">执行中…</span> }
-        </div>
-      }
-
       <div class="csdns-act">
-        <button class="acc" (click)="dnsTakeover()" [disabled]="dnsBusy() || s.takenOver || !s.singboxDns"
-                [title]="s.singboxDns ? '改远端 dnsmasq 配置（会先备份，失败自动回滚）' : 'sing-box 未在 5335 提供 DNS，无法接管'">
+        <button class="acc" (click)="dnsTakeover()" [disabled]="dnsBusy() || s.takenOver"
+                [title]="s.singboxDns ? '改远端 dnsmasq 配置（会先备份，失败自动回滚）' : 'sing-box 未在 5335 提供 DNS，点击会先说明问题并可一键补入站后接管'">
           开启接管
         </button>
         <button (click)="dnsRelease()" [disabled]="dnsBusy() || (!s.takenOver && !s.backup)">恢复原状</button>

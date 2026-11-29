@@ -155,3 +155,24 @@ export function describePlan(plan: DnsInboundPlan): string {
   }
   return plan.reason || '无需变更';
 }
+/**
+ * 「开启接管」前的判定：返回需要先弹框说明的问题。
+ * 空 code = 可以直接接管。
+ */
+export interface TakeoverBlock {
+  /** ''=可以接管；'taken'=已接管；'no-inbound'=缺 DNS 入站（可自动修复） */
+  code: '' | 'taken' | 'no-inbound';
+  /** 弹框标题（给用户看的一句话问题描述） */
+  title: string;
+}
+
+export function takeoverBlock(
+  st: { singboxDns: boolean; takenOver: boolean } | null | undefined,
+): TakeoverBlock {
+  if (!st) return { code: '', title: '' };
+  if (st.takenOver) return { code: 'taken', title: '当前已经是接管状态，无需重复操作' };
+  if (!st.singboxDns) {
+    return { code: 'no-inbound', title: 'sing-box 缺少 DNS 入站，无法接管' };
+  }
+  return { code: '', title: '' };
+}
