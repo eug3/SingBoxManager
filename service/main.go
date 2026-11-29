@@ -32,6 +32,12 @@ package main
 //   POST /router/apply               备份→替换→重启→健康→回滚  router_http.go
 //   POST /router/restart             仅重启 sing-box           router_http.go
 //   GET|POST|DELETE /router/credentials  路由 SSH 凭据管理     router_store.go
+//   GET  /vps/list                   远程 VPS 台账 + 99 可用包   vps_http.go
+//   POST /vps/save|preview|probe|deploy  VPS 台账 / dry-run / 探测 / 部署 masque  vps_http.go
+//   DELETE /vps?host=                删台账（不卸载远端）        vps_http.go
+//   GET  /ssh/targets                可连的终端目标（路由+VPS）    ssh_console.go
+//   POST /ssh/open|input|resize|close  SSH 会话开/写/调窗口/关    ssh_console.go
+//   GET  /ssh/stream                 SSE 输出流（base64 分块）    ssh_console.go
 //
 // 另有独立只读文件端口（默认 :9098，见 files_server.go）：只挂 /rule-set/ 与 /health。
 //
@@ -46,6 +52,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 )
 
 // main 启动顺序：校验 VAULT_KEY → 打开 SQLite（含旧文件迁移）→ 热装存储配置
@@ -64,6 +71,9 @@ func main() {
 
 	// 登录门：读 /etc/vault-edit/login.json（不存在则按默认口令 rvnc1984 创建）
 	loadLogin()
+
+	// SSH 控制台会话回收（空闲/超时）
+	go sshJanitor()
 
 	// 存储配置：读库（无记录则用 env 默认值），并热装到全局
 	applyShareConfig(loadShareConfig())
@@ -153,9 +163,31 @@ func main() {
 	mux.HandleFunc("POST /router/restart", handleRouterRestart)
 	mux.HandleFunc("POST /router/check", handleRouterCheck)
 	mux.HandleFunc("POST /router/apply", handleRouterApply)
+	// sing-box 版本管理：99 下载缓存 → 推送部署到路由（下载/删除不需要 host，部署按 host 鉴权）
+	mux.HandleFunc("GET /router/versions", handleVersionList)
+	mux.HandleFunc("GET /router/versions/available", handleVersionAvailable)
+	mux.HandleFunc("POST /router/versions/download", handleVersionDownload)
+	mux.HandleFunc("POST /router/versions/deploy", handleVersionDeploy)
+	mux.HandleFunc("POST /router/versions/remove", handleVersionRemove)
 	mux.HandleFunc("GET /router/credentials", handleRouterCredentialsList)
 	mux.HandleFunc("POST /router/credentials", handleRouterCredentialsSet)
 	mux.HandleFunc("DELETE /router/credentials", handleRouterCredentialsDelete)
+
+	// 远程 VPS：台账 + masque server 一键部署（见 vps.go / vps_http.go）
+	mux.HandleFunc("GET /vps/list", handleVpsList)
+	mux.HandleFunc("POST /vps/save", handleVpsSave)
+	mux.HandleFunc("DELETE /vps", handleVpsDelete)
+	mux.HandleFunc("POST /vps/preview", handleVpsPreview)
+	mux.HandleFunc("POST /vps/probe", handleVpsProbe)
+	mux.HandleFunc("POST /vps/deploy", handleVpsDeploy)
+
+	// 浏览器里的 SSH 控制台：SSE 收输出 + POST 发输入（见 ssh_console.go）
+	mux.HandleFunc("GET /ssh/targets", handleSshTargets)
+	mux.HandleFunc("POST /ssh/open", handleSshOpen)
+	mux.HandleFunc("GET /ssh/stream", handleSshStream)
+	mux.HandleFunc("POST /ssh/input", handleSshInput)
+	mux.HandleFunc("POST /ssh/resize", handleSshResize)
+	mux.HandleFunc("POST /ssh/close", handleSshClose)
 
 	// 兜底 404（也处理跨域预检）
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -165,7 +197,17 @@ func main() {
 		fail(w, 404, "not found")
 	})
 
-	srv := &http.Server{Addr: listen, Handler: loginGate(mux)}
+	// 只读类超时（防 slowloris / 慢客户端占着连接）。
+	// 注意**不设 WriteTimeout**：/router/apply、/router/versions/deploy 是同步的长请求
+	// （备份→替换→重启→健康检查，实测几十秒到几分钟），一刀切的写超时会正当部署中途掐断。
+	// IdleTimeout 让空闲 keep-alive 连接及时回收。
+	srv := &http.Server{
+		Addr:              listen,
+		Handler:           loginGate(mux),
+		ReadHeaderTimeout: 15 * time.Second,
+		ReadTimeout:       2 * time.Minute, // 含请求体读取（apply 要收整份配置）
+		IdleTimeout:       120 * time.Second,
+	}
 	log.Printf("vault-edit (go) listening on %s · share=%s · page=%s · static=%s", listen, shareDir, pageDir, staticDir)
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)

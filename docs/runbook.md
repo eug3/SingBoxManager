@@ -185,12 +185,109 @@ sing-box 没有 reload/写配置 API，所以「改节点配置 → 生效」由
   ```
   文件不存在时服务**自动按默认口令 `rvnc1984` 创建**；改口令 = 改 `password` 后 `systemctl restart vault-edit`
   （改完所有已登录浏览器立即失效，因为签名里含口令哈希）。
+- **口令不落日志**：启动日志只报「默认口令」还是「自定义口令」，从不打印口令本身
+  （早期版本每次启动都会把 `rvnc1984` 写进 journal，即使已改成别的口令——已修）。
+- **配置坏了 fail-closed**：`login.json` 读不出 / JSON 解析失败 / `password` 为空时，服务**不退出**，
+  但会用一个随机且不落盘的口令，**页面登录必然失败**（日志里有明确警告，请修文件后重启）；
+  与此同时 `/health` 与带 `X-Vault-Key` 的脚本、发布链照常可用。
+  早期版本此时会**悄悄回落到默认口令**，等于登录门强度就是一个公开值——已修。
+- **文件权限**：`/etc/vault-edit/` 是 `0700`，`login.json`、`sbm.db`、`sbm.db-wal`、`sbm.db-shm`
+  全是 `0600`。库里存的是路由 SSH 口令与存储口令的明文，**边车文件（-wal/-shm）必须和主库一样紧**
+  （早期版本只 chmod 了主库，实测 `sbm.db-wal` 是 0644，本机任何用户可读——已修）。
 - **会话**：Cookie `sbm_session=v1.<过期时间>.<HMAC-SHA256(过期|口令哈希)>`，`HttpOnly` + `SameSite=Lax`，`Max-Age` 7 天。
 - **拦截规则**：未登录访问页面 → 302 到 `/login`；接口 → 401 `未登录`。
   **放行**：`/login`、`/logout`、`/health`、`favicon`；以及**带正确 `X-Vault-Key` 的请求**（发布脚本、`check.sh`、控制台前端自己的接口调用都走这条，不受登录门影响）。
 - 控制台顶栏 ⏻ = 退出登录（`/logout` 清 Cookie）。
 - 回滚：`sudo install -m 0755 /usr/local/bin/vault-edit.bak-login-<ts> /usr/local/bin/vault-edit && sudo systemctl restart vault-edit`。
 - 注意：默认口令与路由 root 口令相同，服务只监听内网；建议改成专用口令。
+
+## 4.8 版本管理（sing-box 升级/回滚，2026-11-28 上线）
+
+控制台右上「⤓ 版本管理」（紧挨「🧩 规则编辑」）：**99 负责下载与缓存，再推送到路由**，浏览器只做编排。
+
+### 用法
+1. 左栏「路由」显示每台的 `架构 · libc`、当前版本、二进制大小、分区可用、有没有 `.prev.gz` 备份；
+2. 右栏「版本库」列出官方 tag（100 个，服务端缓存 10 分钟）。按路由的**架构 + libc** 自动给出该下的包，
+   例如 `arm64-musl ↓`——点一下就在 99 下载（约 5–40 秒），再点变 ✓（点击 = 删除缓存）；
+3. 点路由的「部署…」→ 选已缓存版本 →「开始部署」：上传 → 校验能跑且版本匹配 → **gzip 压缩备份**旧二进制
+   → 原子 rename 替换 → 用新二进制 `check` 现有配置 → 重启 → 健康检查（约 1–3 秒断流）；
+   任一步失败**自动回滚**并重启，页面显示 `before → after`、上传/总耗时、备份状态与完整脚本日志。
+
+### 关键约束（踩过的坑）
+- **libc 必须匹配**：官方默认包（`sing-box-<v>-linux-<arch>.tar.gz`）是 **glibc 动态链接 + 附带 `libcronet.so`**，
+  推到 OpenWrt / GL.iNet（musl）上直接 `not found`。**必须用 `-musl` 变体（静态，约 83MB）**。
+  控制台按探测到的 libc 强制校验，选错会直接拒绝并说明原因。
+- **99 直连 GitHub 不通**（github.com 超时），走镜像：`SINGBOX_MIRRORS` 默认
+  `https://gh-proxy.com/,https://ghfast.top/`（末项空 = 直连兜底）。实测 gh-proxy.com ≈ 1.6MB/s。
+- **磁盘**：192 的 overlay 只剩约 145MB，而部署峰值 = 新二进制（85MB）+ gz 备份（约 30MB）。
+  所以备份用 `gzip -c`（`.prev.gz` 约 29MB）而不是整份拷贝；部署前服务端会按
+  `新二进制 + 40% + 8MB` 预检，不够就直接拒绝（507）。
+- 替换必须 `mv` 重命名（正在运行的二进制**不能** `cat >` 覆盖，否则 `Text file busy`）。
+- 缓存目录 `/var/lib/vault-edit/singbox/<版本>/<上游文件名>`（`SINGBOX_CACHE` 可改，权限 0700）；
+  元信息 `*.meta.json` 记 sha256 与下载来源；页面可删单个包。
+- 实测：172 用 `1.15.0-alpha.13 arm64-musl` 原地重装成功——上传 80MB/11.8s、总 50.9s、
+  备份 29MB、重启后 `state=started`、配置 check OK、**内存 106MB → 65MB**。
+
+### 回滚
+- 自动：部署脚本在「新二进制 check 配置失败」或「重启后不健康」时，用 `.prev.gz` 还原并重启；
+- 手动：`gzip -dc /opt/sing-box/sing-box.prev.gz > /opt/sing-box/sing-box.rb && chmod 755 … && mv … sing-box`
+  再 `/etc/init.d/sing-box restart`；或在页面里选旧版本再部署一次（99 缓存着旧包时最快）。
+
+## 4.9 2026-11-28 全量审计后的行为变化（运维可感知）
+
+对着 Go 后端 / 前端核心 / 前端流量三块做了一次全量只读审计（24 个 .go + 33 个前端文件），
+以下是**行为真的变了**的部分，排障时别按老经验理解：
+
+- **远端失败会报真实原因了**：原 `sshExec` 把「命令非零退出」也当可重试故障，重跑 3 次后只回第 3 次的输出。
+  于是 `/router/check` 对坏 JSON 报 `open /tmp/vault-check-…: no such file`（真实 JSON 错误被吞），
+  `/router/apply` 的 `BACKUP_FAILED` / `UNHEALTHY_ROLLBACK` / **`ROLLBACK_FAILED`** 全被改写成
+  「no such file」。现在：只对**连不上**重试（拨号/建会话），命令本身不重试、首次输出原样返回。
+  症状变化：失败信息变成真正的 sing-box / 脚本报错，**耗时从三秒级降到亚秒级**。
+- **版本部署的配置校验挪到替换之前**：先在 `<bin>.new` 上 `check -c`，不过就什么都不动。
+  于是「配置校验失败」不再需要回滚，也就没有原来那步「解开 .prev.gz 又 ENOSPC」的风险；
+  回滚失败会明确报 `ROLLBACK_RESTORE_FAILED`（HTTP 500），不再谎报「已自动回滚」。
+- **登录门口令不进日志 + 配置坏了 fail-closed**（详见 §4.7）。
+- **`/etc/vault-edit/` 收紧到 0700，库与边车文件 0600**（详见 §4.7）。
+- **接口有请求体上限 16MB、编译有 2 分钟超时、主端口加了读超时**（不设写超时，避免掐断长部署）。
+- **共享规则树按「这一行属于哪台路由」取 refs**：多台同时展开时，在甲的行上点「＋」拿到的是甲的
+  规则集（以前会拿到最后展开那台的，导致「应用到全部」把错的 refs 推到所有路由）。
+- **「应用到全部」跑完状态会刷新**（以前弹窗报成功、列表还显示「未应用 / 漂移」）。
+- **规则编辑器连点两个桶不会串内容**（以前快切时编辑器标题是 B、内容是 A，此时点发布会覆盖 B 桶）。
+- **版本清单按数值排序**（`alpha.15` 不再排在 `alpha.9` 后面）。
+- **「版本管理」前置校验失败不再卡死整页**（原来模板读不存在的 `uploadSecs` 抛 TypeError）。
+
+验证口径：`cd service && go vet ./... && go test ./...`（27 条）；`cd web/console && node test/run-ops-tests.mjs`
+（183 断言）；`npx tsc --noEmit -p tsconfig.app.json`（0 错误）；`scripts/check.sh`（基础 13 项 / 全量 23 项）。
+
+## 4.10 TUN 私网排除面板（2026-11-28 上线）
+
+管的是 `inbounds[type=tun].route_exclude_address` —— **哪些目标地址不进 TUN**，命中就交给系统路由表直连。
+
+### 为什么它不在「规则」里
+控制台有三处名字像「规则」的东西，语义完全不同，别混：
+
+| 位置 | 改什么 | 生效方式 |
+|---|---|---|
+| `🧩 规则编辑`（主 tab） | NAS 规则桶 `rs-*.json`（两台共享） | 发布 → 编译 `.srs` → 路由约 60s 自动拉取，**免重启** |
+| `配置 → 分流规则` | `route.rules` 的顺序/启停 | 改 config 结构 → **要「应用并重启」** |
+| `配置 → 更多 → TUN 私网排除` | `inbounds[tun].route_exclude_address` | 改 config 结构 → **要「应用并重启」** |
+
+`route_exclude_address` 是**每台路由各自一份**的入站参数，既不在规则桶里、也不随规则共享。
+
+### 用法
+`甲/乙 → 配置 → 更多 ▾ → TUN 私网排除`
+
+- 勾选常用网段（192.168/16、10/8、172.16/12、100.64/10、169.254/16、127/8、fc00::/7、fe80::/10、::1/128），
+  或粘自定义 IP/CIDR（支持一次多条，空格/逗号分隔）；
+- 面板显示「文档当前 N 条 → 待应用 M 条」，**勾选只改本地选择**，点「应用到暂存」才写进待复核的文本；
+  再点上方「应用并重启」才真正写回路由并重启 sing-box（约 1–2s 断流，失败自动回滚）。
+- 顺序由面板规范化：v4 数值序在前、v6 在后，自动去重（与服务端落盘顺序一致）。
+
+### 注意
+- **清空 = 不排除任何地址 = 所有流量都进 TUN**（连内网/LAN 访问也会被接管），面板会红字提示。
+- 排除是**按目标地址**，不按域名；且它只管「TUN 接管」，不覆盖 `route.rules` 的命中判断 ——
+  某个目标若被规则判给了代理出口，仍然会走代理。
+- 两台当前都是 7 条（6 个 RFC1918/链路本地/回环 + 1 个 `/128`），已对齐。
 
 ## 5. 坑（都是踩过的）
 
@@ -225,12 +322,22 @@ sing-box 没有 reload/写配置 API，所以「改节点配置 → 生效」由
 - Clash API 密钥（= vault-edit 的 X-Vault-Key）：各路由 `/etc/sing-box/config.json` 的 `experimental.clash_api.secret`；管理机侧只存在 `/etc/vault-edit.env`(0600)
 - 路由 root / 管理机等口令：权威登记表在 NAS 的内部凭据目录（路径见内部运维资料，不入库）
 - 公网隧道/CDN 的访问 token：同样在 NAS 凭据目录
-- 历史提醒：**旧 key 曾以明文进入公开仓库的提交历史**，仍在等待轮换（见 §7）
+- 历史提醒：**旧 key 曾以明文进入公开仓库的提交历史**，仍在等待轮换（见 §7）。
+  出处：`service/vault_edit.py`（早期 Python 版，commit `0853993` 起，后被删除）
 
 ## 7. 待办 / 可选方向
 
 - [x] ~~各路由放行页面来源~~（2026-11-21 完成：管理机 LAN 来源 + 虚拟内网来源，均 `sing-box check` 后重启，实测 ACAO 正常）
-- [ ] **轮换 clash secret / X-Vault-Key**：旧 key 已在公开仓库历史里；轮换顺序=改各路由 `clash_api.secret` → 改管理机 `/etc/vault-edit.env` → 重启 vault-edit → 各路由重启 sing-box → 页面重填密钥
+- [ ] **轮换 clash secret / X-Vault-Key**：旧 key 已在公开仓库历史里；
+      2026-11-28 全量审计核对过的**实际泄漏路径**（别按错的地方找）：
+      密钥是随 `service/vault_edit.py`（早期 Python 版服务，后来被 Go 版取代并删除）
+      硬编码进入提交历史的，见 commit `0853993`；该文件当前已不在树里，
+      但**历史提交仍可读到**，所以必须轮换。核对方式：`git log --all -S'<旧key>' --oneline`。
+      顺带核过：节点 password / uuid **没有**进入过历史（那几个值 `-S` 查不到）。
+      演练/真机夹具（`web/console/test/ops/fixtures/router-*.json`）虽然**含全部真实凭据**，
+      但被 `web/console/.gitignore` 挡在库外、从未提交 —— 2026-11-28 已把这几个本地文件里的
+      敏感字段换成 `FAKE-…` 占位符（结构/tag/规则保留，单测仍全过）作为纵深防御。
+      轮换顺序=改各路由 `clash_api.secret` → 改管理机 `/etc/vault-edit.env` → 重启 vault-edit → 各路由重启 sing-box → 页面重填密钥
 - [ ] rule-set `.json` 源 + manifest.json 公网可下载的收口（移出共享目录或接受现状）
 - [ ] clash-api 9090 监听 0.0.0.0 的安全面收窄（长期待办）
 - [ ] 主路由 dns 收口漂移修复（uci list server + noresolv）

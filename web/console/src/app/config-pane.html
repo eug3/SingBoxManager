@@ -100,6 +100,12 @@
         <button (click)="boardOpen.update((v) => !v); moreOpen.set(false)" [disabled]="busy() || !loaded()">
           {{ boardOpen() ? '收起分组看板' : '分组看板' }}
         </button>
+        <button (click)="tunOpen.update((v) => !v); moreOpen.set(false)" [disabled]="busy() || !loaded()">
+          {{ tunOpen() ? '收起 TUN 私网排除' : 'TUN 私网排除' }}
+        </button>
+        <button (click)="termOpen.update((v) => !v); moreOpen.set(false)" [disabled]="!host()" title="直接 SSH 到本路由（真 PTY 终端）">
+          {{ termOpen() ? '收起终端' : '终端' }}
+        </button>
         <button (click)="toggleCreds(); moreOpen.set(false)" [disabled]="busy()">路由凭据</button>
       </div>
     }
@@ -228,6 +234,10 @@
   @if (boardOpen()) {
     <app-group-board [base]="workDoc()" (docChange)="onBoardDoc($event)" />
   }
+  <!-- TUN 私网排除（inbounds[type=tun].route_exclude_address；不是规则桶） -->
+  @if (tunOpen()) {
+    <app-tun-exclude-panel [base]="workDoc()" (docChange)="onTunDoc($event)" />
+  }
 
   <!-- 节点表：检索 + 新增（新增/编辑走与流向 ⑤ 同一套弹窗） -->
   <div class="cfgnodes">
@@ -300,4 +310,21 @@
 @if (log()) {
   <pre class="cfglog">{{ log() }}</pre>
 }
+}
+
+<!-- 本路由的 SSH 终端（固定目标，进来就自动连；xterm 走 @defer 懒加载） -->
+@if (termOpen() && host()) {
+  <div class="cfgterm">
+    <div class="cfgterm-hd">
+      <b>🖥 {{ host() }} 终端</b>
+      <span class="dim small">SSH 到本路由（与「路由凭据」里保存的口令一致）</span>
+      <span class="spacer"></span>
+      <button (click)="termOpen.set(false)">收起</button>
+    </div>
+    @defer (on immediate) {
+      <app-ssh-console [target]="'router:' + host()" kind="router" height="380px" />
+    } @placeholder {
+      <div class="dim small" style="padding: 10px">终端组件加载中…</div>
+    }
+  </div>
 }
