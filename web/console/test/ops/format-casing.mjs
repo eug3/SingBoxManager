@@ -47,13 +47,23 @@ const isGroup = (t) => t === 'selector' || t === 'urltest';
   ok('合并后成员去重', JSON.stringify(d.root.outbounds[0].outbounds) === '["hk-01"]', JSON.stringify(d.root.outbounds[0].outbounds));
 }
 {
-  const d = P({ outbounds: [
-    { type: 'selector', tag: 'proxy', outbounds: [] },
-    { type: 'shadowsocks', tag: 'PROXY', server: 'a', server_port: 1, method: 'x', password: 'p' },
-  ], route: {} });
+  const d = P({
+    outbounds: [
+      { type: 'selector', tag: 'proxy', outbounds: [] },
+      { type: 'shadowsocks', tag: 'PROXY', server: 'a', server_port: 1, method: 'x', password: 'p' },
+    ],
+    dns: {
+      servers: [
+        { tag: 'remote', address: '1.1.1.1', detour: 'proxy' },
+        { tag: 'backup', address: '8.8.8.8', detour: 'PROXY' },
+      ],
+    },
+    route: {},
+  });
   const r = m.normalizeOutboundTags(d);
   const tags = d.root.outbounds.map(o => o.tag).sort();
   ok('互换场景：分组拿到 PROXY、节点拿到 proxy，都不必改名', tags.length === 2 && tags.includes('PROXY') && tags.includes('proxy'), JSON.stringify(tags));
+  ok('互换场景：dns.servers[].detour 只改一次不错位', d.root.dns.servers[0].detour === 'PROXY' && d.root.dns.servers[1].detour === 'proxy', JSON.stringify(d.root.dns.servers));
   ok('互换场景：无残留误报', !r.warnings.some(w => /残留/.test(w)), JSON.stringify(r.warnings));
   // 真正的类型不同撞名（不是互换）：节点 PROXY 不改走时，分组 proxy 才需要改名
   const d2 = P({ outbounds: [

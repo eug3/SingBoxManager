@@ -377,10 +377,7 @@ const server = createServer(async (req, res) => {
     }
     if (mode === 'slow') {
       // 让前端看得到完整进度推进
-      const until = Date.now() + 9000;
-      while (Date.now() < until) {
-        /* 阻塞模拟长耗时 */
-      }
+      await new Promise((r) => setTimeout(r, 9000));
     }
     // 记住每台路由「已生效」的配置（真实服务里 apply 是落盘的）
     try {
@@ -578,7 +575,17 @@ const server = createServer(async (req, res) => {
       http: { url: 'https://rules.example.com/', ok: true, status: 200, size: 1024, ms: 12 },
     });
   }
-  if (path === '/share/config') return json(res, { mode: 'smb', smb: {}, sftp: {}, http: {} });
+  if (path === '/share/config') {
+    return json(res, {
+      mode: 'smb',
+      smb: { addr: '127.0.0.1:445', share: 'HddShare', path: 'WebEdit/rule-set', user: '', passSet: false, domain: '' },
+      sftp: { addr: '', user: '', passSet: false, key: '', path: '' },
+      local: { dir: '' },
+      publicBase: 'https://rules.example.com/',
+      filesListen: ':9098',
+      sample: 'rs-tg.srs',
+    });
+  }
 
   // 静态产物（SPA 回退）
   const file = path === '/' ? '/index.html' : path;
