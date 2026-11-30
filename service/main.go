@@ -207,6 +207,7 @@ func main() {
 	mux.HandleFunc("POST /vps/clients", handleVpsClients)
 	mux.HandleFunc("POST /vps/inbound/upsert", handleVpsInboundUpsert)
 	mux.HandleFunc("POST /vps/inbound/delete", handleVpsInboundDelete)
+	mux.HandleFunc("POST /vps/reality/keypair", handleVpsRealityKeypair)
 	mux.HandleFunc("POST /vps/sync", handleVpsSync)
 
 	// 远程 VPS sing-box 版本管理与自动更新（见 vps_version.go）

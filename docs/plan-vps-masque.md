@@ -157,3 +157,61 @@ VPS（/opt/sing-box-masque + /etc/sing-box-masque + systemd）
 | root 密码落 SQLite | 与 router 凭据同口径（0600），界面不回显；P2 可加 `VAULT_KEY` 加密 |
 | 误删远端 | `DELETE /vps` 只删台账；卸载单独动作 + 二次确认 |
 | 部署到生产路由已有节点 | 只新增池条目，不动路由配置；要在路由生效仍需用户在「共享编辑」里套用 |
+## 12. VLESS + REALITY 接入面板（2026-11-30）
+
+需求：控制台「接入配置」原本只有证书 / ACME 两种 TLS 形态，REALITY 入站只能靠「高级 JSON」手写。补一块正式面板。
+
+### 后端（service/）
+- 新增 `vps_reality.go`：
+  - `POST /vps/reality/keypair`：本地用 `crypto/ecdh` X25519 生成密钥对（base64url 无填充，43 字符，与 sing-box / Xray 一致）；
+    传 `privateKey` 时改为**由私钥推算 publicKey**（面板「推算公钥」按钮用）；顺带返回 8 字节十六进制 `shortId`。不走远端 SSH。
+  - `decodeRealityKey` / `realityPublicKeyFromPrivate` / `validateRealityShortID` 等校验工具。
+- `validateServerInbound`：REALITY 开启时强校验 `server_name`、`private_key`（32 字节 base64url）、`short_id`（1..16 位十六进制），
+  并校验 `handshake.server_port` 范围；证书路径不再必填。
+- `vps_client.go`：REALITY 入站的客户端节点不再只给 warning —— 从服务端私钥**推导 public_key**，
+  生成 `tls.reality {enabled, public_key, short_id}` + `tls.utls {fingerprint: chrome}`，于是「Client JSON」「加入共享节点池」对 REALITY 直接可用。
+- 单测 `vps_reality_test.go`：密钥对往返（43 字符 / 公钥推导一致 / 两次不同）、非法私钥拒绝、short_id 校验、
+  以及 `validateServerInbound` 对 REALITY 的必填项拦截。
+
+### 前端（web/console）
+- `vps-model.ts`：`InboundFormDraft` 增加 `realityEnabled / realityPrivateKey / realityPublicKey / realityShortId /
+  realityHandshakeServer / realityHandshakePort` 与 `extraReality`（未知扩展字段仍保留）；`supportsReality()`（先开放 vless）、
+  `generateRealityShortId()`；解析 `tls.reality` 回填表单，编译时生成 `tls.reality` 并**删掉证书路径**；切回证书模式时删掉 reality。
+- `vps-pane`：TLS 区新增「TLS 伪装方式」选择（证书 / REALITY）；REALITY 模式显示 SNI、私钥（🎲 生成密钥对）、
+  short_id（🎲 随机）、回落目标 server/port、public_key（由私钥推算）与说明；`patchInbound` 在选 REALITY 时强制打开 TLS、
+  切离 vless 时自动关闭。
+- `npm run test:ops` vps-model 75 → 88 断言（新增 REALITY 编译 / 校验 / round-trip / 切回证书模式共 13 条）。
+
+### 线上验收（g.onino.xyz）
+- 新增 `vless-reality` 入站（8443，回落 127.0.0.1:443 的 Caddy 真站）；面板读到该入站后「Client JSON」为
+  `vless + xtls-rprx-vision + reality(public_key/short_id) + utls chrome`，无 warning。
+- 通过面板 API **新建**一个临时 REALITY 入站（28443）→ `APPLY_OK`，Mac 客户端实测 204/200、出口 US；
+  再通过面板 API **删除** → 仅剩 `g.t`(masque) 与 `g-vless`(8443)，443 真站与 8443 回落均 200。
+- 部署：99 后端二进制与前端页面同时更新；备份保留策略（二进制 / 页面各 5 份）执行后根分区 84% → 81%。
+
+### 12.1 Phase 2：443 让给 REALITY（2026-11-30）
+
+把「REALITY 在 8443」升级成最终形态：**443 归 REALITY，Caddy 退到回环做回落**。
+
+| 端口 | 归属 | 说明 |
+|---|---|---|
+| TCP 443 | sing-box `vless-reality-443` | `handshake` → `127.0.0.1:8443`（本机 Caddy 真站） |
+| UDP 443 | sing-box masque-server | 不动，与 TCP 443 共存 |
+| TCP 80 | Caddy | 显式站点 `http://g.onino.xyz` → 301 到 `https://g.onino.xyz{uri}`（443，经 REALITY 回落落到真站） |
+| 127.0.0.1:8443 | Caddy | 站点本体，`bind 127.0.0.1`，只做 REALITY 的回落目标 |
+
+关键改动与踩坑：
+1. **顺序不能反**：Caddy 先改 8443 会因 sing-box 仍监听 `*:8443` 而 `bind: address already in use` 起不来（本次实测踩到，Caddy 短暂 down）。
+   正确顺序：① 面板把 REALITY 改到 443（并把手改 handshake 指 8443）→ ② 再 `systemctl start caddy`。
+2. **80 跳转**：站点在 8443 时 Caddy 的自动跳转会指向 `:8443`（外部不可达）。改法：
+   Caddyfile 全局加 `auto_https disable_redirects`，另写显式 `http://g.onino.xyz { redir https://g.onino.xyz{uri} permanent }`。
+3. **证书续期**：443 被 REALITY 占用后 ACME 的 TLS-ALPN-01 不可用。站点 tls 段加
+   `issuer acme { disable_tlsalpn_challenge }`，让 Caddy 只走 **HTTP-01（80 端口）**。
+   实测：删掉缓存证书重启 Caddy，**5 秒内重签成功**（`certificate obtained successfully`，新证书有效期到 2027-02-28），
+   适配后的 JSON 里确认 `tls-alpn.disabled=true`、`http.alternate_port=80`。
+4. 注意 `admin off` 下 `caddy reload` 不可用（systemd ExecReload 会失败），改配置后必须 `systemctl restart caddy`。
+5. 233boy 脚本若被重跑，可能把 `/etc/caddy/233boy/g.onino.xyz.conf` 覆盖回 `:443` —— 备份与改写记录在 `/root/reality-work/phase2/`。
+
+验收（全部实测）：443 探针看到 `CN=g.onino.xyz` 的 Let's Encrypt 证书且 `Verify return code: 0`、页面 200；
+`http://g.onino.xyz/` → 301 → `https://g.onino.xyz/`；外部 8443 不可达；REALITY 客户端 443 出口 US；
+masque UDP 443 出口仍正常；证书重签成功。

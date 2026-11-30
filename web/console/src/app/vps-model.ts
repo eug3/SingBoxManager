@@ -655,6 +655,19 @@ export const INBOUND_PROTOCOLS = [
   { value: 'tuic', label: 'TUIC' },
 ] as const;
 
+/** 支持 REALITY 的入站协议（sing-box 的 reality 挂在 tls 上，面板先开放 vless） */
+export const REALITY_PROTOCOLS = ['vless'] as const;
+
+export function supportsReality(protocol: string): boolean {
+  return (REALITY_PROTOCOLS as readonly string[]).includes(String(protocol ?? '').trim().toLowerCase());
+}
+
+/** REALITY short_id：8 字节随机 → 16 位十六进制 */
+export function generateRealityShortId(): string {
+  const b = randomBytes(8);
+  return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
 export const SS_METHODS = [
   'aes-256-gcm',
   'chacha20-ietf-poly1305',
@@ -688,11 +701,20 @@ export interface InboundFormDraft {
   tlsServerName: string;
   tlsCertPath: string;
   tlsKeyPath: string;
+  /** REALITY：免证书，用 X25519 私钥 + short_id，未认证连接回落到 handshake 目标 */
+  realityEnabled: boolean;
+  realityPrivateKey: string;
+  /** 由私钥推导 / 后端返回的公钥（只读展示；写回服务端配置不需要） */
+  realityPublicKey: string;
+  realityShortId: string;
+  realityHandshakeServer: string;
+  realityHandshakePort: number;
   transportType: string;
   wsPath: string;
   grpcServiceName: string;
   extraFields?: AnyObj;
   extraTls?: AnyObj;
+  extraReality?: AnyObj;
   extraTransport?: AnyObj;
 }
 
@@ -763,7 +785,8 @@ const HANDLED_SERVER_KEYS = new Set([
   'tls',
   'transport',
 ]);
-const HANDLED_TLS_KEYS = new Set(['enabled', 'server_name', 'certificate_path', 'key_path']);
+const HANDLED_TLS_KEYS = new Set(['enabled', 'server_name', 'certificate_path', 'key_path', 'reality']);
+const HANDLED_REALITY_KEYS = new Set(['enabled', 'private_key', 'short_id', 'handshake']);
 const HANDLED_TR_KEYS = new Set(['type', 'path', 'service_name']);
 
 /** 将服务端 JSON 对象映射进表单草稿（保留未知扩展字段） */
@@ -793,6 +816,16 @@ export function inboundDraftFromServerObj(
       if (!HANDLED_TLS_KEYS.has(k)) extraTls[k] = structuredClone(v);
     }
   }
+  const realityObj = tlsObj && typeof tlsObj['reality'] === 'object' ? (tlsObj['reality'] as AnyObj) : null;
+  const extraReality: AnyObj = {};
+  if (realityObj) {
+    for (const [k, v] of Object.entries(realityObj)) {
+      if (!HANDLED_REALITY_KEYS.has(k)) extraReality[k] = structuredClone(v);
+    }
+  }
+  const hsObj = realityObj && typeof realityObj['handshake'] === 'object' ? (realityObj['handshake'] as AnyObj) : null;
+  const sidRaw = realityObj?.['short_id'];
+  const sidFirst = Array.isArray(sidRaw) ? String(sidRaw[0] ?? '').trim() : String(sidRaw ?? '').trim();
   const extraTransport: AnyObj = {};
   if (trObj) {
     for (const [k, v] of Object.entries(trObj)) {
@@ -824,6 +857,13 @@ export function inboundDraftFromServerObj(
     tlsServerName: String(tlsObj?.['server_name'] ?? vps?.sni ?? vps?.host ?? ''),
     tlsCertPath: String(tlsObj?.['certificate_path'] ?? (tlsEnabled ? certDefault : '')),
     tlsKeyPath: String(tlsObj?.['key_path'] ?? (tlsEnabled ? keyDefault : '')),
+    realityEnabled: Boolean(realityObj?.['enabled']),
+    realityPrivateKey: String(realityObj?.['private_key'] ?? base.realityPrivateKey ?? ''),
+    realityPublicKey: '',
+    realityShortId: sidFirst,
+    realityHandshakeServer: String(hsObj?.['server'] ?? '127.0.0.1'),
+    realityHandshakePort: Number(hsObj?.['server_port']) > 0 ? Number(hsObj?.['server_port']) : 443,
+    extraReality: Object.keys(extraReality).length ? extraReality : undefined,
     transportType: String(trObj?.['type'] ?? '').trim().toLowerCase(),
     wsPath: String(trObj?.['path'] ?? ''),
     grpcServiceName: String(trObj?.['service_name'] ?? ''),
@@ -880,6 +920,12 @@ export function createBlankInboundDraft(
     tlsServerName: String(vps.sni ?? '').trim() || vps.host || '',
     tlsCertPath: tlsOn ? certDefault : '',
     tlsKeyPath: tlsOn ? keyDefault : '',
+    realityEnabled: false,
+    realityPrivateKey: '',
+    realityPublicKey: '',
+    realityShortId: '',
+    realityHandshakeServer: '127.0.0.1',
+    realityHandshakePort: 443,
     transportType: '',
     wsPath: '',
     grpcServiceName: '',
@@ -933,6 +979,12 @@ export function inboundDraftFromEntry(
     tlsServerName: String(vps?.sni ?? vps?.host ?? ''),
     tlsCertPath: String(vps?.certPath ?? '/etc/sing-box-masque/cert.pem'),
     tlsKeyPath: String(vps?.keyPath ?? '/etc/sing-box-masque/key.pem'),
+    realityEnabled: false,
+    realityPrivateKey: '',
+    realityPublicKey: '',
+    realityShortId: '',
+    realityHandshakeServer: '127.0.0.1',
+    realityHandshakePort: 443,
     transportType: '',
     wsPath: '',
     grpcServiceName: '',
@@ -1007,21 +1059,44 @@ export function buildServerInboundFromDraft(
       if (strict) return { ok: false, reason: `不支持的协议：${typ}` };
   }
 
-  const tlsActive = draft.tlsEnabled || typ === 'masque-server' || typ === 'hysteria2' || typ === 'tuic';
+  const wantReality = Boolean(draft.realityEnabled) && supportsReality(typ);
+  const tlsActive =
+    draft.tlsEnabled || wantReality || typ === 'masque-server' || typ === 'hysteria2' || typ === 'tuic';
   if (tlsActive) {
     const tlsObj: AnyObj = draft.extraTls ? structuredClone(draft.extraTls) : {};
     tlsObj['enabled'] = true;
     const sn = String(draft.tlsServerName ?? '').trim();
     if (sn) tlsObj['server_name'] = sn;
-    const reality = tlsObj['reality'] as AnyObj | undefined;
-    const hasRealityOrAcme = !!tlsObj['acme'] || Boolean(reality?.['enabled']);
-    const cert = String(draft.tlsCertPath ?? '').trim();
-    const key = String(draft.tlsKeyPath ?? '').trim();
-    if (!hasRealityOrAcme && strict && (!cert || !key)) {
-      return { ok: false, reason: '启用 TLS 时必须填写证书路径（certificate_path）与私钥路径（key_path）' };
+    const hasAcme = !!tlsObj['acme'];
+    if (wantReality) {
+      if (strict && !sn) return { ok: false, reason: 'REALITY 必须填写 TLS SNI (server_name) 作为伪装域名' };
+      const priv = String(draft.realityPrivateKey ?? '').trim();
+      if (strict && !priv) return { ok: false, reason: 'REALITY 必须填写 private_key（点「🎲 生成密钥对」自动生成）' };
+      const sid = String(draft.realityShortId ?? '').trim();
+      if (strict && !/^[0-9a-fA-F]{1,16}$/.test(sid)) {
+        return { ok: false, reason: 'REALITY short_id 必须是 1..16 位十六进制' };
+      }
+      const rel: AnyObj = draft.extraReality ? structuredClone(draft.extraReality) : {};
+      rel['enabled'] = true;
+      rel['private_key'] = priv;
+      rel['short_id'] = [sid];
+      const hsServer = String(draft.realityHandshakeServer ?? '').trim() || '127.0.0.1';
+      const hsPort = Number(draft.realityHandshakePort) > 0 ? Math.floor(Number(draft.realityHandshakePort)) : 443;
+      rel['handshake'] = { server: hsServer, server_port: hsPort };
+      tlsObj['reality'] = rel;
+      // REALITY 不需要、也不该带证书路径
+      delete tlsObj['certificate_path'];
+      delete tlsObj['key_path'];
+    } else {
+      delete tlsObj['reality'];
+      const cert = String(draft.tlsCertPath ?? '').trim();
+      const key = String(draft.tlsKeyPath ?? '').trim();
+      if (!hasAcme && strict && (!cert || !key)) {
+        return { ok: false, reason: '启用 TLS 时必须填写证书路径（certificate_path）与私钥路径（key_path）' };
+      }
+      if (cert) tlsObj['certificate_path'] = cert;
+      if (key) tlsObj['key_path'] = key;
     }
-    if (cert) tlsObj['certificate_path'] = cert;
-    if (key) tlsObj['key_path'] = key;
     obj['tls'] = tlsObj;
   }
 

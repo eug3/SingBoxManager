@@ -319,3 +319,75 @@ const out = []; const ok = (n, c, x = '') => out.push([n, !!c, x]);
 }
 
 export const results = out;
+
+// ---- REALITY（VLESS + reality）：面板表单解析 / 序列化 / 校验 ----
+{
+  const mk = () => m.createBlankInboundDraft(
+    { host: 'g.onino.xyz', sni: 'g.onino.xyz' },
+    [{ service: 'sing-box-proxy', configPath: '/etc/sing-box-proxy/config.json', listenPort: 32058 }],
+    'vless',
+  );
+  ok('vless 支持 REALITY', m.supportsReality('vless') === true);
+  ok('trojan/vmess 暂不开放 REALITY', m.supportsReality('trojan') === false && m.supportsReality('vmess') === false);
+  const sid = m.generateRealityShortId();
+  ok('short_id 为 16 位十六进制', /^[0-9a-f]{16}$/.test(sid), sid);
+
+  const priv = 'oJAmBdqrFKK_483CACoGqr4RVgChxqXN_JHBe_gAnWc';
+  const realityDraft = {
+    ...mk(),
+    protocol: 'vless',
+    uuid: '7c8cbd1c-eedf-4253-89a7-2bf76359b71f',
+    tlsEnabled: true,
+    tlsServerName: 'g.onino.xyz',
+    realityEnabled: true,
+    realityPrivateKey: priv,
+    realityShortId: '0f1e2d3c4b5a6978',
+    realityHandshakeServer: '127.0.0.1',
+    realityHandshakePort: 443,
+  };
+  const built = m.buildServerInboundFromDraft(realityDraft, true);
+  const rel = built.inbound?.tls?.reality;
+  ok('REALITY 入站可编译', built.ok && rel?.enabled === true, JSON.stringify(built));
+  ok('编译结果带私钥/短 ID/回落目标',
+    rel?.private_key === priv && JSON.stringify(rel?.short_id) === JSON.stringify(['0f1e2d3c4b5a6978'])
+    && rel?.handshake?.server === '127.0.0.1' && rel?.handshake?.server_port === 443,
+    JSON.stringify(rel));
+  ok('REALITY 不写证书路径', !('certificate_path' in (built.inbound?.tls ?? {})) && !('key_path' in (built.inbound?.tls ?? {})),
+    JSON.stringify(built.inbound?.tls));
+
+  ok('缺私钥被拦截', !m.buildServerInboundFromDraft({ ...realityDraft, realityPrivateKey: '' }, true).ok);
+  ok('缺 sni 被拦截', !m.buildServerInboundFromDraft({ ...realityDraft, tlsServerName: '' }, true).ok);
+  ok('非法 short_id 被拦截',
+    !m.buildServerInboundFromDraft({ ...realityDraft, realityShortId: 'xyz' }, true).ok
+    && !m.buildServerInboundFromDraft({ ...realityDraft, realityShortId: 'a'.repeat(17) }, true).ok);
+
+  // 服务端配置 → 表单（编辑 g 上现网那条 vless-reality 入站）
+  const serverObj = {
+    type: 'vless', tag: 'vless-reality-443', listen: '::', listen_port: 8443,
+    users: [{ uuid: '7c8cbd1c-eedf-4253-89a7-2bf76359b71f', flow: 'xtls-rprx-vision' }],
+    tls: {
+      enabled: true, server_name: 'g.onino.xyz',
+      reality: { enabled: true, private_key: priv, short_id: ['0f1e2d3c4b5a6978'],
+        handshake: { server: '127.0.0.1', server_port: 443 } },
+    },
+  };
+  const parsed = m.inboundDraftFromServerObj(serverObj, mk());
+  ok('解析现网 REALITY 入站',
+    parsed.realityEnabled === true && parsed.realityPrivateKey === priv
+    && parsed.realityShortId === '0f1e2d3c4b5a6978' && parsed.realityHandshakePort === 443
+    && parsed.tlsServerName === 'g.onino.xyz',
+    JSON.stringify(parsed).slice(0, 300));
+  const rebuilt = m.buildServerInboundFromDraft(parsed, true);
+  ok('解析后再编译保持一致（round-trip）',
+    rebuilt.ok && JSON.stringify(rebuilt.inbound?.tls?.reality) === JSON.stringify(serverObj.tls.reality),
+    JSON.stringify(rebuilt.inbound?.tls?.reality));
+
+  // 切回证书模式：reality 从配置中移除，且恢复证书必填校验
+  const certDraft = { ...realityDraft, realityEnabled: false, tlsCertPath: '/c.pem', tlsKeyPath: '/k.pem' };
+  const builtCert = m.buildServerInboundFromDraft(certDraft, true);
+  ok('切回证书模式去掉 reality',
+    builtCert.ok && !('reality' in (builtCert.inbound?.tls ?? {})) && builtCert.inbound?.tls?.certificate_path === '/c.pem',
+    JSON.stringify(builtCert.inbound?.tls));
+  ok('切回证书模式后缺证书仍被拦截',
+    !m.buildServerInboundFromDraft({ ...certDraft, tlsCertPath: '', tlsKeyPath: '' }, true).ok);
+}

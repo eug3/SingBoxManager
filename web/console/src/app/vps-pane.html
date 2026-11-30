@@ -821,14 +821,72 @@
                       </div>
 
                       <div class="vps-inb-tls">
-                        <label class="vps-autochk">
-                          <input type="checkbox"
-                                 [checked]="ed.tlsEnabled || ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic'"
-                                 [disabled]="ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic'"
-                                 (change)="patchInbound({ tlsEnabled: $any($event.target).checked })" />
-                          <span>启用服务端直连 TLS（若由 Nginx / Caddy 反代 TLS 请保持关闭）</span>
-                        </label>
-                        @if (ed.tlsEnabled || ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic') {
+                        @if (realityCapable(ed.protocol)) {
+                          <div class="vps-grid">
+                            <label>TLS 伪装方式
+                              <select [value]="ed.realityEnabled ? 'reality' : 'cert'"
+                                      (change)="patchInbound({ realityEnabled: $any($event.target).value === 'reality' })">
+                                <option value="cert" [selected]="!ed.realityEnabled">证书（certificate_path / key_path）</option>
+                                <option value="reality" [selected]="ed.realityEnabled">REALITY（免证书，探测回落真站）</option>
+                              </select>
+                            </label>
+                          </div>
+                        }
+                        @if (!ed.realityEnabled) {
+                          <label class="vps-autochk">
+                            <input type="checkbox"
+                                   [checked]="ed.tlsEnabled || ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic'"
+                                   [disabled]="ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic'"
+                                   (change)="patchInbound({ tlsEnabled: $any($event.target).checked })" />
+                            <span>启用服务端直连 TLS（若由 Nginx / Caddy 反代 TLS 请保持关闭）</span>
+                          </label>
+                        }
+                        @if (ed.realityEnabled) {
+                          <div class="vps-grid" style="margin-top:6px">
+                            <label>TLS SNI (server_name)
+                              <input type="text" [value]="ed.tlsServerName"
+                                     (input)="patchInbound({ tlsServerName: $any($event.target).value })"
+                                     placeholder="伪装域名，如 g.onino.xyz" />
+                            </label>
+                            <label>REALITY 私钥 (private_key)
+                              <span class="vps-inb-inline">
+                                <input type="text" [value]="ed.realityPrivateKey"
+                                       (input)="patchInbound({ realityPrivateKey: $any($event.target).value })"
+                                       placeholder="点「生成密钥对」自动填" class="mono" />
+                                <button type="button" (click)="generateRealityKeypair()">🎲 生成密钥对</button>
+                              </span>
+                            </label>
+                            <label>REALITY short_id
+                              <span class="vps-inb-inline">
+                                <input type="text" [value]="ed.realityShortId"
+                                       (input)="patchInbound({ realityShortId: $any($event.target).value })"
+                                       placeholder="1..16 位十六进制" class="mono" />
+                                <button type="button" (click)="randomRealityShortId()">🎲 随机</button>
+                              </span>
+                            </label>
+                            <label>回落目标 (handshake.server)
+                              <input type="text" [value]="ed.realityHandshakeServer"
+                                     (input)="patchInbound({ realityHandshakeServer: $any($event.target).value })"
+                                     placeholder="127.0.0.1（本机真站）" />
+                            </label>
+                            <label>回落端口 (handshake.server_port)
+                              <input type="number" [value]="ed.realityHandshakePort"
+                                     (input)="patchInbound({ realityHandshakePort: num($any($event.target).value, ed.realityHandshakePort) })"
+                                     placeholder="443" />
+                            </label>
+                            <label>公钥 public_key（客户端用）
+                              <span class="vps-inb-inline">
+                                <input type="text" [value]="ed.realityPublicKey" readonly
+                                       placeholder="点「推算公钥」" class="mono" />
+                                <button type="button" (click)="deriveRealityPublicKey()">推算公钥</button>
+                              </span>
+                            </label>
+                          </div>
+                          <div class="dim small" style="margin-top:4px">
+                            REALITY 不需要证书：未通过认证的连接会被原样回落到 handshake 目标，建议指向本机真站（如 127.0.0.1:443 的 Caddy）；
+                            保存后「Client JSON」里会带 public_key / short_id，可直接复制给客户端。
+                          </div>
+                        } @else if (ed.tlsEnabled || ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic') {
                           <div class="vps-grid" style="margin-top:6px">
                             <label>TLS SNI (server_name)
                               <input type="text" [value]="ed.tlsServerName"

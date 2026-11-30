@@ -395,6 +395,17 @@ export class VpsService {
     );
   }
 
+  /** 生成 REALITY 密钥对；传 privateKey 时改为由私钥推导公钥（面板「推算公钥」用） */
+  realityKeypair(privateKey = ''): Promise<{ ok: boolean; privateKey: string; publicKey: string; shortId: string }> {
+    return firstValueFrom(
+      this.http.post<{ ok: boolean; privateKey: string; publicKey: string; shortId: string }>(
+        '/vps/reality/keypair',
+        { privateKey },
+        { headers: this.headers() },
+      ),
+    );
+  }
+
   syncClient(req: {
     host: string;
     node?: AnyObj;

@@ -182,7 +182,27 @@ func validateServerInbound(section string, obj map[string]any) error {
 		_, hasAcme := tlsMap["acme"]
 		realityMap, _ := tlsMap["reality"].(map[string]any)
 		realityOn, _ := realityMap["enabled"].(bool)
-		if !hasAcme && !realityOn {
+		if realityOn {
+			// REALITY：不需要证书，但要 server_name / 私钥 / short_id 三项齐全且合法
+			if strings.TrimSpace(jsonString(tlsMap["server_name"])) == "" {
+				return fmt.Errorf("REALITY 必须填写 server_name（伪装域名，如 g.onino.xyz）")
+			}
+			priv := strings.TrimSpace(jsonString(realityMap["private_key"]))
+			if priv == "" {
+				return fmt.Errorf("REALITY 缺少 private_key（可在面板点「生成密钥对」）")
+			}
+			if _, err := decodeRealityKey(priv); err != nil {
+				return err
+			}
+			if err := validateRealityShortID(realityMap["short_id"]); err != nil {
+				return err
+			}
+			if hs, ok := realityMap["handshake"].(map[string]any); ok {
+				if p := jsonInt(hs["server_port"]); p < 0 || p > 65535 {
+					return fmt.Errorf("REALITY handshake.server_port 必须在 1..65535 之间（当前 %d）", p)
+				}
+			}
+		} else if !hasAcme {
 			certPath := jsonString(tlsMap["certificate_path"])
 			keyPath := jsonString(tlsMap["key_path"])
 			if certPath == "" || keyPath == "" {

@@ -395,9 +395,24 @@ func extractInboundClient(m map[string]any, rec vpsRec, tag string, prevInsecure
 		if directTLS && prevInsecure != nil {
 			outTLS["insecure"] = *prevInsecure
 		}
+		// REALITY：服务端只有私钥，客户端要的是 public_key / short_id（这里从私钥推导）
 		if realityCfg, ok := tlsCfg["reality"].(map[string]any); ok {
-			if relOn, _ := realityCfg["enabled"].(bool); relOn && warning == "" {
-				warning = "Reality 客户端需手动补充 public_key 与 short_id"
+			if relOn, _ := realityCfg["enabled"].(bool); relOn {
+				rel := map[string]any{"enabled": true}
+				if pub, err := realityPublicKeyFromPrivate(jsonString(realityCfg["private_key"])); err == nil && pub != "" {
+					rel["public_key"] = pub
+				} else if warning == "" {
+					warning = "REALITY 私钥无效，客户端 public_key 需手动填写"
+				}
+				if ids := realityShortIDs(realityCfg["short_id"]); len(ids) > 0 {
+					rel["short_id"] = ids[0]
+				}
+				if _, hasSn := outTLS["server_name"]; !hasSn && sni != "" {
+					outTLS["server_name"] = sni
+				}
+				outTLS["reality"] = rel
+				// 浏览器指纹：REALITY 必须配 uTLS，否则服务端会按普通流量回落
+				outTLS["utls"] = map[string]any{"enabled": true, "fingerprint": "chrome"}
 			}
 		}
 		node["tls"] = outTLS

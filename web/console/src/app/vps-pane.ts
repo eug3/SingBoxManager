@@ -37,6 +37,7 @@ import {
   formatTransfer,
   formatUpdateStatus,
   generateInboundSecret,
+  generateRealityShortId,
   hasNewerVersion,
   hostManageState,
   inboundDraftFromEntry,
@@ -46,6 +47,7 @@ import {
   progressBadgeText,
   resolvePoolTag,
   summarizeStepTimings,
+  supportsReality,
 } from './vps-model';
 import { CachedVersion, ReleaseItem } from './version.service';
 import { copyText, errMsg } from './util';
@@ -1052,6 +1054,14 @@ export class VpsPane implements OnInit, OnDestroy {
       }
     }
 
+    // REALITY 一定要求 TLS 打开；离开支持的协议时自动关掉，避免写出非法组合
+    if (patch.realityEnabled === true) {
+      next.tlsEnabled = true;
+      if (!next.realityHandshakeServer) next.realityHandshakeServer = '127.0.0.1';
+      if (!next.realityHandshakePort) next.realityHandshakePort = 443;
+    }
+    if (patch.protocol && !supportsReality(next.protocol)) next.realityEnabled = false;
+
     // 勾选 TLS 时自动回填默认证书路径
     if (patch.tlsEnabled === true) {
       const vps = this.selectedItem();
@@ -1086,6 +1096,64 @@ export class VpsPane implements OnInit, OnDestroy {
     } catch (e) {
       this.inboundEditorErr.set(`JSON 解析失败，无法切回表单模式：${errMsg(e)}`);
     }
+  }
+
+  /** 当前协议是否支持 REALITY（面板「TLS 伪装方式」选择器据此显示） */
+  realityCapable(protocol: string): boolean {
+    return supportsReality(protocol);
+  }
+
+  /** 生成 REALITY 密钥对（服务端本地 X25519 计算，不走远端 SSH） */
+  async generateRealityKeypair(): Promise<void> {
+    const cur = this.inboundEditor();
+    if (!cur || this.mutatingInbound()) return;
+    this.inboundEditorErr.set('');
+    try {
+      const res = await this.svc.realityKeypair();
+      if (!res?.ok || !res.privateKey) {
+        this.inboundEditorErr.set('生成 REALITY 密钥对失败：服务端未返回私钥');
+        return;
+      }
+      const vps = this.selectedItem();
+      const patch: Partial<InboundFormDraft> = {
+        realityEnabled: true,
+        realityPrivateKey: res.privateKey,
+        realityPublicKey: res.publicKey,
+        tlsEnabled: true,
+      };
+      if (!cur.realityShortId && res.shortId) patch.realityShortId = res.shortId;
+      if (!cur.tlsServerName && vps) patch.tlsServerName = vps.sni || vps.host;
+      this.patchInbound(patch);
+    } catch (e) {
+      this.inboundEditorErr.set(`生成 REALITY 密钥对失败：${errMsg(e)}`);
+    }
+  }
+
+  /** 由当前私钥推算 public_key（手填私钥时用） */
+  async deriveRealityPublicKey(): Promise<void> {
+    const cur = this.inboundEditor();
+    if (!cur) return;
+    const priv = String(cur.realityPrivateKey ?? '').trim();
+    if (!priv) {
+      this.inboundEditorErr.set('请先填写或生成 REALITY 私钥');
+      return;
+    }
+    this.inboundEditorErr.set('');
+    try {
+      const res = await this.svc.realityKeypair(priv);
+      if (!res?.ok || !res.publicKey) {
+        this.inboundEditorErr.set('推算 public_key 失败：请检查私钥是否合法');
+        return;
+      }
+      this.patchInbound({ realityPublicKey: res.publicKey });
+    } catch (e) {
+      this.inboundEditorErr.set(`推算 public_key 失败：${errMsg(e)}`);
+    }
+  }
+
+  /** 随机 short_id（1..16 位十六进制） */
+  randomRealityShortId(): void {
+    this.patchInbound({ realityShortId: generateRealityShortId() });
   }
 
   regenInboundSecret(field: 'password' | 'uuid' | 'wspath'): void {
