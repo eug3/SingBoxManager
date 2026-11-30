@@ -1,7 +1,7 @@
 ---
 type: testing
 title: Testing & Verification
-description: How changes are verified before deploy — Go unit/regression tests, the console ops regression runner over bundled pure functions, real-router fixtures policy, the mock clash_api server, and the pre-deploy checklist.
+description: How changes are verified before deploy — Go unit/regression tests, the console ops regression runner over eight bundled pure modules, real-router fixtures policy, the mock clash_api server, and the pre-deploy checklist.
 tags: [testing, go-test, ops-tests, fixtures, mock-clash, acceptance]
 ---
 
@@ -13,22 +13,34 @@ tags: [testing, go-test, ops-tests, fixtures, mock-clash, acceptance]
 - `rules_summary_test.go` — route-rule summarization;
 - `equivalence_test.go` — client-roster merge (lease+ARP), public-rules
   rewrite, password-reuse semantics, remote-script markers;
-- `httpx_test.go`, `db_perm_test.go`, `login_test.go`,
-  `ssh_console_test.go`, `vps_test.go` — HTTP helpers, DB permissions,
-  login gate, SSH console, VPS planning.
+- `buckets_search_test.go` — search matching, UTF-16 columns,
+  zero-width regex defense, summary windows, cache;
+- `buckets_dedup_test.go` — exact/covered duplicate analysis;
+- `router_dns_test.go` — takeover/release script generation;
+- `router_config_write_test.go` — no-restart write channel;
+- `client_icons_test.go`, `pool_test.go`, `backends_test.go`,
+  `login_test.go`, `db_perm_test.go`, `httpx_test.go`,
+  `ssh_console_test.go`, `vps_test.go`, `vps_clients_test.go`,
+  `vps_inbound_test.go`, `vps_version_test.go` — HTTP helpers, DB
+  permissions, login gate, SSH console, pool/backend/icon kv
+  handlers, VPS planning, client extraction, version orchestration.
 Deploy gates: `gofmt -l .` empty, `go vet ./...` clean, tests green.
 
 ## Console ops runner (`npm run test:ops`)
 
-`test/run-ops-tests.mjs` esbuild-bundles `config-ops.ts`,
-`shared-pool.service.ts`, `vps-model.ts` to ESM, then runs
-`test/ops/*.mjs`: fingerprint, pool-nodes/rules/override,
+`test/run-ops-tests.mjs` esbuild-bundles **eight** pure modules —
+`config-ops.ts`, `shared-pool.service.ts`, `vps-model.ts`,
+`rule-editor-model.ts`, `dns-inbound.ts`, `group-default.ts`,
+`backends-model.ts`, `flow-model.ts` — to ESM, then runs
+`test/ops/*.mjs`: fingerprint, pool-nodes, pool-rules, pool-override,
 rule-applied, group-apply, detach, format-casing, cond-merge,
-string-rule-set, tun-exclude, vps-model. Fixture-dependent cases
-(`cond-merge`, `string-rule-set`) skip without
+string-rule-set, tun-exclude, vps-model, rule-editor-model,
+dns-inbound, group-default, backends-model, flow-device.
+Fixture-dependent cases (`cond-merge`, `string-rule-set`) skip without
 `test/ops/fixtures/router-32.json`; fixtures contain real node
 secrets → **never commit** (gitignored; sanitized FAKE- placeholders
-kept as defense in depth).
+kept as defense in depth). Exit code 1 on any failed assertion; the
+summary prints per-file pass counts.
 
 ## mock_clash.mjs acceptance mode
 
@@ -46,7 +58,19 @@ Data-shape-heavy pages (connections browser) are validated here.
 4. **rule-semantics rule**: any bucket restructuring requires the
    domain+IP dual-dimension equivalence check — IP-only rules give a
    false pass under domain-only testing;
-5. `scripts/check.sh` after deploy (basic 13 / full 23 assertions).
+5. `scripts/check.sh` after deploy.
+
+## Audit snapshot (runbook §4.9, 2026-11-28)
+
+The recorded verification bar: `go vet + go test` (27 cases at audit
+time — the suite has grown since with the VPS/search/dedup/DNS files),
+ops tests 183 assertions, `tsc --noEmit` 0 errors, `check.sh` basic
+13 / full 23. Behavior changes that audit shipped: remote failures
+report the real cause (no command retry), version deploy checks
+config **before** replace, login password never logged + fail-closed,
+16 MB body cap, 2-minute compile timeout, read timeout on the main
+port, shared-rule refs taken per-router, publish-no-change and
+quick-switch editor races fixed, numeric version sort.
 
 ## Related pages
 

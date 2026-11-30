@@ -1,7 +1,7 @@
 ---
 type: concept
 title: Rule-Set Bucket Model
-description: The domain model of rule buckets — naming whitelist, .json/.srs pairing, the four allowed rule keys, bucket ordering/shadow-bucket semantics on routers, the 60s remote-pull effect, and bucket lifecycle (create/rename/delete, local-only rule-sets).
+description: The domain model of rule buckets — naming whitelist, .json/.srs pairing, the four allowed rule keys, cross-bucket search and duplicate detection, bucket ordering/shadow-bucket semantics on routers, the 60s remote-pull effect, and bucket lifecycle (create/rename/delete, local-only rule-sets).
 tags: [rule-sets, buckets, shadow-buckets, lifecycle, singbox]
 ---
 
@@ -36,6 +36,26 @@ Routers pull remote rule-set URLs every ~60 s (`update_interval=1m`),
 detecting content changes by hash — so publishes are **restart-free**,
 but touch-without-change is a no-op (坑2). Local-only rule-sets
 (`cn_ip`/`hk_ip` etc.) live on routers, not the NAS.
+
+## Cross-bucket tooling (server-side, 2026-11-29)
+
+- **`GET /rule-set/search?q=&case=&regex=&limit=`** (`buckets.go`)
+  — keyword/regex search across all bucket `.json` sources; returns
+  per-file match lists with **1-based UTF-16 line/col coordinates**
+  ready for Monaco selection, capped at 2000 total / 100 per file
+  with truncation flags. File texts are cached in-process keyed by
+  (share, name, size, mtime) and evicted when a bucket disappears;
+  zero-width regex patterns are rejected defensively.
+- **`GET/POST /rule-set/duplicates`** (`buckets_dedup.go`) —
+  whole-inventory duplicate analysis: **exact** duplicate groups
+  (intra-bucket and cross-bucket) and **covered** entries (a value
+  already subsumed by a wider rule, e.g. a domain inside a matching
+  `domain_suffix`), normalized per kind (IPs parsed via `netip`;
+  keyword checks capped at 2000 unique values and skippable). POST
+  accepts unsaved editor **drafts** per bucket (whitelist-validated,
+  size-capped) so the editor can check pre-publish state live.
+  Results carry Monaco-addressable occurrences and a summary
+  (buckets/entries scanned, group counts, elapsed ms).
 
 ## Lifecycle endpoints (buckets.go / files.go)
 

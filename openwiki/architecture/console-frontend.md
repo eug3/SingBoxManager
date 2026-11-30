@@ -1,7 +1,7 @@
 ---
 type: architecture
 title: Angular Console Architecture
-description: How the Angular 22 management console (web/console) is structured — standalone components with signals and zoneless change detection, a two-layer tab shell, the root-provided Injectable service layer, pure-function modules, the dialog family, and the dedup conventions that keep components thin.
+description: How the Angular 22 management console (web/console) is structured — standalone components with signals and zoneless change detection, a five-main-tab shell (backends, rule editor, version manager, shared pool, remote VPS), the root-provided Injectable service layer, pure-function modules, the dialog family, and the dedup conventions that keep components thin.
 tags: [angular, console, frontend, signals, zoneless, standalone, architecture]
 verified:
   - by: openwiki/0.9.0
@@ -21,25 +21,29 @@ The code base is organised in four layers, and the layering rule is strict:
 
 | Layer | Files | Responsibility |
 |---|---|---|
-| Root shell | `app.ts` / `app.html` | Top bar (storage status dot + ⚙ gear), trust-origin banner, main tabs, footer |
+| Root shell | `app.ts` / `app.html` | Top bar (storage status dot + ⚙ gear + ⏻ logout), trust-origin banner, main tabs, footer |
 | Per-router panel | `backend-pane.ts` / `.html` + child components | One instance per backend tab; owns the 7 sub-tabs and their clash_api interactions |
 | Service layer | `*.service.ts` (all `providedIn: 'root'`) | HTTP boundaries, shared polling, cross-tab state |
-| Pure functions | `config-ops.ts`, `connections-model.ts`, `flow-model.ts`, `node-form.ts`, `share-link.ts`, `line-diff.ts`, `group-board-model.ts`, `rule-model.ts`, `util.ts` | No Angular, no component state, unit-testable |
+| Pure functions | `config-ops.ts`, `connections-model.ts`, `flow-model.ts`, `node-form.ts`, `share-link.ts`, `line-diff.ts`, `group-board-model.ts`, `rule-model.ts`, `rule-editor-model.ts`, `backends-model.ts`, `dns-inbound.ts`, `group-default.ts`, `vps-model.ts`, `util.ts` | No Angular, no component state, unit-testable |
 | Dialog family | `*-dialog.ts`, `confirm-dialog.ts`, `toast.ts`, `save-progress.ts` | Edit modals that only emit new documents; global confirm/toast replacing native dialogs |
 
 ```mermaid
 flowchart TD
-    App["app.ts root shell: storage status dot, main tabs, footer"] --> BP["backend-pane.ts per-router panel"]
+    App["app.ts root shell: status dot, main tabs, footer"] --> BP["backend-pane.ts per-router panel"]
     App --> RE["rule-editor.ts rule editor main tab"]
+    App --> VP["version-pane.ts version manager tab"]
     App --> SP["shared-panel.ts shared pool tab"]
+    App --> VPS["vps-pane.ts remote VPS tab"]
     BP --> SUB["sub-tabs: overview, groups, connections, flow, logs, rules, config"]
     BP --> DIA["dialog family: rule-set, group, node-create, regroup, ssh-cred, save-progress"]
     BP --> SVC
     RE --> SVC
+    VP --> SVC
     SP --> SVC
+    VPS --> SVC
     DIA --> SVC
-    SVC["service layer: backends, clash, vault, router, config-draft, live-stat, share-health, confirm, toast, shared-pool — all providedIn root"] --> PURE["pure-function modules: config-ops, connections-model, flow-model, line-diff, node-form, rule-model, group-board-model, share-link, util"]
-    SVC --> NET["HTTP: clash_api REST + WebSocket, 99 service /router/*, /publish, /share/*"]
+    SVC["service layer: backends, clash, vault, router, config-draft, live-stat, share-health, pool-api, ssh, version, vps, confirm, toast, shared-pool — all providedIn root"] --> PURE["pure-function modules: config-ops, connections-model, flow-model, line-diff, node-form, rule-model, group-default, dns-inbound, backends-model, vps-model, util"]
+    SVC --> NET["HTTP: clash_api REST + WebSocket, 99 service router publish share vps ssh pool endpoints"]
     DIA --> PURE
 ```
 
@@ -51,18 +55,23 @@ boundaries, and all structured-logic lives in pure-function modules.*
 `App` is the fixed 100dvh shell; scrolling only happens inside panels. It owns:
 
 - **Main tab state** in the `active` signal: `'b<n>'` selects the n-th backend
-  panel, `'edit'` the rule editor, `'pool'` the shared-pool panel. The
+  panel, `'edit'` the rule editor, `'ver'` the sing-box version manager,
+  `'pool'` the shared-pool panel, `'vps'` the remote-VPS panel. The
   `activeIndex` computed parses `/^b(\d+)$/` and clamps to the backend list, so
   a removed backend falls back cleanly (first backend, or `edit` when none).
-- **Per-backend sub-tab memory**: the private `panes` signal maps backend index
-  → `PaneTab`; `BackendPane` receives it as `initialTab` and reports changes
-  back via the `tabChange` output, so switching away and back does not reset to
-  the overview page. Memory is per index and resets to the default on page
-  reload.
+- **Per-backend sub-tab memory**: the private `panes` signal maps backend →
+  `PaneTab` (keyed by `backend.api`, drafts by index); `BackendPane` receives it
+  as `initialTab` and reports changes back via the `tabChange` output, so
+  switching away and back does not reset to the overview page.
+- **Cross-tab focus handoff**: the shared pool's VPS status chips call
+  `openVpsHost({host, tab})`, which switches to the VPS tab with a focus host +
+  tab + sequence number; the VPS pane can send the user back with
+  `openSharedPool()`.
 - **Storage status dot**: `ShareHealthService.start()` runs a `/share/health`
   probe every 30 s; the dot summarises file-channel (SMB/SFTP/local) plus
   public-URL health, clicking it re-probes immediately, and the ⚙ gear opens
-  `ShareConfigDialog` (re-probe on `changed` close).
+  `ShareConfigDialog` (re-probe on `changed` close). The ⏻ button logs out
+  (`location.href = '/logout'`).
 - **Origin trust banner**: `originOk` compares `location.origin` against
   `PAGE_ORIGINS` from `models.ts`; on mismatch the shell shows a banner telling
   the user to enter through a whitelisted origin, because the routers'
@@ -71,6 +80,11 @@ boundaries, and all structured-logic lives in pure-function modules.*
 - **Footer**: console version (`CONSOLE_VERSION`) plus the sing-box version,
   probed via `ClashService.version()` for the first valid backend whenever the
   backend list changes.
+- **Backend list dual persistence**: `BackendsService` seeds two default
+  routers when localStorage is empty, keeps drafts memory-only, and syncs
+  names+APIs to the server via `GET/POST /backends`
+  (`backends-model.ts mergeRemoteBackends/toRemoteBackends` — server order and
+  names win, per-API clash **keys stay local**, drafts stay in memory).
 
 Adding a backend is an in-memory draft (`bsvc.addDraft()`); the shell switches
 to its tab immediately, and the ✎ marker on the tab reminds the user that a
@@ -114,16 +128,19 @@ credentials are stored.
 
 | Service | Owns | Notes |
 |---|---|---|
-| `BackendsService` | Backend list + global key | localStorage keys `clashBackends` / `vaultKey`; draft backends are memory-only; `keyFor(b)` = per-backend key, falling back to the global key |
+| `BackendsService` | Backend list + global key | localStorage keys `clashBackends` / `vaultKey`; dual persistence with the server's `/backends` (names/APIs only); draft backends are memory-only; `keyFor(b)` = per-backend key, falling back to the global key |
 | `ClashService` | clash_api client | Browser connects to the router's 9090 directly; REST uses `Authorization: Bearer`, WebSockets use `?token=` because sing-box only reads the query parameter |
-| `VaultService` | Rule-bucket I/O | `GET /rule-set/index`, fetch `.json`, HEAD `.srs`, `POST /publish` with `X-Vault-Key`; `validate()` is the front-end pre-check mirroring the server's key whitelist |
-| `RouterService` | `/router/*` client | `X-Vault-Key` header carries `keyFor(backend)` (server accepts VAULT_KEY or that router's clash secret); `apply(config, expectSha)` is the optimistic-lock write |
+| `VaultService` | Rule-bucket I/O | `GET /rule-set/index`, `GET /rule-set/search`, `GET/POST /rule-set/duplicates`, fetch `.json`, HEAD `.srs`, create/rename/delete, `POST /publish` with `X-Vault-Key`; `validate()` is the front-end pre-check mirroring the server's key whitelist |
+| `RouterService` | `/router/*` client | `X-Vault-Key` header carries `keyFor(backend)`; `apply(config, expectSha)` optimistic-lock write; `writeConfig()` for the no-restart `/router/config/write`; `dnsStatus/dnsTakeover/dnsRelease` for DNS takeover; `clientIcons()/saveClientIcons()` for the flow-view overrides |
 | `ConfigDraftService` | Flow-page config draft | `load` → `originalText/originalSha/baseDoc`; `stage(doc)`; `save` = credential pre-check → `serializeConfig` → `apply(expectSha)` → re-read base (3 retries degrade to a warn, never a false "save failed") |
 | `LiveStatService` | Sole `/connections` poller | see below |
 | `ShareHealthService` | `/share/health` + storage config client | periodic probe, `configGet/configSave/probeWith/importToLocal`, and the public-rules preview/apply used by the storage dialog |
+| `SharedPoolService` | Cross-backend node/rule pool | `PoolRemoteTransport` abstraction; with `PoolApiService` attached it persists to the server's `/pool` (SQLite), migrating legacy localStorage on first fetch; `nodeFingerprint` = tag-stripped stable JSON |
+| `VersionService` | `/router/versions/*` client | cached packages, upstream releases (mirrors), per-router deploy |
+| `VpsService` | `/vps/*` client | ledger CRUD, preview/probe/deploy, client/clients/sync, inbound upsert/delete, version probe/upgrade/rollback/logs/progress, autoupdate config/policy/run |
+| `SshService` | `/ssh/*` client | targets/open/input/resize/close; output via EventSource (SSE carries the login cookie) |
 | `ConfirmService` | Confirm dialog state machine | `ask({...}) → Promise<boolean>`, queue-serialised |
 | `ToastService` | Toast state machine | `show/ok/error`, auto-dismiss stack |
-| `SharedPoolService` | Cross-backend node/rule pool | localStorage `sbm.sharedPool.v2`; `nodeFingerprint` = tag-stripped stable JSON |
 
 ### LiveStatService: one poller, many consumers
 
@@ -166,7 +183,9 @@ testable:
   refs before the final fallback rule), `moveRule`, `applyRuleGroups`/
   `applyRegroupRows` (the 拆解与合并 regroup engine), `pruneOrphanGroups`
   (keeps at least one group), `normalizeOutboundTags` (formatting: uppercase
-  outbound tags with full reference rewriting), and `validateDoc`
+  outbound tags with full reference rewriting), TUN helpers
+  (`tunInbounds`, `tunExcludeAddresses`, `applyTunExcludes`,
+  `TUN_EXCLUDE_PRESETS`, `normalizeAddressPrefixes`), and `validateDoc`
   (front-end pre-check; the authoritative gate remains `sing-box check` on the
   router).
 - **`connections-model.ts`** — `ConnTracker.apply` diffs adjacent snapshots
@@ -183,11 +202,24 @@ testable:
   summaries of `route.rule_set` and `route.rules` (restart semantics:
   remote bucket content changes are restart-free, structural rule edits are
   not).
+- **`rule-editor-model.ts`** — rule-editor tab state: multi-tab open/close/
+  rename ordering, in-browser `searchBucketText` (mirrors the server's
+  line/col semantics) merged with unsaved drafts, highlight segmentation,
+  and the duplicate-report types consumed from `/rule-set/duplicates`.
 - **`node-form.ts`** — flat form model; `buildNode` validates per protocol and
   assembles the outbound object, returning `ok/error`; `formFromNode` flattens
   an existing outbound back into the form.
 - **`share-link.ts`** — `parseShareLinks`: ss/vmess/vless/trojan/hysteria2/socks
   URIs (batch, base64 URL-safe tolerant) → outbound objects.
+- **`group-default.ts`** — `setGroupDefault(configText, group, member)`: writes
+  the selector's `default` field as a pure text transform (key order
+  preserved) — the "设置为默认" action behind `/router/config/write`.
+- **`dns-inbound.ts`** — `addDnsInbound(configText)`: pre-flight for DNS
+  takeover; detects whether sing-box already serves DNS on 127.0.0.1:5335
+  (`direct`/`udp` inbound) and produces the inbound-add plan or the reason it
+  must not proceed (e.g. dns section without upstream would loop).
+- **`backends-model.ts`** — `mergeRemoteBackends` / `toRemoteBackends` for the
+  server-synced backend list (keys stripped, drafts preserved).
 - **`line-diff.ts`** — LCS row diff for the staged-changes preview: caps the DP
   matrix at 4,000,000 cells (beyond that, detail lines are dropped rather than
   freezing the UI), returns at most 60 detail lines but full add/del counts.
@@ -276,6 +308,17 @@ flowchart TD
 optimistic lock. The server side of apply is documented in
 [Router Config Apply](../workflows/router-config-apply.md).*
 
+The section workbench (`ConfigSection`) is
+`nodes · board · rules · tun · dns · json · term · creds`:
+nodes table + create dialog, group board, rule ordering, **TUN private-network
+exclusion panel** (`tun-exclude-panel.ts` — accumulate checks locally, one
+「应用到暂存」, never per-click emits because each emit would flip the page into
+review view), **DNS takeover panel** (status → pre-flight via
+`dns-inbound.ts`; if the missing dns-in inbound can be added safely it does
+check/backup/restart first, then flips dnsmasq upstream to `127.0.0.1#5335`
+with automatic rollback if resolution dies), raw JSON (Monaco), embedded SSH
+terminal (`SshConsole` with a fixed target), and credentials.
+
 Key semantics to preserve when changing this page:
 
 - `pending` is purely `raw !== original`; every structured panel bases its edits
@@ -288,6 +331,11 @@ Key semantics to preserve when changing this page:
 - Formatting (`normalizeOutboundTags` + 2-space re-indent) only touches the
   staging area; bucket tags (`route.rule_set[].tag`, which map to NAS file
   names) are never rewritten.
+- The flow page's「设置为默认」uses a **different write channel**:
+  `/router/config/write` (check + backup + atomic replace, **no restart**)
+  via `group-default.ts`, then an immediate clash `PUT /proxies` so runtime
+  matches the new default. Restart would be downtime for a field that only
+  matters at next boot.
 
 ## Rule editor main tab
 
@@ -299,7 +347,35 @@ strict JSON diagnostics, no comments) is the editor. Publishing posts to
 `/publish`; the server validates, compiles `.srs`, writes both files back to
 the bucket, and the routers pull the remote rule-set on their ~60 s cycle with
 zero restart. The bucket switch confirms discarding unpublished edits;
-create/rename/delete confirm through the same confirm dialog.
+create/rename/delete confirm through the same confirm dialog. Cross-bucket
+tooling is server-backed: `GET /rule-set/search` (case/regex options, line/col
+matches per file) and `/rule-set/duplicates` (exact + covered-by-wider reports,
+with unsaved editor drafts POSTed for live checking) — both are pure-function
+mirrored client-side by `rule-editor-model.ts` for draft-highlighting.
+
+## The three fleet-wide tabs
+
+- **⤓ 版本管理** (`version-pane.ts`): two columns — routers (arch/libc/version/
+  disk/backup from `/router/versions`) and the version library (cached packages
+  + upstream releases). Deploy = upload → verify → gzip backup → atomic
+  replace → check → restart → health, auto-rollback on failure; download and
+  delete are single-click toggles on the release rows.
+- **⇄ 共享编辑** (`shared-panel.ts`): the shared pool as a full page. ① Shared
+  nodes — drag a node from any router's tree into the pool; drag a pool entry
+  back onto a **same-named node row** to overwrite that router's config (near-
+  same server/port nodes ask first; never creates nodes). ② Shared rules —
+  drag a **group name** (with its whole rule_set set) into the pool, then
+  「套用到本路由」 unifies only rule_set refs (outbounds/inner nodes stay
+  per-router), with a preview/batch per-router apply orchestrated by
+  `rule-apply-batch.service.ts`. Pool state lives server-side via
+  `PoolApiService` → `/pool`.
+- **🛰 远程 VPS** (`vps-pane.ts` + `vps-model.ts`): ledger form → probe →
+  preview (dry-run script) → deploy masque server → auto-write the generated
+  masque-client endpoint into the shared pool; plus inbound/endpoint editors,
+  per-host version management with live progress (`/vps/version/progress`,
+  real bytes + `STAGE=` markers), auto-update policy, update logs, and an
+  embedded SSH terminal. Status chips jump back to the pool via
+  `openVps` output.
 
 ## Build & deployment facts
 
@@ -321,6 +397,8 @@ create/rename/delete confirm through the same confirm dialog.
   routers' clash_api CORS whitelist, and `LAT_LOW/LAT_MID` (400/800 ms) are the
   single latency threshold pair consumed by `util.latClass` and `flow-model`.
   Change them in one place, never inline.
+- Browser deps are minimal: Angular + rxjs + `@xterm/xterm` +
+  `@xterm/addon-fit` (the SSH console). Monaco is vendored, not bundled.
 
 ## Dedup convergence points
 
@@ -336,6 +414,8 @@ per component:
 | diff algorithm embedded in config-pane (~638 lines) | `line-diff.ts` |
 | form validation/assembly embedded in config-pane | `node-form.ts` (`buildNode` returns ok/error; the component only displays) |
 | rule reorder only as raw JSON edits | `config-ops.moveRule` + ↑↓ panels; new refs get `ruleInsertPoint`/`previewRuleSetRef` |
+| selector `default` edits as whole-file JSON surgery | `group-default.ts` text transform + `/router/config/write` |
+| DNS-takeover pre-flight logic in the component | `dns-inbound.ts` (`addDnsInbound` returns plan or reason) |
 
 **Convention for new features:** extend `util.ts`, `line-diff.ts`,
 `node-form.ts` and `config-ops.ts` instead of adding a private copy inside a
@@ -345,16 +425,21 @@ makes it reachable by the ops tests below).
 
 ## Focused tests
 
-`npm run test:ops` (`test/run-ops-tests.mjs`) bundles `config-ops.ts` and
-`shared-pool.service.ts` to ESM with esbuild, then runs the assertion modules
-in `test/ops/*.mjs` (fingerprint, pool nodes/rules/override, group-apply,
-cond-merge, string-rule-set). Fixture-dependent cases
-(`test/ops/fixtures/router-32.json`, which contains real node secrets and is
-not committed) are skipped when absent. There are no component-level unit
-tests; the acceptance loop for UI behaviour is a real-browser pass through
-gate → read → edit → stage → check → apply → revert after deployment, plus
-`scripts/mock_clash.mjs` for data-shape-heavy pages like the connections
-browser without a real router (see [Verification](../testing/verification.md)).
+`npm run test:ops` (`test/run-ops-tests.mjs`) esbuild-bundles eight pure
+modules (`config-ops.ts`, `shared-pool.service.ts`, `vps-model.ts`,
+`rule-editor-model.ts`, `dns-inbound.ts`, `group-default.ts`,
+`backends-model.ts`, `flow-model.ts`) to ESM, then runs the assertion modules
+in `test/ops/*.mjs` (fingerprint, pool-nodes/rules/override, rule-applied,
+group-apply, detach, format-casing, cond-merge, string-rule-set, tun-exclude,
+vps-model, rule-editor-model, dns-inbound, group-default, backends-model,
+flow-device). Fixture-dependent cases (`cond-merge`, `string-rule-set`) skip
+without `test/ops/fixtures/router-32.json`; fixtures contain real node
+secrets → **never commit** (gitignored; sanitized FAKE- placeholders kept as
+defense in depth). There are no component-level unit tests; the acceptance
+loop for UI behaviour is a real-browser pass through gate → read → edit →
+stage → check → apply → revert after deployment, plus `scripts/mock_clash.mjs`
+for data-shape-heavy pages like the connections browser without a real router
+(see [Verification](../testing/verification.md)).
 
 ## Related pages
 
@@ -364,4 +449,5 @@ browser without a real router (see [Verification](../testing/verification.md)).
   paths behind the pages described here.
 - [Router Config Apply](../workflows/router-config-apply.md) — the server-side
   orchestration that `/router/apply` triggers.
+- [Remote VPS Management](../concepts/remote-vps.md) — behind the 🛰 tab.
 - [Verification](../testing/verification.md) — test and acceptance procedures.

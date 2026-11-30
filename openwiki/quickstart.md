@@ -10,10 +10,11 @@ tags: [quickstart, local-dev, task-routing, orientation]
 **What this is:** a multi-router sing-box management system —
 domain/IP routing rules are hosted as remote rule-set buckets on a
 NAS (routers pull within ~60 s, zero restart), while editing,
-publishing, node switching and traffic monitoring live in an Angular
+publishing, node switching, version management, shared pools, remote
+VPS (masque) deployment and traffic monitoring live in an Angular
 console served by a Go service (`vault-edit`) on an internal admin
 host. The repo is source + deploy tooling only; the runtime lives on
-the admin host, NAS, and routers.
+the admin host, NAS, routers, and the managed VPS fleet.
 
 **Repo-wide invariant:** no secrets, placeholder hostnames only
 (`console.lan`, `nas.lan`, `router-a.lan`, `rules.example.com`);
@@ -42,6 +43,7 @@ node ../../scripts/mock_clash.mjs   # fake clash_api + serves build at 127.0.0.1
 | Change console UI | [Angular Console Architecture](architecture/console-frontend.md) + [Console Data Flow](workflows/console-data-flow.md) |
 | Re-wire storage | [Storage Rewire & Public Rules Flow](workflows/storage-rewire-public-rules.md) + [Rule Storage (ShareFS)](concepts/storage-sharefs.md) |
 | Touch the Go service | [Go Service (vault-edit) Module Map](architecture/service-modules.md) |
+| Work on VPS / masque management | [Remote VPS Management](concepts/remote-vps.md) |
 | Deploy / release | [Deployment & Release Units](operations/deployment.md) |
 | Debug an outage | [Health Checks & Rollback](operations/health-checks-and-rollback.md) |
 | Credentials / CORS questions | [Auth, Secrets & CORS Model](concepts/auth-and-cors.md) |
@@ -53,7 +55,8 @@ node ../../scripts/mock_clash.mjs   # fake clash_api + serves build at 127.0.0.1
 - `service/` — single-package Go service (`vault-edit`); route table
   in `main.go`'s header comment is the authoritative endpoint map.
 - `web/console/` — Angular 22 console (standalone + signals +
-  zoneless, no Angular Router; tab switching via signals).
+  zoneless, no Angular Router; tab switching via signals). Main tabs:
+  backends · 🧩 rule editor · ⤓ version manager · ⇄ shared pool · 🛰 remote VPS.
 - `scripts/` — deploy (service/console/web), `check.sh` health
   audit, `publish.sh` CLI publisher, `mock_clash.mjs`, router
   installer.

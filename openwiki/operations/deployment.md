@@ -20,6 +20,15 @@ bash 3.2 + UTF-8 locales abort the script (before upload; a
 `${MONACO_VERSION}` fix is pending). Backup timestamps are in the
 admin host's timezone.
 
+## State files the service owns on the admin host
+
+| File / dir | Purpose |
+|---|---|
+| `/etc/vault-edit.env` (0600) | `VAULT_KEY` injection via systemd `EnvironmentFile` |
+| `/etc/vault-edit/login.json` (0600, dir 0700) | login-gate password + session secret; auto-created with the default password on first start (`LOGIN_FILE` overrides) |
+| `/etc/vault-edit/sbm.db` (+ `-wal`/`-shm`, 0600) | SQLite: kv, routers, publish_log, apply_log, vps, vps_update_log (`DB_FILE` overrides) |
+| `/var/lib/vault-edit/singbox/<ver>/` (0700) | sing-box release cache for router/VPS deploys (`SINGBOX_CACHE`), with `*.meta.json` (sha256, source mirror) |
+
 ## Router onboarding
 
 `scripts/install_openwrt_singbox.sh` pushes sing-box (musl variant —
@@ -39,6 +48,14 @@ router version (.srs compat); non-root user can't write `/etc` — so
 `vault-data` volume, or logins reset on every restart. **Not
 production-verified**; bare metal is what prod uses.
 
+## VPS deployment path (no local script)
+
+VPSes are deployed **from the console**, not from a repo script: the
+service picks a sing-box package from the 99 cache by the VPS's
+arch/libc, uploads over SSH, runs the server script, verifies, and
+writes the resulting masque-client endpoint into the shared pool —
+see [Remote VPS Management](../concepts/remote-vps.md).
+
 ## Secrets rule
 
 `VAULT_KEY` only via env (`/etc/vault-edit.env` 0600 or `.env`,
@@ -51,4 +68,5 @@ rotation an open item — runbook §7).
 - [System Overview & Topology](../architecture/overview.md) — the units and mapping.
 - [Health Checks & Rollback](health-checks-and-rollback.md) — the assertions above in depth.
 - [Testing & Verification](../testing/verification.md) — pre-deploy gates.
+- [Remote VPS Management](../concepts/remote-vps.md) — the console-driven VPS path.
 - [Auth, Secrets & CORS Model](../concepts/auth-and-cors.md) — what must never ship.
