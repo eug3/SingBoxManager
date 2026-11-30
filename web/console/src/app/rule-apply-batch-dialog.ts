@@ -32,6 +32,12 @@ export class RuleApplyBatchDialog implements OnInit {
   readonly phase = signal<Phase>('planning');
   readonly plan = signal<ApplyPlan | null>(null);
   readonly planError = signal('');
+  /** 忽略失效引用（勾选后：把 NAS 已不存在的 rule_set 引用从规则里摘掉，让改动能落地） */
+  readonly dropBroken = signal(false);
+  /** 计划里是否存在「失效定义仍被引用」这类阻断项 */
+  readonly hasBlocking = computed(() =>
+    this.steps().some((s) => s.state === 'fail' && (s.error || '').includes('NAS 上已不存在')),
+  );
 
   /** 表格数据源：confirm 用预演结果，running/done 用实时执行状态 */
   readonly steps = computed(() => (this.phase() === 'confirm' ? (this.plan()?.steps ?? []) : this.batch.steps()));
@@ -53,12 +59,21 @@ export class RuleApplyBatchDialog implements OnInit {
     this.phase.set('planning');
     this.planError.set('');
     try {
-      const p = await this.batch.plan(this.group(), this.refs(), this.backends(), this.mode());
+      const p = await this.batch.plan(this.group(), this.refs(), this.backends(), this.mode(), {
+        dropBroken: this.dropBroken(),
+      });
       this.plan.set(p);
       this.phase.set('confirm');
     } catch (e) {
       this.planError.set(errMsg(e));
     }
+  }
+
+  /** 勾选/取消「忽略失效引用」后重新预演（只在确认阶段可点） */
+  toggleDropBroken(v: boolean): void {
+    if (this.phase() !== 'confirm') return;
+    this.dropBroken.set(v);
+    void this.makePlan();
   }
 
   start(): void {

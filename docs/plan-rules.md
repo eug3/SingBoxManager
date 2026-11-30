@@ -611,3 +611,28 @@ mock 双后端：池里 3 条（2 条标已应用）→ 启动核对「⚠ 1 条
 验证：`npm run test:ops` **425 断言 ALL PASS**（pool-override 18 → 28：新增近似同名识别/端口不同/kind 不同/
 缺字段、默认仍拒绝、`allowDifferentTag` 覆盖后 tag 沿用目标行等 10 条）；`ng build --base-href=/edit/` 通过；
 部署 99 后 `/edit/` 200、入口资源 sha 与本地一致。
+
+### 11.21 共享规则应用：rule_set 定义自动维护 + 改名同步引用（2026-11-30）
+
+背景：规则桶改名/删除后，路由 config 里 `rule_set` 定义仍是旧 tag，`url = 规则路径 + tag + .srs` 全部 404；
+而 `sing-box check` **不校验** rule 引用的 tag 是否已定义、启动时又会**预下载所有定义**，于是：
+- 引用未定义 tag → `FATAL rule-set not found: xxx`；
+- 定义 URL 404（哪怕没被引用）→ `FATAL initial rule-set: xxx: unexpected status: 404`。
+两者都让「应用到全部」在推配置重启时失败并回滚，弹窗只显示失败，看不出根因。
+
+改动（纯前端 + 纯函数，可在 test/ops 回归）：
+- `config-pool-ops.ts` 新增：`ruleSetDefs / ruleSetUrlBucket / inferRuleSetPrefix / ensureRuleSetDefs /
+  referencedRuleSetTags / staleRuleSetDefs / pruneRuleSetDefs / retagRuleSetDefs / countRuleSetRefs / dropBrokenRuleSetRefs`。
+- `RuleApplyBatchService.plan/run`：套用 refs 时同步维护定义 ——
+  缺定义按「前缀 + tag + .srs」自动补（前缀从现有 remote 定义推断）；
+  失效且未被引用的定义自动清理；
+  **失效但仍被引用的定义阻断**并给出桶/组级原因；
+  弹窗提供「忽略失效引用」勾选（默认关），勾选后从规则里摘掉这些引用（只剩 outbound 的空规则一并删除），
+  再清理定义，让改动可以安全落地。
+- 规则编辑「重命名」：确认框先扫两台路由 config + 共享规则池，列出受影响项；
+  确认后改名 + 同步把定义 tag/url 与规则引用改成新名，逐台 check → apply；池里引用一起换。
+  这样就不会再出现「改名后 url 404、下次重启才炸」的隐性负债。
+
+回归：新增 `test/ops/rule-defs.mjs`（20 条），`npm run test:ops` 458 断言全 PASS。
+用现网两台路由配置离线预演验证：补 3 个新定义、清理 6 个失效定义、摘掉 1 条失效引用后，
+`引用未定义=无、失效定义=无、旧 tag 残留=无`。

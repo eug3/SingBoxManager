@@ -45,6 +45,16 @@
         </div>
 
         @if (phase() === 'confirm') {
+          @if (hasBlocking()) {
+            <label class="rab-check">
+              <input type="checkbox" [checked]="dropBroken()"
+                     (change)="toggleDropBroken($any($event.target).checked)" />
+              <span>
+                忽略失效引用：把 NAS 上已不存在的 rule_set 引用（如已改名的旧桶名）从规则里摘掉，再继续套用。
+                不勾选会阻断——sing-box 启动时会预下载所有定义，这些引用/定义会让路由重启失败。
+              </span>
+            </label>
+          }
           @if (pendingTotal()) {
             <div class="modal-note warn">
               @if (mode() === 'detach') {

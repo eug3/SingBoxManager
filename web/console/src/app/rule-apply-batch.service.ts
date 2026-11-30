@@ -1,7 +1,18 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Backend } from './models';
 import { RouterService } from './router.service';
-import { applyGroupRefs, detachGroupRefs, parseConfig, serializeConfig } from './config-ops';
+import { VaultService } from './vault.service';
+import {
+  applyGroupRefs,
+  detachGroupRefs,
+  dropBrokenRuleSetRefs,
+  ensureRuleSetDefs,
+  parseConfig,
+  pruneRuleSetDefs,
+  referencedRuleSetTags,
+  serializeConfig,
+  staleRuleSetDefs,
+} from './config-ops';
 import { errMsg } from './util';
 
 /** 一台路由在一个批次里的执行状态 */
@@ -34,6 +45,8 @@ export interface ApplyPlan {
   group: string;
   refs: string[];
   mode: BatchMode;
+  /** 是否允许「忽略失效引用」：把 NAS 已不存在的 rule_set 引用从规则里摘掉，避免路由启动失败 */
+  dropBroken: boolean;
   steps: BatchStep[];
 }
 
@@ -49,6 +62,9 @@ export interface ApplyPlan {
 @Injectable({ providedIn: 'root' })
 export class RuleApplyBatchService {
   private readonly router = inject(RouterService);
+  private readonly vault = inject(VaultService);
+  /** NAS 现存桶名缓存（一次批量里只拉一次） */
+  private bucketNames: Set<string> | null = null;
 
   readonly running = signal(false);
   readonly steps = signal<BatchStep[]>([]);
@@ -58,9 +74,68 @@ export class RuleApplyBatchService {
 
   private cancelRequested = false;
 
+  /** 拉 NAS 桶清单（失败时返回 null：无法判定失效定义，走保守路径） */
+  private async loadBucketNames(): Promise<Set<string> | null> {
+    if (this.bucketNames) return this.bucketNames;
+    try {
+      const list = await this.vault.listBuckets();
+      this.bucketNames = new Set(list.map((b) => b.name));
+      return this.bucketNames;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * 套用共享规则时同步维护 route.rule_set 定义（2026-11-30）：
+   *   · refs 在目标配置里没有定义 → 按「前缀 + tag + .srs」补（sing-box 启动会预下载所有定义，缺定义必炸）；
+   *   · 失效定义（url 桶在 NAS 已不存在）且没被引用 → 直接清理；
+   *   · 失效定义仍被引用 → 阻塞并给出明确原因（先把引用改到现存桶）。
+   */
+  private syncDefs(
+    doc: ReturnType<typeof parseConfig>,
+    refs: readonly string[],
+    bucketNames: Set<string> | null,
+    dropBroken = false,
+  ): {
+    added: string[];
+    pruned: string[];
+    blocking: { tag: string; bucket: string }[];
+    dropped: { rulesTouched: number; rulesRemoved: number };
+    reason?: string;
+  } {
+    const none = { rulesTouched: 0, rulesRemoved: 0 };
+    const ens = ensureRuleSetDefs(doc, refs);
+    if (!ens.ok) return { added: [], pruned: [], blocking: [], dropped: none, reason: ens.reason };
+    if (!bucketNames) return { added: ens.added, pruned: [], blocking: [], dropped: none };
+    const stale = staleRuleSetDefs(doc, bucketNames);
+    const referenced = new Set(referencedRuleSetTags(doc));
+    let blocking = stale.filter((s) => referenced.has(s.tag));
+    const prunable = stale.filter((s) => !referenced.has(s.tag)).map((s) => s.tag);
+    let dropped = none;
+    if (blocking.length && dropBroken) {
+      // 用户明确选择「忽略失效引用」：把引用摘掉，再删掉这些失效定义
+      const tags = blocking.map((b) => b.tag);
+      dropped = dropBrokenRuleSetRefs(doc, tags);
+      pruneRuleSetDefs(doc, tags);
+      blocking = [];
+    }
+    if (prunable.length) pruneRuleSetDefs(doc, prunable);
+    return { added: ens.added, pruned: prunable, blocking, dropped };
+  }
+
   /** 预演：只读各路由配置，算出哪些要改、哪些已一致、哪些没有同名出口 */
-  async plan(group: string, refs: string[], backends: Backend[], mode: BatchMode = 'apply'): Promise<ApplyPlan> {
+  async plan(
+    group: string,
+    refs: string[],
+    backends: Backend[],
+    mode: BatchMode = 'apply',
+    opts?: { dropBroken?: boolean },
+  ): Promise<ApplyPlan> {
     const steps: BatchStep[] = [];
+    const dropBroken = Boolean(opts?.dropBroken);
+    this.bucketNames = null;
+    const bucketNames = mode === 'apply' ? await this.loadBucketNames() : null;
     for (const b of backends) {
       const step: BatchStep = {
         backend: b,
@@ -86,19 +161,42 @@ export class RuleApplyBatchService {
           }
         } else {
           const r = applyGroupRefs(probe, group, refs);
+          const d = r.ok ? this.syncDefs(probe, refs, bucketNames, dropBroken) : null;
           if (!r.ok) {
             step.state = 'skipped';
             step.detail = r.reason ?? '不适用';
-          } else if (r.insertedAt === undefined && !r.added.length && !r.removed.length && !r.removedRules) {
+          } else if (d?.reason) {
+            step.state = 'fail';
+            step.error = d.reason;
+          } else if (d?.blocking.length) {
+            step.state = 'fail';
+            step.error =
+              `无法套用：有 ${d.blocking.length} 个 rule_set 定义在 NAS 上已不存在、但仍被规则引用（` +
+              d.blocking.map((b) => `${b.tag}`).join('、') +
+              '）。sing-box 启动时会预下载所有定义，直接套用会让路由重启失败；请先把这些引用改成现存桶（或删掉对应规则）。';
+          } else if (
+            r.insertedAt === undefined
+            && !r.added.length
+            && !r.removed.length
+            && !r.removedRules
+            && !(d?.added.length)
+            && !(d?.pruned.length)
+          ) {
             step.state = 'skipped';
             step.unchanged = true;
             step.detail = '已与共享规则一致，无需改动';
           } else {
+            const extra: string[] = [];
+            if (d?.added.length) extra.push(`新增 ${d.added.length} 个 rule_set 定义`);
+            if (d?.pruned.length) extra.push(`清理 ${d.pruned.length} 个失效定义`);
+            if (d?.dropped.rulesTouched) extra.push(`摘掉 ${d.dropped.rulesTouched} 条失效引用`);
+            if (d?.dropped.rulesRemoved) extra.push(`删掉 ${d.dropped.rulesRemoved} 条空规则`);
             step.detail =
               r.insertedAt !== undefined
-                ? `将新增 1 条规则（出口 ${group}）`
+                ? `将新增 1 条规则（出口 ${group}）` + (extra.length ? '，' + extra.join('，') : '')
                 : `将改：+${r.added.length} / −${r.removed.length} 个规则集` +
-                  (r.removedRules ? `，合并 ${r.removedRules} 条` : '');
+                  (r.removedRules ? `，合并 ${r.removedRules} 条` : '') +
+                  (extra.length ? '，' + extra.join('，') : '');
           }
         }
       } catch (e) {
@@ -107,7 +205,7 @@ export class RuleApplyBatchService {
       }
       steps.push(step);
     }
-    return { group, refs, mode, steps };
+    return { group, refs, mode, dropBroken, steps };
   }
 
   cancel(): void {
@@ -136,7 +234,14 @@ export class RuleApplyBatchService {
       this.patch(i, { state: 'running', detail: '读取配置…', error: '' });
       const t0 = Date.now();
       try {
-        await this.applyOne(step.backend, plan.group, plan.refs, plan.mode, (msg) => this.patch(i, { detail: msg }));
+        await this.applyOne(
+          step.backend,
+          plan.group,
+          plan.refs,
+          plan.mode,
+          plan.dropBroken,
+          (msg) => this.patch(i, { detail: msg }),
+        );
         this.patch(i, { state: 'ok', ms: Date.now() - t0 });
       } catch (e) {
         this.patch(i, { state: 'fail', error: errMsg(e), ms: Date.now() - t0 });
@@ -167,6 +272,7 @@ export class RuleApplyBatchService {
     group: string,
     refs: string[],
     mode: BatchMode,
+    dropBroken: boolean,
     progress: (msg: string) => void,
   ): Promise<void> {
     progress('读取配置…');
@@ -180,10 +286,23 @@ export class RuleApplyBatchService {
     } else {
       const r = applyGroupRefs(doc, group, refs);
       if (!r.ok) throw new Error(r.reason);
-      what =
-        r.insertedAt !== undefined
-          ? '新增 1 条规则'
-          : `+${r.added.length} / −${r.removed.length} 规则集`;
+      const d = this.syncDefs(doc, refs, await this.loadBucketNames(), dropBroken);
+      if (d.reason) throw new Error(d.reason);
+      if (d.blocking.length) {
+        throw new Error(
+            `有 ${d.blocking.length} 个 rule_set 定义在 NAS 上已不存在但仍被引用（`
+            + d.blocking.map((b) => b.tag).join('、')
+            + '）：sing-box 启动会预下载所有定义，套用后路由将无法启动；请先把这些引用改成现存桶',
+        );
+      }
+      const bits: string[] = [];
+      if (r.insertedAt !== undefined) bits.push('新增 1 条规则');
+      else bits.push(`+${r.added.length} / −${r.removed.length} 规则集`);
+      if (d.added.length) bits.push(`补 ${d.added.length} 个定义`);
+      if (d.pruned.length) bits.push(`清理 ${d.pruned.length} 个失效定义`);
+      if (d.dropped.rulesTouched) bits.push(`摘掉 ${d.dropped.rulesTouched} 条失效引用`);
+      if (d.dropped.rulesRemoved) bits.push(`删掉 ${d.dropped.rulesRemoved} 条空规则`);
+      what = bits.join(' · ');
     }
     const text = serializeConfig(doc, res.config);
     progress('sing-box check…');

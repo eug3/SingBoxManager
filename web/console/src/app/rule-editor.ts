@@ -12,9 +12,12 @@ import {
 } from '@angular/core';
 import { MonacoEditorComponent, MonacoRevealTarget } from './monaco-editor';
 import { BackendsService } from './backends.service';
+import { RouterService } from './router.service';
+import { SharedPoolService } from './shared-pool.service';
+import { countRuleSetRefs, parseConfig, retagRuleSetDefs, serializeConfig } from './config-ops';
 import { RuleCheck, VaultService } from './vault.service';
 import type { BucketInfo } from './vault.service';
-import { PublishResp } from './models';
+import { Backend, PublishResp } from './models';
 import { ConfirmService } from './confirm.service';
 import { ToastService } from './toast.service';
 import {
@@ -133,6 +136,8 @@ function hasJsonSource(b: BucketInfo): boolean {
 export class RuleEditor implements OnInit, OnDestroy {
   private readonly vault = inject(VaultService);
   private readonly bsvc = inject(BackendsService);
+  private readonly router = inject(RouterService);
+  private readonly pool = inject(SharedPoolService);
   private readonly ui = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
@@ -953,6 +958,68 @@ export class RuleEditor implements OnInit, OnDestroy {
     this.menu.set(null);
   }
 
+  /** 改名前的只读扫描：各路由配置里的定义/引用数 + 共享规则池引用数 */
+  private async scanBucketRefs(from: string): Promise<{
+    backends: { backend: Backend; name: string; defs: number; refs: number }[];
+    pool: number;
+  }> {
+    const list = this.bsvc.backends().filter((b) => !b.draft && b.api);
+    const backends: { backend: Backend; name: string; defs: number; refs: number }[] = [];
+    const scans = await Promise.all(
+      list.map(async (b) => {
+        try {
+          const res = await this.router.config(b);
+          const doc = parseConfig(res.config);
+          const { defs, refs } = countRuleSetRefs(doc, from);
+          return { backend: b, name: b.name || b.api, defs, refs };
+        } catch {
+          return { backend: b, name: b.name || b.api, defs: 0, refs: 0 };
+        }
+      }),
+    );
+    for (const r of scans) if (r.defs || r.refs) backends.push(r);
+    const pool = this.pool.rules().filter((r) => (r.refs || []).includes(from)).length;
+    return { backends, pool };
+  }
+
+  /**
+   * 改名后同步引用：把各路由 config 里的 `tag === from` 定义改成 to（url 文件名一起换）
+   * 与规则引用一起改，逐台 check → apply；共享规则池的 refs 一起换。
+   * 不同步的话 url = 规则路径 + tag + .srs 会 404，sing-box 启动预下载所有定义 → 路由重启失败。
+   */
+  private async syncRenameRefs(
+    from: string,
+    to: string,
+    refs: { backends: { backend: Backend; name: string }[] },
+  ): Promise<{ changed: string[]; failed: { name: string; msg: string }[] }> {
+    const changed: string[] = [];
+    const failed: { name: string; msg: string }[] = [];
+    for (const item of refs.backends) {
+      try {
+        const res = await this.router.config(item.backend);
+        const doc = parseConfig(res.config);
+        const r = retagRuleSetDefs(doc, from, to);
+        if (!r.defs && !r.refs) continue;
+        const text = serializeConfig(doc, res.config);
+        const chk = await this.router.check(item.backend, text);
+        if (!chk.ok) throw new Error(`sing-box check 未通过：${(chk.output || '').trim().slice(0, 200)}`);
+        const out = await this.router.apply(item.backend, text, res.sha256);
+        if (out && out.ok === false) throw new Error(`应用失败：${(out.log || '').trim().slice(0, 200) || '路由返回 ok=false'}`);
+        changed.push(`${item.name}（定义 ${r.defs} / 引用 ${r.refs}）`);
+      } catch (e) {
+        failed.push({ name: item.name, msg: errMsg(e) });
+      }
+    }
+    for (const rule of this.pool.rules()) {
+      if (!(rule.refs || []).includes(from)) continue;
+      const next = (rule.refs || []).map((x) => (x === from ? to : x));
+      const res = this.pool.updateRuleRefs(rule.id, next);
+      if (res.ok) changed.push(`共享规则池「${rule.group}」`);
+      else failed.push({ name: `共享规则池「${rule.group}」`, msg: res.reason || '更新失败' });
+    }
+    return { changed, failed };
+  }
+
   startRename(name: string): void {
     this.toolPanel.set('none');
     this.renaming.set(name);
@@ -981,10 +1048,21 @@ export class RuleEditor implements OnInit, OnDestroy {
       this.opErr.set('同名桶已存在：' + to);
       return;
     }
+    // 先扫一遍：哪些路由 config / 共享规则池还引用旧桶名（改名后必须同步，否则 URL = 前缀 + tag + .srs 会 404，
+    // sing-box 启动时预下载所有定义 → 路由重启失败）
+    const refs = await this.scanBucketRefs(from);
+    const details: string[] = [];
+    for (const r of refs.backends) {
+      details.push(`${r.name}：${r.defs} 个 rule_set 定义 / ${r.refs} 条引用`);
+    }
+    if (refs.pool) details.push(`共享规则池：${refs.pool} 条规则引用`);
     const ok = await this.ui.ask({
       title: `把 ${from}.json 重命名为 ${to}.json？`,
-      body: '会同时搬 .srs；若路由 config 里仍引用旧 tag，路由会拉取失败，需要同步改 config。',
-      okText: '重命名',
+      body: details.length
+        ? `会同时搬 .srs，并把下面这些引用里的旧名字（tag 与 url）一起改成 ${to}，需要改的路由会 sing-box check 后重启：`
+        : '会同时搬 .srs。当前没有任何路由 config 或共享规则池引用它，改名不影响线上。',
+      details,
+      okText: details.length ? '重命名并同步' : '重命名',
       danger: true,
     });
     if (!ok) return;
@@ -993,7 +1071,14 @@ export class RuleEditor implements OnInit, OnDestroy {
     try {
       await this.vault.renameBucket(from, to, this.key());
       this.renaming.set(null);
+      // 同步引用：路由 config（定义 + 规则引用）与共享规则池
+      const sync = await this.syncRenameRefs(from, to, refs);
       await this.initBuckets();
+      if (sync.failed.length) {
+        this.opErr.set(`已改名，但同步引用失败：${sync.failed.map((f) => `${f.name}（${f.msg}）`).join('；')}`);
+      } else if (sync.changed.length) {
+        this.toast.ok(`已重命名并同步引用：${sync.changed.join('、')}`);
+      }
       if (this.openTabs().includes(from)) {
         const rn = renameTabInOrder(this.openTabs(), this.bucket(), from, to);
         this.saveTabsOrder(rn.tabs);
