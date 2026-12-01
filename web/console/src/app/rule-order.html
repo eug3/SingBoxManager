@@ -46,6 +46,7 @@
               (dragleave)="onDragLeave(r.index, $event)"
               (drop)="onDrop(r.index, $event)"
               (dragend)="onDragEnd()"
+              (contextmenu)="onRowContext(r, $event)"
             >
               <td class="ro-idx dim">{{ r.index }}</td>
               <td class="ro-cond">
@@ -116,3 +117,33 @@
     </div>
   }
 </div>
+
+<!-- 右键菜单：规则行的「拆解与合并」入口 -->
+@if (menu(); as m) {
+  <div class="ctxmask" (click)="closeMenu()" (contextmenu)="$event.preventDefault(); closeMenu()"></div>
+  <div class="ctxmenu" [style.left.px]="m.x" [style.top.px]="m.y">
+    <button
+      class="ctxitem"
+      [disabled]="!menuEnabled()"
+      [title]="menuHint()"
+      (click)="menuEnabled() ? openRegroup() : closeMenu()"
+    >
+      ⇄ 拆解与合并…
+      @if (menuRefs()) {
+        <span class="ctxsub">{{ menuRefs() }} 个桶</span>
+      } @else if (menuEnabled()) {
+        <span class="ctxsub">条件规则</span>
+      }
+    </button>
+  </div>
+}
+
+<!-- 拆解与合并弹窗（保存后走 docChange → 宿主暂存） -->
+@if (regroupOpen()) {
+  <app-rule-regroup-dialog
+    [doc]="doc()"
+    [outbound]="regroupOutbound()"
+    (docChange)="onRegroup($event)"
+    (closed)="regroupOpen.set(false)"
+  />
+}

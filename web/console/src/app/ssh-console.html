@@ -1,0 +1,28 @@
+<div class="ssh">
+  <div class="ssh-hd">
+    @if (!target()) {
+      <b>{{ titleText() }}</b>
+      <span class="dim small">
+      @if (kind() === 'vps') { 直连远程 VPS 台账里的机器 } @else if (kind() === 'router') { 直连本路由 } @else { 直连已登记的路由 / 远程 VPS }
+        （输出 SSE，输入 POST；会话空闲 15 分钟自动回收）
+      </span>
+    }
+    <span class="ssh-grow"></span>
+    <button type="button" class="acc" (click)="connect()"
+            [disabled]="!picked() || status() === 'open' || status() === 'connecting'">连接</button>
+    <button type="button" (click)="disconnect()"
+            [disabled]="status() !== 'open' && status() !== 'connecting'">断开</button>
+    <span class="ssh-st" [class.on]="status() === 'open'" [class.err]="status() === 'error'">{{ statusLabel() }}</span>
+  </div>
+
+  @if (err()) { <div class="ssh-msg bad">{{ err() }}</div> }
+  @if (info()) { <div class="ssh-msg ok">{{ info() }}</div> }
+  @if (currentName()) { <div class="dim small ssh-cur">{{ currentName() }}</div> }
+
+  <div class="ssh-term" [style]="termStyle()" #termHost></div>
+
+  <div class="dim small ssh-hint" [class.hide]="!!target()">
+    这是真 PTY 终端：支持 vim / top / htop 等全屏程序，窗口缩放会自动同步尺寸。
+    能连的只有服务端登记过的机器（路由凭据表 + VPS 台账），不接受任意 host。
+  </div>
+</div>

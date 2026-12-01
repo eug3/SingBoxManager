@@ -7,24 +7,16 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { Backend } from './models';
-import { AnyObj, ConfigDoc, GROUP_TYPES, groups, nodes } from './config-ops';
+import { AnyObj, ConfigDoc, GROUP_TYPES, fixGroupDefault, groups } from './config-ops';
 import { ConfigDraftService } from './config-draft.service';
-
-/** urltest 缺省参数（sing-box 官方默认口径；切到 urltest 时补上，可再改） */
-const URLTEST_DEFAULT_URL = 'https://www.gstatic.com/generate_204';
-const URLTEST_DEFAULT_INTERVAL = '3m';
-const URLTEST_DEFAULT_TOLERANCE = 50;
-
-/** 候选成员行（checkbox 列表用） */
-interface MemberCandidate {
-  tag: string;
-  type: string;
-  /** 其它分组（可嵌套勾选） */
-  isGroup: boolean;
-  /** direct/block/dns 等特殊出站 */
-  special: boolean;
-}
+import {
+  MemberCandidate,
+  URLTEST_DEFAULT_INTERVAL,
+  URLTEST_DEFAULT_TOLERANCE,
+  URLTEST_DEFAULT_URL,
+  buildMemberCandidates,
+  filterMemberCandidates,
+} from './group-form';
 
 /**
  * ④ 分组编辑弹窗 — 改一个 selector/urltest 分组的成员与类型。
@@ -43,7 +35,6 @@ interface MemberCandidate {
 })
 export class GroupDialog {
   readonly group = input.required<string>();
-  readonly backend = input.required<Backend>();
   readonly closed = output<void>();
 
   private readonly draft = inject(ConfigDraftService);
@@ -77,38 +68,14 @@ export class GroupDialog {
   });
 
   /** 候选成员：全部非分组条目（代理节点 + 特殊出站 + endpoints）+ 其它分组 */
-  readonly candidates = computed<MemberCandidate[]>(() => {
-    const d = this.work();
-    if (!d) return [];
-    const self = this.group();
-    const list: MemberCandidate[] = nodes(d).map((n) => ({
-      tag: n.tag,
-      type: n.type,
-      isGroup: false,
-      special: n.special,
-    }));
-    for (const g of groups(d)) {
-      const tag = String(g['tag']);
-      if (tag === self) continue;
-      list.push({ tag, type: String(g['type']), isGroup: true, special: false });
-    }
-    return list;
-  });
+  readonly candidates = computed<MemberCandidate[]>(() => buildMemberCandidates(this.work(), this.group()));
 
   /** 成员的检索词（匹配 tag / 类型，不区分大小写；分组按「分组」二字可搜到） */
   readonly q = signal('');
   /** 检索后的候选成员（计数仍用 candidates().length 展示总量） */
-  readonly candidatesFiltered = computed<MemberCandidate[]>(() => {
-    const kw = this.q().trim().toLowerCase();
-    const all = this.candidates();
-    if (!kw) return all;
-    return all.filter(
-      (c) =>
-        c.tag.toLowerCase().includes(kw) ||
-        c.type.toLowerCase().includes(kw) ||
-        (c.isGroup && '分组'.includes(kw)),
-    );
-  });
+  readonly candidatesFiltered = computed<MemberCandidate[]>(() =>
+    filterMemberCandidates(this.candidates(), this.q()),
+  );
 
   /** 清空检索 */
   clearQ(): void {
@@ -138,19 +105,8 @@ export class GroupDialog {
       if (on && i < 0) members.push(tag);
       if (!on && i >= 0) members.splice(i, 1);
       g['outbounds'] = members;
-      this.fixDefault(g, members);
+      fixGroupDefault(g);
     });
-  }
-
-  /** 成员变化后修正 default：不在成员里 → 第一个成员；组空 → 删键（没有该键则不动） */
-  private fixDefault(g: AnyObj, members: string[]): void {
-    if (!Object.prototype.hasOwnProperty.call(g, 'default')) return;
-    if (!members.length) {
-      delete g['default'];
-      return;
-    }
-    const cur = g['default'];
-    if (typeof cur !== 'string' || !members.includes(cur)) g['default'] = members[0];
   }
 
   /** 切换类型：urltest 补默认参数并去掉 default；selector 清掉 urltest 专属字段 */

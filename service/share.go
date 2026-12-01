@@ -41,7 +41,10 @@ type ShareFS interface {
 	Stat(name string) (os.FileInfo, error)
 	List() ([]os.FileInfo, error)
 	Remove(name string) error
+	// EnsureDir 确保后端目录存在（订阅用独立子目录，首次写之前调用；已存在则 no-op）
+	EnsureDir() error
 	Describe() string
+	Close() error
 }
 
 // ---- 本地目录实现（SHARE_MODE=local，等价于旧的 cifs 挂载用法）----
@@ -51,6 +54,9 @@ type localShare struct{ dir string }
 
 // path 桶文件名 → 本机绝对路径
 func (l *localShare) path(name string) string { return path.Join(l.dir, name) }
+
+// EnsureDir 建本机目录（已存在/已挂载则无副作用）
+func (l *localShare) EnsureDir() error { return os.MkdirAll(l.dir, 0o755) }
 
 // ReadFile 读文件内容后再 Stat（信息供 Last-Modified；Stat 失败随错误返回）
 func (l *localShare) ReadFile(name string) ([]byte, os.FileInfo, error) {
@@ -62,9 +68,18 @@ func (l *localShare) ReadFile(name string) ([]byte, os.FileInfo, error) {
 	return b, st, err
 }
 
-// WriteFile 直接覆盖写（本机目录无并发拉取半截文件的风险场景，保持简单）
+// WriteFile 先写临时名再 rename，避免路由在写到一半时拉走半截文件
 func (l *localShare) WriteFile(name string, data []byte) error {
-	return os.WriteFile(l.path(name), data, 0o644)
+	p := l.path(name)
+	tmp := p + ".tmp-sbm"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, p); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 // Stat 取单个桶文件信息
@@ -90,6 +105,9 @@ func (l *localShare) Remove(name string) error { return os.Remove(l.path(name)) 
 
 // Describe 人类可读描述（local:<目录>）
 func (l *localShare) Describe() string { return "local:" + l.dir }
+
+// Close 本机目录无需释放连接
+func (l *localShare) Close() error { return nil }
 
 // ---- SMB2 实现（纯 Go，无 cifs 挂载）----
 
@@ -251,6 +269,27 @@ func (s *smbShare) List() ([]os.FileInfo, error) {
 	return out, err
 }
 
+// EnsureDir 建共享内子目录（订阅独立目录首次写入前用；已存在则 no-op）
+func (s *smbShare) EnsureDir() error {
+	if s.subdir == "" {
+		return nil
+	}
+	return s.with(func(fs *smb2.Share) error {
+		if st, err := fs.Stat(s.subdir); err == nil && st.IsDir() {
+			return nil
+		}
+		return fs.MkdirAll(s.subdir, 0o755)
+	})
+}
+
+// Close 主动释放复用的 SMB 会话
+func (s *smbShare) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.drop()
+	return nil
+}
+
 // ---- SFTP 实现（SHARE_MODE=sftp；纯 Go：x/crypto/ssh + pkg/sftp）----
 //
 // 用途：当 NAS 没开 SMB、但开了 SSH 时，用 SFTP 直接读写同一批桶文件。
@@ -370,8 +409,7 @@ func (s *sftpShare) ReadFile(name string) ([]byte, os.FileInfo, error) {
 	return data, info, err
 }
 
-// WriteFile 先写临时名再 rename（SFTP rename 不覆盖，先删旧文件），
-// 避免路由在写到一半时拉走半截文件
+// WriteFile 先写临时名再 rename（优先 PosixRename 原子覆盖，不支持时回退到先删后 Rename）
 func (s *sftpShare) WriteFile(name string, data []byte) error {
 	return s.with(func(c *sftp.Client) error {
 		p := s.rel(name)
@@ -382,13 +420,22 @@ func (s *sftpShare) WriteFile(name string, data []byte) error {
 		}
 		if _, err := f.Write(data); err != nil {
 			_ = f.Close()
+			_ = c.Remove(tmp)
 			return err
 		}
 		if err := f.Close(); err != nil {
+			_ = c.Remove(tmp)
 			return err
 		}
+		if err := c.PosixRename(tmp, p); err == nil {
+			return nil
+		}
 		_ = c.Remove(p)
-		return c.Rename(tmp, p)
+		if err := c.Rename(tmp, p); err != nil {
+			_ = c.Remove(tmp)
+			return err
+		}
+		return nil
 	})
 }
 
@@ -423,4 +470,20 @@ func (s *sftpShare) List() ([]os.FileInfo, error) {
 		return nil
 	})
 	return out, err
+}
+
+// EnsureDir 建远端目录（订阅独立目录首次写入前用；已存在则 no-op）
+func (s *sftpShare) EnsureDir() error {
+	if s.dir == "" {
+		return nil
+	}
+	return s.with(func(c *sftp.Client) error { return c.MkdirAll(s.dir) })
+}
+
+// Close 主动释放复用的 SFTP/SSH 连接
+func (s *sftpShare) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.drop()
+	return nil
 }

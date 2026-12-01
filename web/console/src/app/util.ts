@@ -53,8 +53,83 @@ export function latText(d: number | null, empty = ''): string {
 
 /** 从 HttpClient 错误 / Error / 任意值里提取可读文案（服务端约定 {"error": "..."}） */
 export function errMsg(e: unknown): string {
-  const x = e as { error?: { error?: string }; status?: number; message?: string };
-  return x?.error?.error ?? x?.message ?? String(e);
+  const x = e as { error?: { error?: string; message?: string }; status?: number; message?: string };
+  return x?.error?.error || x?.error?.message || x?.message || String(e);
+}
+
+/** 安全读 localStorage（无浏览器环境/隐私模式禁用时不抛错） */
+export function storageGet(key: string): string | null {
+  try {
+    return globalThis.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** 安全写 localStorage */
+export function storageSet(key: string, val: string): void {
+  try {
+    globalThis.localStorage?.setItem(key, val);
+  } catch {
+    /* 隐私模式写不进去时静默忽略 */
+  }
+}
+
+/** 安全删 localStorage 键 */
+export function storageRemove(key: string): void {
+  try {
+    globalThis.localStorage?.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 从 localStorage 读取并解析 JSON，失败回退 fallback */
+export function storageGetJson<T>(key: string, fallback: T): T {
+  const raw = storageGet(key);
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+/** 序列化后写入 localStorage */
+export function storageSetJson(key: string, val: unknown): void {
+  try {
+    storageSet(key, JSON.stringify(val));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 复制文本到剪贴板（优先 Clipboard API，不支持时回落隐藏 textarea + execCommand） */
+export async function copyText(text: string): Promise<boolean> {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* 回落 textarea */
+  }
+  try {
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.setAttribute('readonly', '');
+    el.style.position = 'fixed';
+    el.style.opacity = '0';
+    el.style.pointerEvents = 'none';
+    document.body.appendChild(el);
+    el.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(el);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 /** 时长（秒）→ 文案：<60s 显示秒、<1h 显示分、其余 时+分（连接存活 / 空转共用） */

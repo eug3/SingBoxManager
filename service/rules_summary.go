@@ -170,12 +170,8 @@ func handleRouterRules(w http.ResponseWriter, r *http.Request) {
 	if preflight(w, r) {
 		return
 	}
-	cred, host, err := pickRouter(r.URL.Query().Get("host"))
-	if err != nil {
-		fail(w, 400, err.Error())
-		return
-	}
-	if !routerAuth(w, r, host) {
+	cred, host, ok := requireRouter(w, r, r.URL.Query().Get("host"))
+	if !ok {
 		return
 	}
 	t0 := time.Now()

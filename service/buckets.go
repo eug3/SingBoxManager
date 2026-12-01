@@ -3,9 +3,13 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
+	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // bucketEntry 是 /rule-set/index 里的一条桶：名字 + .json/.srs 各自的大小与修改时间（缺哪个就省略）。
@@ -163,4 +167,300 @@ func handleRuleSetRename(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "from": from, "to": to})
+}
+
+// ---- 多文件关键字检索（GET /rule-set/search）----
+
+// ruleSearchMatch 单个匹配行信息（line/col 均为 1-based，col 与 matchStart/matchLen 按 UTF-16 码元对齐 Monaco/JS）
+type ruleSearchMatch struct {
+	Line       int    `json:"line"`
+	Col        int    `json:"col"`
+	Length     int    `json:"length"`
+	Text       string `json:"text"`
+	MatchStart int    `json:"matchStart"`
+	MatchLen   int    `json:"matchLen"`
+}
+
+// ruleSearchFile 单文件检索命中摘要
+type ruleSearchFile struct {
+	Bucket  string            `json:"bucket"`
+	Total   int               `json:"total"`
+	Matches []ruleSearchMatch `json:"matches"`
+}
+
+type cachedRuleFile struct {
+	size        int64
+	modUnixNano int64
+	text        string
+}
+
+var (
+	ruleSearchCacheMu sync.Mutex
+	ruleSearchCache   = map[string]cachedRuleFile{}
+)
+
+func utf16Len(s string) int {
+	n := 0
+	for _, r := range s {
+		n += utf16.RuneLen(r)
+	}
+	return n
+}
+
+// makeSearchPreview 生成裁剪前导空白与超长行窗口的摘要文本，并返回高亮起止（UTF-16 偏移）
+func makeSearchPreview(line string, byteStart, byteEnd int) (string, int, int) {
+	trimLeft := 0
+	for trimLeft < len(line) && (line[trimLeft] == ' ' || line[trimLeft] == '\t') {
+		trimLeft++
+	}
+	if trimLeft > byteStart {
+		trimLeft = byteStart
+	}
+	trimmed := line[trimLeft:]
+	relStart := byteStart - trimLeft
+	relEnd := byteEnd - trimLeft
+
+	runes := []rune(trimmed)
+	runeStart := utf8.RuneCountInString(trimmed[:relStart])
+	runeEnd := runeStart + utf8.RuneCountInString(trimmed[relStart:relEnd])
+
+	const maxPreviewRunes = 160
+	winStart, winEnd := 0, len(runes)
+	if len(runes) > maxPreviewRunes {
+		winStart = runeStart - 40
+		if winStart < 0 {
+			winStart = 0
+		}
+		winEnd = winStart + maxPreviewRunes
+		if winEnd > len(runes) {
+			winEnd = len(runes)
+			winStart = winEnd - maxPreviewRunes
+			if winStart < 0 {
+				winStart = 0
+			}
+		}
+		if winStart > runeStart {
+			winStart = runeStart
+			winEnd = winStart + maxPreviewRunes
+			if winEnd > len(runes) {
+				winEnd = len(runes)
+			}
+		}
+	}
+
+	prefix := ""
+	if winStart > 0 {
+		prefix = "…"
+	}
+	suffix := ""
+	if winEnd < len(runes) {
+		suffix = "…"
+	}
+	sliceRunes := runes[winStart:winEnd]
+	hitStartRune := runeStart - winStart
+	hitEndRune := runeEnd - winStart
+	if hitEndRune > len(sliceRunes) {
+		hitEndRune = len(sliceRunes)
+	}
+	text := prefix + string(sliceRunes) + suffix
+	matchStart := utf16Len(prefix) + utf16Len(string(sliceRunes[:hitStartRune]))
+	matchLen := utf16Len(string(sliceRunes[hitStartRune:hitEndRune]))
+	return text, matchStart, matchLen
+}
+
+func compileSearchRegexp(query string, caseSensitive, useRegex bool) (*regexp.Regexp, error) {
+	pat := query
+	if !useRegex {
+		pat = regexp.QuoteMeta(query)
+	}
+	if !caseSensitive {
+		pat = "(?i)" + pat
+	}
+	return regexp.Compile(pat)
+}
+
+// searchRuleSetText 在单文件文本中检索所有行内匹配（纯函数）；忽略零宽匹配并按 maxPerFile 限制返回明细数
+func searchRuleSetText(text, query string, caseSensitive, useRegex bool, maxPerFile int) ([]ruleSearchMatch, int, error) {
+	re, err := compileSearchRegexp(query, caseSensitive, useRegex)
+	if err != nil {
+		return nil, 0, err
+	}
+	norm := strings.ReplaceAll(text, "\r\n", "\n")
+	lines := strings.Split(norm, "\n")
+	matches := make([]ruleSearchMatch, 0, 8)
+	total := 0
+	for idx, line := range lines {
+		locs := re.FindAllStringIndex(line, -1)
+		for _, loc := range locs {
+			if loc[0] == loc[1] {
+				continue // 防零宽正则（如 a* / ^）产生空命中
+			}
+			total++
+			if maxPerFile > 0 && len(matches) >= maxPerFile {
+				continue
+			}
+			preview, mStart, mLen := makeSearchPreview(line, loc[0], loc[1])
+			matches = append(matches, ruleSearchMatch{
+				Line:       idx + 1,
+				Col:        utf16Len(line[:loc[0]]) + 1,
+				Length:     utf16Len(line[loc[0]:loc[1]]),
+				Text:       preview,
+				MatchStart: mStart,
+				MatchLen:   mLen,
+			})
+		}
+	}
+	return matches, total, nil
+}
+
+func readRuleSetCached(fsys ShareFS, desc, name string, size, modUnixNano int64) (string, error) {
+	key := desc + "\x00" + name
+	ruleSearchCacheMu.Lock()
+	if ent, ok := ruleSearchCache[key]; ok && ent.size == size && ent.modUnixNano == modUnixNano {
+		ruleSearchCacheMu.Unlock()
+		return ent.text, nil
+	}
+	ruleSearchCacheMu.Unlock()
+
+	data, info, err := fsys.ReadFile(name)
+	if err != nil {
+		return "", err
+	}
+	text := string(data)
+	actualSize := int64(len(data))
+	actualMod := modUnixNano
+	if info != nil {
+		actualSize = info.Size()
+		actualMod = info.ModTime().UnixNano()
+	}
+	ruleSearchCacheMu.Lock()
+	ruleSearchCache[key] = cachedRuleFile{size: actualSize, modUnixNano: actualMod, text: text}
+	ruleSearchCacheMu.Unlock()
+	return text, nil
+}
+
+// handleRuleSetSearch GET /rule-set/search?q=&case=0|1&regex=0|1&limit=500
+func handleRuleSetSearch(w http.ResponseWriter, r *http.Request) {
+	if preflight(w, r) {
+		return
+	}
+	q := r.URL.Query().Get("q")
+	if q == "" {
+		fail(w, 400, "请输入检索关键字")
+		return
+	}
+	if utf8.RuneCountInString(q) > 200 {
+		fail(w, 400, "检索关键字过长（最多 200 字符）")
+		return
+	}
+	caseSensitive := r.URL.Query().Get("case") == "1"
+	useRegex := r.URL.Query().Get("regex") == "1"
+	if _, err := compileSearchRegexp(q, caseSensitive, useRegex); err != nil {
+		fail(w, 400, "正则表达式不合法："+err.Error())
+		return
+	}
+	limit := int(parseIntPrefix(r.URL.Query().Get("limit")))
+	if limit <= 0 {
+		limit = 500
+	} else if limit > 2000 {
+		limit = 2000
+	}
+	const perFileCap = 100
+
+	fsys := currentShareFS()
+	entries, err := fsys.List()
+	if err != nil {
+		fail(w, 503, "存储通道不可用："+errText(err))
+		return
+	}
+
+	type jsonTarget struct {
+		name        string
+		bucket      string
+		size        int64
+		modUnixNano int64
+	}
+	desc := fsys.Describe()
+	targets := make([]jsonTarget, 0, len(entries))
+	seen := make(map[string]bool, len(entries))
+	for _, fi := range entries {
+		if fi.IsDir() {
+			continue
+		}
+		name := fi.Name()
+		if !rsFileRe.MatchString(name) || !strings.HasSuffix(name, ".json") {
+			continue
+		}
+		seen[desc+"\x00"+name] = true
+		targets = append(targets, jsonTarget{
+			name:        name,
+			bucket:      strings.TrimSuffix(name, ".json"),
+			size:        fi.Size(),
+			modUnixNano: fi.ModTime().UnixNano(),
+		})
+	}
+	sort.Slice(targets, func(i, j int) bool { return targets[i].bucket < targets[j].bucket })
+
+	// 清理已删除桶的缓存条目
+	prefix := desc + "\x00"
+	ruleSearchCacheMu.Lock()
+	for k := range ruleSearchCache {
+		if strings.HasPrefix(k, prefix) && !seen[k] {
+			delete(ruleSearchCache, k)
+		}
+	}
+	ruleSearchCacheMu.Unlock()
+
+	files := make([]ruleSearchFile, 0, 8)
+	totalFiles := 0
+	totalMatches := 0
+	scannedFiles := 0
+	collected := 0
+	truncated := false
+
+	for _, t := range targets {
+		text, err := readRuleSetCached(fsys, desc, t.name, t.size, t.modUnixNano)
+		if err != nil {
+			continue
+		}
+		scannedFiles++
+		rem := limit - collected
+		if rem <= 0 {
+			truncated = true
+			break
+		}
+		capForFile := perFileCap
+		if rem < capForFile {
+			capForFile = rem
+		}
+		matches, fileTotal, err := searchRuleSetText(text, q, caseSensitive, useRegex, capForFile)
+		if err != nil || fileTotal == 0 {
+			continue
+		}
+		totalFiles++
+		totalMatches += fileTotal
+		collected += len(matches)
+		if fileTotal > len(matches) {
+			truncated = true
+		}
+		files = append(files, ruleSearchFile{
+			Bucket:  t.bucket,
+			Total:   fileTotal,
+			Matches: matches,
+		})
+		if collected >= limit {
+			truncated = true
+			break
+		}
+	}
+
+	writeJSON(w, 200, map[string]any{
+		"ok":           true,
+		"query":        q,
+		"totalFiles":   totalFiles,
+		"totalMatches": totalMatches,
+		"scannedFiles": scannedFiles,
+		"truncated":    truncated,
+		"files":        files,
+	})
 }

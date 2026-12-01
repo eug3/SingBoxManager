@@ -96,7 +96,7 @@ func defaultShareConfig() ShareConfig {
 			Path: env("SFTP_PATH", "/volume1/WebEdit/rule-set"),
 		},
 		Local: LocalConfig{
-			Dir: env("SHARE_LOCAL_DIR", "/usr/local/share/vault-edit/rule-set"),
+			Dir: env("SHARE_LOCAL_DIR", env("SHARE_DIR", "/usr/local/share/vault-edit/rule-set")),
 		},
 		PublicBase:  normalizePublicBase(env("PUBLIC_BASE", "https://router.guaishoudejia.com/rule-set/")),
 		FilesListen: defaultFilesListen(),
@@ -181,6 +181,98 @@ func currentShareCfg() ShareConfig {
 	return shareCfg
 }
 
+// ---- 订阅独立目录 ----
+//
+// 订阅文件（<名字>.json）不放规则桶目录，避免和路由正在拉的 rule-set 源混在一起：
+// 默认取当前共享配置的「同级目录」——把路径最后一段换成 subscribe
+//   SMB   WebEdit/rule-set   → WebEdit/subscribe
+//   SFTP  /volume1/WebEdit/rule-set → /volume1/WebEdit/subscribe
+//   local /usr/local/share/vault-edit/rule-set → /usr/local/share/vault-edit/subscribe
+// 可用 SUBSCRIBE_SUBDIR（默认 subscribe）换名字，或用 SUBSCRIBE_STORE_PATH 整体指定。
+
+// subscribeSubdir 订阅子目录名（与规则桶目录同级）
+func subscribeSubdir() string {
+	d := strings.Trim(env("SUBSCRIBE_SUBDIR", "subscribe"), "/")
+	if d == "" {
+		d = "subscribe"
+	}
+	return d
+}
+
+// siblingPath 把路径最后一段换成 sub（用于「规则桶目录 → 同级订阅目录」）
+func siblingPath(p, sub string) string {
+	p = strings.TrimRight(strings.TrimSpace(p), "/")
+	if p == "" {
+		return sub
+	}
+	i := strings.LastIndex(p, "/")
+	if i < 0 {
+		return sub
+	}
+	return p[:i+1] + sub
+}
+
+// subscribeShareConfig 由当前共享配置派生订阅目录的配置（连接参数完全沿用）
+func subscribeShareConfig(c ShareConfig) ShareConfig {
+	c = normalizeShareConfig(c)
+	if p := strings.TrimSpace(os.Getenv("SUBSCRIBE_STORE_PATH")); p != "" {
+		switch c.Mode {
+		case "local":
+			c.Local.Dir = p
+		case "sftp":
+			c.SFTP.Path = p
+		default:
+			c.SMB.Path = strings.Trim(p, "/")
+		}
+		return c
+	}
+	sub := subscribeSubdir()
+	switch c.Mode {
+	case "local":
+		c.Local.Dir = siblingPath(c.Local.Dir, sub)
+	case "sftp":
+		c.SFTP.Path = siblingPath(c.SFTP.Path, sub)
+	default:
+		c.SMB.Path = siblingPath(strings.Trim(c.SMB.Path, "/"), sub)
+	}
+	return c
+}
+
+var (
+	subscribeFSMu   sync.RWMutex
+	subscribeFS     ShareFS
+	subscribeFSDesc string
+)
+
+// currentSubscribeFS 订阅目录的后端：按当前共享配置派生并缓存（连接参数变了才重建）。
+// 首次使用时确保目录存在（NAS 上没有 subscribe 目录时自动建）。
+func currentSubscribeFS() ShareFS {
+	c := subscribeShareConfig(currentShareCfg())
+	desc := c.Mode + "|" + c.Local.Dir + "|" + c.SFTP.Path + "|" + c.SMB.Addr + "|" + c.SMB.Share + "|" + c.SMB.Path
+
+	subscribeFSMu.RLock()
+	if subscribeFS != nil && subscribeFSDesc == desc {
+		fs := subscribeFS
+		subscribeFSMu.RUnlock()
+		return fs
+	}
+	subscribeFSMu.RUnlock()
+
+	subscribeFSMu.Lock()
+	defer subscribeFSMu.Unlock()
+	if subscribeFS != nil && subscribeFSDesc == desc {
+		return subscribeFS
+	}
+	fs := shareFSFromConfig(c)
+	_ = fs.EnsureDir() // 目录不存在就建；失败留给后续读写报错
+	if subscribeFS != nil {
+		_ = subscribeFS.Close()
+	}
+	subscribeFS = fs
+	subscribeFSDesc = desc
+	return subscribeFS
+}
+
 func currentShareFS() ShareFS {
 	shareFSMu.RLock()
 	defer shareFSMu.RUnlock()
@@ -188,8 +280,7 @@ func currentShareFS() ShareFS {
 }
 
 // applyShareConfig 热替换后端（保存/启动时调用）：
-// 先规整并记录配置，再按新配置构造 ShareFS 原子替换全局引用。
-// 旧后端都是惰性连接，丢引用即可，无需显式关闭。
+// 先规整并记录配置，再按新配置构造 ShareFS 原子替换全局引用，并释放旧连接。
 func applyShareConfig(c ShareConfig) {
 	shareCfgMu.Lock()
 	shareCfg = normalizeShareConfig(c)
@@ -198,8 +289,21 @@ func applyShareConfig(c ShareConfig) {
 
 	fs := shareFSFromConfig(cfg)
 	shareFSMu.Lock()
+	oldFS := shareFS
 	shareFS = fs
 	shareFSMu.Unlock()
+	if oldFS != nil {
+		_ = oldFS.Close()
+	}
+	// 订阅后端跟着共享配置走：丢掉缓存，下次用到时按新配置重建
+	subscribeFSMu.Lock()
+	oldSub := subscribeFS
+	subscribeFS = nil
+	subscribeFSDesc = ""
+	subscribeFSMu.Unlock()
+	if oldSub != nil {
+		_ = oldSub.Close()
+	}
 }
 
 // keepStoredPasswords 口令留空 → 沿用旧值（页面不回显口令，也不该覆盖）。
@@ -257,8 +361,7 @@ func handleShareConfigSet(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Config ShareConfig `json:"config"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		fail(w, 400, "bad body")
+	if !readJSON(w, r, &req) {
 		return
 	}
 	old := currentShareCfg()
@@ -297,13 +400,13 @@ func handleShareProbe(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Config ShareConfig `json:"config"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		fail(w, 400, "bad body")
+	if !readJSON(w, r, &req) {
 		return
 	}
 	old := currentShareCfg()
 	c := keepStoredPasswords(normalizeShareConfig(req.Config), old)
 	fs := shareFSFromConfig(c)
+	defer fs.Close()
 	resp := probeShare(fs, c.PublicBase, c.Sample)
 	resp["mode"] = c.Mode
 	writeJSON(w, 200, resp)

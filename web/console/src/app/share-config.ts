@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ShareHealthService, PublicRulesApplyHost, PublicRulesPreviewHost, ShareConfigPayload, ShareProbe } from './share-health.service';
 import { ConfirmService } from './confirm.service';
+import { ToastService } from './toast.service';
+import { errMsg } from './util';
 
 /**
  * 存储配置弹窗（顶栏状态点后面的小齿轮）——
@@ -15,7 +16,6 @@ import { ConfirmService } from './confirm.service';
 @Component({
   selector: 'app-share-config',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
   templateUrl: './share-config.html',
 })
 export class ShareConfigDialog {
@@ -24,6 +24,7 @@ export class ShareConfigDialog {
   private readonly svc = inject(ShareHealthService);
   /** 页内确认框（取代原生 confirm） */
   private readonly ui = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
 
   readonly busy = signal(false);
   readonly err = signal('');
@@ -64,7 +65,7 @@ export class ShareConfigDialog {
       });
       this.passSet.set({ smb: cfg.smb.passSet, sftp: cfg.sftp.passSet });
     } catch (e) {
-      this.err.set((e as Error)?.message ?? String(e));
+      this.err.set(errMsg(e));
     } finally {
       this.busy.set(false);
     }
@@ -92,7 +93,7 @@ export class ShareConfigDialog {
     try {
       this.probeResult.set(await this.svc.probeWith(this.form()));
     } catch (e) {
-      this.err.set((e as Error)?.message ?? String(e));
+      this.err.set(errMsg(e));
     } finally {
       this.busy.set(false);
     }
@@ -113,7 +114,7 @@ export class ShareConfigDialog {
       const r = await this.svc.importToLocal();
       this.note.set(`已复制 ${r.copied} 个文件到 ${r.dir}（跳过 ${r.skipped} 个非桶文件）`);
     } catch (e) {
-      this.err.set((e as Error)?.message ?? String(e));
+      this.err.set(errMsg(e));
     } finally {
       this.busy.set(false);
     }
@@ -128,7 +129,7 @@ export class ShareConfigDialog {
       const r = await this.svc.publicRulesPreview(this.form().publicBase);
       this.rulesPreview.set(r.hosts);
     } catch (e) {
-      this.err.set((e as Error)?.message ?? String(e));
+      this.err.set(errMsg(e));
     } finally {
       this.busy.set(false);
     }
@@ -155,7 +156,7 @@ export class ShareConfigDialog {
       const r = await this.svc.publicRulesApply(this.form().publicBase);
       this.rulesApplied.set(r.hosts);
     } catch (e) {
-      this.err.set((e as Error)?.message ?? String(e));
+      this.err.set(errMsg(e));
     } finally {
       this.busy.set(false);
     }
@@ -167,10 +168,13 @@ export class ShareConfigDialog {
     this.err.set('');
     try {
       const r = await this.svc.configSave(this.form());
-      this.note.set(r.fileOK ? `已保存并生效：${r.mode} · ${r.files} 个文件可用` : `已保存，但连通性失败：${r.fileError}`);
+      const msg = r.fileOK ? `已保存并生效：${r.mode} · ${r.files} 个文件可用` : `已保存，但连通性失败：${r.fileError}`;
+      this.note.set(msg);
+      if (r.fileOK) this.toast.ok(msg);
+      else this.toast.show(msg, 'info');
       this.closed.emit({ changed: true });
     } catch (e) {
-      this.err.set((e as Error)?.message ?? String(e));
+      this.err.set(errMsg(e));
     } finally {
       this.busy.set(false);
     }

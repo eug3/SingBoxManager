@@ -12,15 +12,21 @@ package main
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
+	"io"
 	"net"
+	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/crypto/ssh"
 )
+
+// shq 把任意字符串安全地塞进单引号上下文：' → '\”，其余原样；空串返回 ”
+func shq(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
 
 // 路由侧默认路径（OpenWrt / GL.iNet 官方 sing-box 安装布局）
 const (
@@ -40,30 +46,10 @@ func routerInit() string { return env("ROUTER_INIT", defaultRouterInit) }
 
 // ---- SSH 基础 ----
 
-// sshExec 执行一条远端命令（stdin 可选），返回合并后的 stdout+stderr 文本。
-// 重试口径：dropbear 在连续连接时偶发握手失败（防暴雨机制），做 3 次退避重试
-// （400ms/800ms/1200ms）；「Permission denied」属口令错误，立即返回不重试。
-// 三次都失败返回最后一次的错误。
-func sshExec(host string, cred routerCred, cmd string, stdin []byte, timeout time.Duration) (string, error) {
-	var lastErr error
-	for attempt := 1; attempt <= 3; attempt++ {
-		out, err := sshExecOnce(host, cred, cmd, stdin, timeout)
-		if err == nil {
-			return out, nil
-		}
-		lastErr = err
-		if strings.Contains(err.Error(), "Permission denied") {
-			return out, err // 口令错就别重试
-		}
-		time.Sleep(time.Duration(attempt) * 400 * time.Millisecond)
-	}
-	return "", lastErr
-}
-
-// sshExecOnce 单次 SSH 会话：拨号 → 建会话 → 跑命令 → 收输出，带整体超时。
-// 超时口径：到点向远端发 SIGKILL 并返回「已收到的输出 + 超时错误」；
-// 正常结束时 stderr 非空则追加在 stdout 之后（补换行分隔）。
-func sshExecOnce(host string, cred routerCred, cmd string, stdin []byte, timeout time.Duration) (string, error) {
+// sshDial 建一条 SSH 会话连接，只对「连不上」做 3 次退避重试（400ms/800ms/1200ms）。
+// 重试只覆盖拨号 + 建会话：dropbear 在连续连接时偶发握手失败（防暴雨机制），重试有意义。
+// 「Permission denied」属口令错误，立即返回不重试。
+func sshDial(host string, cred routerCred) (*ssh.Client, *ssh.Session, error) {
 	cfg := &ssh.ClientConfig{
 		User:            cred.User,
 		Auth:            []ssh.AuthMethod{ssh.Password(cred.Password)},
@@ -71,25 +57,80 @@ func sshExecOnce(host string, cred routerCred, cmd string, stdin []byte, timeout
 		Timeout:         8 * time.Second,
 	}
 	addr := net.JoinHostPort(host, fmt.Sprint(cred.Port))
-	client, err := ssh.Dial("tcp", addr, cfg)
-	if err != nil {
-		return "", fmt.Errorf("ssh 连接 %s 失败: %w", addr, err)
+	var client *ssh.Client
+	var err error
+	for attempt := 1; ; attempt++ {
+		client, err = ssh.Dial("tcp", addr, cfg)
+		if err == nil {
+			break
+		}
+		if msg := err.Error(); strings.Contains(msg, "Permission denied") || strings.Contains(msg, "unable to authenticate") {
+			return nil, nil, fmt.Errorf("ssh 连接 %s 失败: %w", addr, err) // 口令错就别重试
+		}
+		if attempt >= 3 {
+			return nil, nil, fmt.Errorf("ssh 连接 %s 失败（已重试 %d 次）: %w", addr, attempt, err)
+		}
+		time.Sleep(time.Duration(attempt) * 400 * time.Millisecond)
 	}
-	defer client.Close()
-
 	sess, err := client.NewSession()
 	if err != nil {
-		return "", fmt.Errorf("ssh session: %w", err)
+		client.Close()
+		return nil, nil, fmt.Errorf("ssh session: %w", err)
 	}
+	return client, sess, nil
+}
+
+// sshExec 执行一条远端命令（stdin 可选），返回合并后的 stdout+stderr 文本。
+//
+// 重要：命令本身**不重试**。本服务的远端脚本大量用非零退出码表达结果（check 未通过、
+// 回滚失败、 unhealthy…），而且很多会删临时文件 / 替换二进制 —— 重跑既拿不到真实输出
+// （只剩「no such file」），又可能对非幂等脚本产生副作用。实测 /router/check 对坏 JSON
+// 返回的就是第 3 次重跑的「open …: no such file」，真实报错被完全掩盖。
+// 所以：连不上 → sshDial 里重试；命令跑了 → 首次输出 + 原样错误直接返回。
+func sshExec(host string, cred routerCred, cmd string, stdin []byte, timeout time.Duration) (string, error) {
+	return sshExecOnLine(host, cred, cmd, stdin, timeout, nil)
+}
+
+// sshExecOnLine 执行远端命令并逐行实时回调 stdout（onLine 可为 nil），同时返回完整合并输出。
+func sshExecOnLine(host string, cred routerCred, cmd string, stdin []byte, timeout time.Duration, onLine func(string)) (string, error) {
+	var r io.Reader
+	if len(stdin) > 0 {
+		r = bytes.NewReader(stdin)
+	}
+	return sshExecStreamHooks(host, cred, cmd, r, timeout, onLine)
+}
+
+// sshExecStream 单次 SSH 会话（stdin 可为任意 io.Reader 流）：拨号 → 建会话 → 跑命令 → 收输出，带整体超时。
+// 超时口径：到点向远端发 SIGKILL 并返回「已收到的输出 + 超时错误」；
+// 正常结束时 stderr 非空则追加在 stdout 之后（补换行分隔）。
+// 命令非零退出返回 *ssh.ExitError（调用方按需取退出码），输出照常带回。
+func sshExecStream(host string, cred routerCred, cmd string, stdin io.Reader, timeout time.Duration) (string, error) {
+	return sshExecStreamHooks(host, cred, cmd, stdin, timeout, nil)
+}
+
+func sshExecStreamHooks(host string, cred routerCred, cmd string, stdin io.Reader, timeout time.Duration, onLine func(string)) (string, error) {
+	client, sess, err := sshDial(host, cred)
+	if err != nil {
+		return "", err
+	}
+	defer client.Close()
 	defer sess.Close()
 
 	// 坑：x/crypto/ssh 不允许 Stdout/Stderr 共用同一个 writer（会静默丢输出），
-	// 必须双缓冲分开收，最后再手工合并
-	var outBuf, errBuf bytes.Buffer
-	sess.Stdout = &outBuf
+	// 必须双缓冲分开收，最后再手工合并。
+	// 用带锁的 writer：超时分支返回时 sess.Run 还在后台 goroutine 里可能继续写，
+	// 而 bytes.Buffer 不是并发安全的（-race 会报）。
+	var outBuf, errBuf syncBuffer
+	var hook *lineHookWriter
+	if onLine != nil {
+		hook = &lineHookWriter{dst: &outBuf, onLine: onLine}
+		sess.Stdout = hook
+	} else {
+		sess.Stdout = &outBuf
+	}
 	sess.Stderr = &errBuf
-	if len(stdin) > 0 {
-		sess.Stdin = bytes.NewReader(stdin)
+	if stdin != nil {
+		sess.Stdin = stdin
 	}
 
 	// Run 放 goroutine 里跑，select 挂整体超时；到点发 SIGKILL 尽量收尾
@@ -97,19 +138,70 @@ func sshExecOnce(host string, cred routerCred, cmd string, stdin []byte, timeout
 	go func() { done <- sess.Run(cmd) }()
 	select {
 	case err = <-done:
+		hook.Flush()
 	case <-time.After(timeout):
 		_ = sess.Signal(ssh.SIGKILL)
-		return outBuf.String() + errBuf.String(), fmt.Errorf("超时（%s）", timeout)
-	}
-	// 合并输出：stdout 在前，stderr 追加在后（补一个换行避免黏行）
-	combined := outBuf.String()
-	if errBuf.Len() > 0 {
-		if combined != "" && !strings.HasSuffix(combined, "\n") {
-			combined += "\n"
+		// 给后台 goroutine 一点时间把 SIGKILL 后残余的输出写完，再取快照（避免读到一半）
+		select {
+		case <-done:
+		case <-time.After(500 * time.Millisecond):
 		}
-		combined += errBuf.String()
+		hook.Flush()
+		return outBuf.combined(&errBuf), fmt.Errorf("超时（%s）", timeout)
 	}
-	return combined, err
+	return outBuf.combined(&errBuf), err
+}
+
+// sshUploadFile 流式把本地大文件上传到远端路径（不把整个二进制 read 进内存切片）
+func sshUploadFile(host string, cred routerCred, remotePath, umask, localPath string, timeout time.Duration) error {
+	return sshUploadFileProgress(host, cred, remotePath, umask, localPath, timeout, nil)
+}
+
+// sshUploadFileProgress 带实时上传字节进度回调的流式上传（onProgress 可为 nil）。
+func sshUploadFileProgress(host string, cred routerCred, remotePath, umask, localPath string, timeout time.Duration, onProgress func(done, total int64, bps float64)) error {
+	f, err := os.Open(localPath)
+	if err != nil {
+		return fmt.Errorf("读本地文件失败: %w", err)
+	}
+	defer f.Close()
+	var total int64
+	if fi, err := f.Stat(); err == nil {
+		total = fi.Size()
+	}
+	reader := newProgressReader(f, total, onProgress)
+	out, err := sshExecStream(host, cred, "umask "+umask+"; cat > "+shq(remotePath), reader, timeout)
+	if err != nil {
+		return fmt.Errorf("上传失败: %w %s", err, cleanLine(out))
+	}
+	return nil
+}
+
+// syncBuffer 带锁的字节缓冲：stdout / stderr 各一个，供并发的拷贝 goroutine 与主 goroutine 安全读写
+type syncBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+// combined 取「stdout 在前、stderr 追加在后」的合并文本；stderr 非空且 stdout 不以换行结尾时补一个换行避免黏行
+func (o *syncBuffer) combined(e *syncBuffer) string {
+	o.mu.Lock()
+	out := o.b.String()
+	o.mu.Unlock()
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.b.Len() == 0 {
+		return out
+	}
+	if out != "" && !strings.HasSuffix(out, "\n") {
+		out += "\n"
+	}
+	return out + e.b.String()
 }
 
 // healthSnippet 远端健康检查脚本片段：必须「换了新 pid」且 :9090 在监听。
@@ -122,7 +214,7 @@ health() {
   old="$1"; i=0
   while [ "$i" -lt 60 ]; do
     pid=$(sbg_pid)
-    if [ -n "$pid" ] && [ "$pid" != "$old" ] && netstat -lnt 2>/dev/null | grep -q ':9090 '; then return 0; fi
+    if [ -n "$pid" ] && [ "$pid" != "$old" ] && netstat -lnt 2>/dev/null | grep -q ':` + env("ROUTER_CLASH_PORT", "9090") + ` '; then return 0; fi
     i=$((i+1)); sleep 1
   done
   return 1
@@ -147,7 +239,7 @@ func remoteConfigSha(host string, cred routerCred) (string, error) {
 
 // remoteUpload 把内容写到路由的指定路径（umask 077：临时配置也不给别的用户读）
 func remoteUpload(host string, cred routerCred, path string, content []byte) error {
-	out, err := sshExec(host, cred, "umask 077; cat > "+path, content, 30*time.Second)
+	out, err := sshExec(host, cred, "umask 077; cat > "+shq(path), content, 30*time.Second)
 	if err != nil {
 		return fmt.Errorf("上传失败: %w %s", err, cleanLine(out))
 	}
@@ -227,8 +319,7 @@ func remoteApplyConfig(host string, cred routerCred, content, expectSha string) 
 	if err != nil {
 		return applyResult{}, fmt.Errorf("读取当前配置失败: %w", err)
 	}
-	newSum := sha256.Sum256([]byte(content))
-	newSha := hex.EncodeToString(newSum[:])
+	newSha := sha256Hex(content)
 	logLine := fmt.Sprintf("current_sha=%s\ncandidate_sha=%s\n", cur, newSha)
 
 	// 乐观锁：调用方声明的基准摘要与路由现状不一致 → 拒绝写入

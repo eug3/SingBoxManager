@@ -10,8 +10,7 @@ package main
 // 完整 config.json 的修改走 /router/*（见 router_http.go）。
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -20,6 +19,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"time"
 )
 
 // publishReq 发布请求体；content 允许是对象，也允许是「JSON 字符串」（CLI 发布常这么传）
@@ -86,8 +86,15 @@ func compileRuleSet(jtxt []byte) ([]byte, error) {
 	if err := os.WriteFile(jp, jtxt, 0644); err != nil {
 		return nil, fmt.Errorf("write tmp: %w", err)
 	}
-	cmd := exec.Command(singBox, "rule-set", "compile", jp, "-o", sp)
+	// 带 2 分钟超时：sing-box 一旦挂住，原写法（exec.Command 无超时）请求会永久挂着。
+	// 现有桶最大也只有零点几 MB，编译远用不了这么久；到点视为编译器异常而不是慢。
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, singBox, "rule-set", "compile", jp, "-o", sp)
 	out, err := cmd.CombinedOutput()
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("compile 超时（2 分钟未结束，sing-box 可能卡住）")
+	}
 	if err != nil {
 		return nil, fmt.Errorf("compile failed: %s", trunc(out, 400))
 	}
@@ -112,16 +119,6 @@ func publishAllowedOrigin(r *http.Request) bool {
 	return false
 }
 
-// originAllowed 是否在管理台页面白名单（allowOrigins）里
-func originAllowed(origin string) bool {
-	for _, o := range allowOrigins {
-		if o == origin {
-			return true
-		}
-	}
-	return false
-}
-
 // handlePublish 发布一个规则桶（.json + .srs 成对写回，编译失败不落盘）。
 // 错误语义：401=密钥错；400=body/桶名/规则结构不合法；503=共享不可用；500=编译或写回失败。
 func handlePublish(w http.ResponseWriter, r *http.Request) {
@@ -132,13 +129,13 @@ func handlePublish(w http.ResponseWriter, r *http.Request) {
 	//  · 页面同源调用（Origin 或 Referer 在管理台白名单里）：页面本身已能打开 = 有操作权，直接放行；
 	//  · 脚本/无浏览器场景：仍用 X-Vault-Key（= VAULT_KEY）。
 	// 这样「规则编辑」不再要求用户手填 clash 密钥（那本来就不该是它的前提）。
-	if !publishAllowedOrigin(r) && r.Header.Get("X-Vault-Key") != vaultKey {
+	if !publishAllowedOrigin(r) && !vaultKeyEqual(r.Header.Get("X-Vault-Key")) {
 		fail(w, 401, "bad key")
 		return
 	}
 	var req publishReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		fail(w, 400, "bad body: "+err.Error())
+	if err := decodeJSONLimited(r, &req); err != nil {
+		fail(w, 400, "bad body: "+err.Error()) // 这里保留具体解析错误，方便脚本排查
 		return
 	}
 	if !bucketRe.MatchString(req.Bucket) {
@@ -173,13 +170,13 @@ func handlePublish(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "write srs: "+err.Error())
 		return
 	}
-	sum := sha256.Sum256(srs)
-	log.Printf("published %s: json=%dB srs=%dB sha=%s", req.Bucket, len(jtxt), len(srs), hex.EncodeToString(sum[:])[:16])
-	logPublish(req.Bucket, len(jtxt), len(srs), hex.EncodeToString(sum[:])[:16]) // 落 SQLite 留痕
+	sha := sha256BytesHex(srs)[:16]
+	log.Printf("published %s: json=%dB srs=%dB sha=%s", req.Bucket, len(jtxt), len(srs), sha)
+	logPublish(req.Bucket, len(jtxt), len(srs), sha) // 落 SQLite 留痕
 	writeJSON(w, 200, map[string]any{
 		"ok": true, "bucket": req.Bucket,
 		"json": len(jtxt), "srs": len(srs),
-		"sha256": hex.EncodeToString(sum[:])[:16],
+		"sha256": sha,
 		"hint":   "两台路由约 60s 内自动刷新",
 	})
 }

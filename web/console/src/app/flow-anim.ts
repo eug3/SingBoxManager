@@ -14,18 +14,19 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
 import type { Backend, Connection } from './models';
 import { BackendsService } from './backends.service';
 import { ClashService } from './clash.service';
 import { LiveStatService } from './live-stat.service';
+import { setGroupDefault } from './group-default';
 import { RouterService } from './router.service';
 import { ToastService } from './toast.service';
-import { errMsg, fmtBytes, fmtRate } from './util';
+import { errMsg, fmtBytes, fmtRate, storageGetJson, storageSetJson } from './util';
 import { AreaChartComponent } from './area-chart';
 import type { ChartSeries } from './area-chart';
 import {
+  DEVICE_ICON,
+  DEVICE_LABEL,
   buildFlow,
   buildLayout,
   buildStatic,
@@ -40,6 +41,8 @@ import {
 } from './flow-model';
 import type { ActivityState } from './flow-model';
 import type {
+  ClientDeviceType,
+  ClientIconOverrides,
   ClientInfo,
   ClientMap,
   DelayMap,
@@ -51,6 +54,22 @@ import type {
   FlowSize,
   FlowStat,
 } from './flow-model';
+
+const CLIENT_ICONS_KEY = 'sbm.clientIcons.v1';
+
+function normalizeClientIconMap(raw: unknown): Record<string, ClientDeviceType> {
+  const out: Record<string, ClientDeviceType> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const key = String(k ?? '').trim().toLowerCase();
+    const val = String(v ?? '').trim().toLowerCase();
+    if (!key) continue;
+    if (val === 'pc' || val === 'phone' || val === 'tablet' || val === 'router') {
+      out[key] = val;
+    }
+  }
+  return out;
+}
 
 /** 连接采样间隔（clash_api /connections） */
 const SAMPLE_MS = 1500;
@@ -120,14 +139,6 @@ export function parseMemoryMsg(raw: string): number | null {
 }
 /* #mini-pure-end */
 
-/** `GET /router/clients` 的响应（service 侧新接口；这里只声明用到的字段） */
-interface RouterClientsResp {
-  ok?: boolean;
-  host?: string;
-  clients?: { ip?: string; mac?: string; name?: string }[];
-  ms?: number;
-}
-
 /** 模板里用的节点块（几何 + hover/强调派生状态 + 是否可点开编辑弹窗） */
 interface NodeView extends FlowNodeGeom {
   hi: boolean;
@@ -159,13 +170,15 @@ interface PickCard {
   member: string;
   /** 所属组是 Selector → 可以切过去 */
   canAct: boolean;
+  /** 可以把该成员设为所属 selector 组的默认（写进配置 default） */
+  canDefault: boolean;
   /** 已经是该组当前成员 */
   isCurrent: boolean;
   /** 可以单独测速（直连 / 拦截不测） */
   canTest: boolean;
   /** 不能激活时的说明 */
   hint: string;
-  busy: 'act' | 'test' | null;
+  busy: 'act' | 'test' | 'default' | null;
   /** 状态行（测速结果 / 成功 / 失败原文） */
   msg: string;
   /** msg 是失败 */
@@ -259,7 +272,6 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   /** 全站唯一的连接快照轮询服务（本组件按 1.5s 订阅，取到就重排流向图） */
   private readonly live = inject(LiveStatService);
   private readonly router = inject(RouterService);
-  private readonly http = inject(HttpClient);
   private readonly backends = inject(BackendsService);
   private readonly toast = inject(ToastService);
   private readonly canvas = viewChild<ElementRef<HTMLDivElement>>('canvas');
@@ -333,7 +345,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   /** 弹层锚点（画布内容坐标；100% 模式含滚动偏移，随内容一起滚） */
   private readonly pickAt = signal<{ x: number; y: number }>({ x: 0, y: 0 });
   /** 弹层里正在执行的动作（null = 空闲） */
-  readonly pickBusy = signal<'act' | 'test' | null>(null);
+  readonly pickBusy = signal<'act' | 'test' | 'default' | null>(null);
   /** 弹层状态行（测速结果 / 激活成功 / 失败原文） */
   readonly pickMsg = signal('');
   /** 状态行是否是失败 */
@@ -346,6 +358,17 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   private delays: DelayMap = new Map<string, number>();
   private delayTimer: ReturnType<typeof setInterval> | null = null;
   private lastFrame = 0;
+
+  /** ① 列终端设备图标手动覆盖（MAC 或 IP → pc/phone/tablet/router；本地缓存 + 99 后端持久化） */
+  readonly deviceOverrides = signal<Record<string, ClientDeviceType>>(
+    normalizeClientIconMap(storageGetJson<unknown>(CLIENT_ICONS_KEY, {})),
+  );
+  readonly deviceChoices: { type: ClientDeviceType; label: string; icon: string; tint: string }[] = [
+    { type: 'pc', label: '电脑', icon: '#ico-pc', tint: 'col-pc' },
+    { type: 'phone', label: '手机', icon: '#ico-phone', tint: 'dev-phone' },
+    { type: 'tablet', label: '平板', icon: '#ico-tablet', tint: 'dev-tablet' },
+    { type: 'router', label: '路由器', icon: '#ico-router', tint: 'dev-router' },
+  ];
 
   readonly stats = computed(() => this.flow().stats);
 
@@ -481,6 +504,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
       group: row.group,
       member: row.node,
       canAct,
+      canDefault: canAct,
       isCurrent,
       canTest,
       hint,
@@ -489,6 +513,39 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
       err: this.pickErr(),
       x: Math.min(p.x + 12, Math.max(6, bw - 276)),
       y: Math.min(p.y + 14, Math.max(6, bh - 180)),
+    };
+  });
+
+  /** 点 ① 设备方块后固定的弹层：查看识别结果与手动切换图标 */
+  readonly pickPcCard = computed(() => {
+    const key = this.picked();
+    if (!key) return null;
+    const n = this.geom().nodes.find((x) => x.key === key);
+    if (!n || n.col !== 'pc' || !n.deviceId) return null;
+    const type: ClientDeviceType = n.deviceType ?? 'pc';
+    const autoType: ClientDeviceType = n.deviceAutoType ?? 'pc';
+    const manual = !!n.deviceManual;
+    const p = this.pickAt();
+    const g = this.geom();
+    const el = this.canvas()?.nativeElement as HTMLElement | undefined;
+    const fit = this.scaleMode() === 'fit';
+    const bw = fit ? Math.max(120, el?.clientWidth ?? g.w) : g.w;
+    const bh = fit ? Math.max(80, el?.clientHeight ?? g.h) : g.h;
+    const lines = (n.tip || '').split('\n').filter((l) => l && !l.startsWith('点击可切换'));
+    return {
+      key,
+      deviceId: n.deviceId,
+      label: n.label || n.deviceId,
+      type,
+      manual,
+      modeNote: manual ? `手动 · ${DEVICE_LABEL[type]}` : `自动 · ${DEVICE_LABEL[type]}`,
+      info: lines.join('\n'),
+      autoType,
+      autoLabel: DEVICE_LABEL[autoType],
+      autoIcon: DEVICE_ICON[autoType],
+      autoReason: n.deviceAutoReason || '默认电脑图标',
+      x: Math.min(p.x + 12, Math.max(6, bw - 306)),
+      y: Math.min(p.y + 14, Math.max(6, bh - 186)),
     };
   });
 
@@ -512,12 +569,17 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     };
   });
 
+  private lastResetKey = '';
+
   constructor() {
-    // 后端切换（含首次）：清空历史并重新拉配置/采样；首次由 ngOnInit 触发，避免视图未就绪时白跑
+    // 后端或全局 clash 密钥变化：清空历史并重新拉配置/采样；首次由 ngOnInit 触发，避免视图未就绪时白跑
     effect(() => {
       const b = this.backend();
+      const key = `${b.api}|${this.backends.globalKey()}`;
       untracked(() => {
-        if (this.started && !this.destroyed) this.reset(b);
+        if (!this.started || this.destroyed || key === this.lastResetKey) return;
+        this.lastResetKey = key;
+        this.reset(b);
       });
     });
     // 共享连接快照：新快照就重排流向图（轮询由 LiveStatService 统一做，这里按 1.5s 订阅）
@@ -537,7 +599,10 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.started = true;
-    this.reset(this.backend());
+    const b = this.backend();
+    this.lastResetKey = `${b.api}|${this.backends.globalKey()}`;
+    void this.loadClientIcons();
+    this.reset(b);
   }
 
   ngAfterViewInit(): void {
@@ -573,6 +638,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   /** 后端切换：状态清零 + 立刻拉一次 config/version/连接（定时器与 rAF 只起一次） */
   private reset(b: Backend): void {
     this.seen.clear();
+    this.emitted.clear();
     this.particles = [];
     this.dotsSig.set([]);
     this.err.set('');
@@ -705,6 +771,35 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  private deviceOpts(): { overrides: ClientIconOverrides; routerHosts: ReadonlySet<string> } {
+    const hosts = new Set<string>();
+    for (const b of this.backends.backends()) {
+      const h = this.hostOf(b);
+      if (h) hosts.add(h);
+    }
+    return { overrides: this.deviceOverrides(), routerHosts: hosts };
+  }
+
+  private async loadClientIcons(): Promise<void> {
+    try {
+      const r = await this.router.clientIcons();
+      if (this.destroyed || !r?.ok) return;
+      if (r.saved) {
+        const clean = normalizeClientIconMap(r.items);
+        this.deviceOverrides.set(clean);
+        storageSetJson(CLIENT_ICONS_KEY, clean);
+        this.rebuild();
+        return;
+      }
+      const local = this.deviceOverrides();
+      if (Object.keys(local).length) {
+        await this.router.saveClientIcons(local);
+      }
+    } catch {
+      // 未登录或接口不可用时保留本地配置
+    }
+  }
+
   /** 用当前连接 + 静态结构 + 名册重建六列（唯一出口，避免各处漏传 clients） */
   private rebuild(): void {
     this.flow.set(
@@ -715,6 +810,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
         this.delays,
         this.activeEdges,
         this.activeNodes,
+        this.deviceOpts(),
       ),
     );
   }
@@ -765,7 +861,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   private async loadVersion(b: Backend): Promise<void> {
     try {
       const v = await this.clash.version(b);
-      if (this.destroyed) return;
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       this.version = (v?.version ?? '').trim();
       if (!this.version) return;
       this.stat.set({ ...this.stat(), routerSub: this.versionLabel() });
@@ -780,14 +876,14 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     const name = this.hostOf(b);
     try {
       const resp = await this.router.config(b);
-      if (this.destroyed) return;
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const st = buildStatic(resp?.config ?? '');
       // 次行在 await 之后再取版本：/version 与 /router/config 谁先回来都不丢版本号
       this.stat.set({ ...st, routerName: name, routerSub: this.versionLabel() });
       this.cfgErr.set(st.ok ? '' : (st.err ?? '配置解析失败'));
       this.rebuild();
     } catch (e) {
-      if (this.destroyed) return;
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const msg = errMsg(e);
       this.stat.set({ ...emptyStatic(name, this.versionLabel()), err: msg });
       this.cfgErr.set(`配置读取失败：${msg}`);
@@ -797,19 +893,13 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
 
   /**
    * 拉一次局域网名册 `GET /router/clients?host=` → ip→{mac,name}。
-   * 用与 `/router/config` 同一套鉴权头（X-Vault-Key = 该后端的 clash 密钥）。
    * 失败/后端未更新一律静默：名册为空时 ① 完全回落到按源 IP 的老行为。
    */
   private async loadClients(b: Backend): Promise<void> {
     if (!b?.api) return;
     try {
-      const resp = await firstValueFrom(
-        this.http.get<RouterClientsResp>('/router/clients', {
-          headers: new HttpHeaders({ 'X-Vault-Key': this.backends.keyFor(b) }),
-          params: { host: this.router.host(b) },
-        }),
-      );
-      if (this.destroyed) return;
+      const resp = await this.router.clients(b);
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const map = new Map<string, ClientInfo>();
       for (const c of resp?.clients ?? []) {
         const ip = (c?.ip ?? '').trim();
@@ -834,7 +924,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     if (!b?.api) return;
     try {
       const resp = await this.clash.proxies(b);
-      if (this.destroyed) return;
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const map = new Map<string, number>();
       const groups = new Map<string, { type: string; now: string }>();
       for (const [tag, p] of Object.entries(resp?.proxies ?? {})) {
@@ -863,7 +953,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
   private apply(conns: Connection[]): void {
     const now = Date.now();
     // 先用本次连接 + 最新路径推活跃度（路径来自这次的 flow.sample，天然无延迟），再贴回 flow
-    const base = buildFlow(conns, this.stat(), this.clients, this.delays);
+    const base = buildFlow(conns, this.stat(), this.clients, this.delays, undefined, undefined, this.deviceOpts());
     const paths = new Map(base.sample.map((s) => [s.id, s.path]));
     const prevTotals = this.actState.totals;
     const connById = new Map(conns.map((c) => [c.id, c]));
@@ -988,7 +1078,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
       else if (n.col === 'group') this.editGroup.emit(nameOfKey(n.key));
       return;
     }
-    if (n.col !== 'node') return;
+    if (n.col !== 'node' && !(n.col === 'pc' && n.deviceId)) return;
     // 节点上的点击不冒泡到画布（否则弹层刚开就被「点空白关闭」收掉）
     ev.stopPropagation();
     if (this.picked() === n.key) {
@@ -1012,6 +1102,27 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     this.pickErr.set(false);
   }
 
+  /** 切换 ① 列设备方块图标（auto = 恢复自动识别），并同步持久化到 99 后端 */
+  async setPcDeviceIcon(deviceId: string, next: ClientDeviceType | 'auto'): Promise<void> {
+    const id = String(deviceId ?? '').trim().toLowerCase();
+    if (!id) return;
+    const nextMap: Record<string, ClientDeviceType> = { ...this.deviceOverrides() };
+    if (next === 'auto') {
+      delete nextMap[id];
+    } else {
+      nextMap[id] = next;
+    }
+    this.deviceOverrides.set(nextMap);
+    storageSetJson(CLIENT_ICONS_KEY, nextMap);
+    this.rebuild();
+    try {
+      await this.router.saveClientIcons(nextMap);
+      this.toast.ok(next === 'auto' ? '已恢复自动识别设备图标' : `已将设备图标设为「${DEVICE_LABEL[next]}」`);
+    } catch (e) {
+      this.toast.error(`图标已在当前视图切换，但保存到服务端失败：${errMsg(e)}`);
+    }
+  }
+
   /** Esc：先收弹层，没有弹层再退全屏 */
   onEsc(): void {
     if (this.picked()) {
@@ -1031,18 +1142,83 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     this.pickErr.set(false);
     try {
       await this.clash.select(b, c.group, c.member);
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       // 先乐观更新（按钮立刻变「已激活」），再回读 /proxies 以引擎为准
       this.groupRuntime.update((m) => new Map(m).set(c.group, { type: 'Selector', now: c.member }));
       this.pickMsg.set(`已激活 ${c.member}`);
       this.toast.ok(`已把「${c.group}」切到 ${c.member}`);
       void this.loadDelays(b);
     } catch (e) {
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const msg = errMsg(e);
       this.pickErr.set(true);
       this.pickMsg.set('激活失败：' + msg);
       this.toast.error('激活失败：' + msg);
     } finally {
-      this.pickBusy.set(null);
+      if (!this.destroyed) this.pickBusy.set(null);
+    }
+  }
+
+  /**
+   * 弹层「设置为默认」：把该成员写进所属 selector 组的 `default`（配置层，重启后保持），
+   * 随后用 clash 的 PUT /proxies 立刻切过去，让运行态与「默认」一致。
+   *
+   * 为什么不走 apply：default 只影响下次启动，重启 sing-box 没必要（会断几秒网）。
+   * 所以用 /router/config/write（check + 备份 + 写盘，不重启）再单独切运行态。
+   */
+  async defaultPick(): Promise<void> {
+    const c = this.pickCard();
+    if (!c || !c.canDefault || this.pickBusy()) return;
+    const b = this.backend();
+    this.pickBusy.set('default');
+    this.pickMsg.set('');
+    this.pickErr.set(false);
+    try {
+      const cfg = await this.router.config(b);
+      const plan = setGroupDefault(cfg.config, c.group, c.member);
+      if (plan.error) {
+        this.pickErr.set(true);
+        this.pickMsg.set(plan.error);
+        this.toast.error(plan.error);
+        return;
+      }
+      if (!plan.changed) {
+        this.pickMsg.set(`「${c.group}」的默认节点本来就是 ${c.member}`);
+        return;
+      }
+      const w = await this.router.writeConfig(b, plan.config, cfg.sha256);
+      if (this.destroyed || this.backend()?.api !== b.api) return;
+      if (!w.ok) {
+        this.pickErr.set(true);
+        this.pickMsg.set('写入配置失败');
+        this.toast.error('写入配置失败');
+        return;
+      }
+      // 立刻生效：切运行态（失败不影响已写盘的默认，只是当前没切过去）
+      let switched = true;
+      try {
+        await this.clash.select(b, c.group, c.member);
+        this.groupRuntime.update((m) => new Map(m).set(c.group, { type: 'Selector', now: c.member }));
+      } catch {
+        switched = false;
+      }
+      if (this.destroyed || this.backend()?.api !== b.api) return;
+      this.pickMsg.set(
+        switched
+          ? `已把「${c.group}」的默认节点设为 ${c.member}（已写盘，重启后仍生效；当前也已切过去）`
+          : `已把「${c.group}」的默认节点设为 ${c.member}（已写盘；但当前切换失败，运行态未变）`,
+      );
+      if (switched) this.toast.ok(`「${c.group}」默认节点 → ${c.member}`);
+      else this.toast.error('默认已写盘，但当前未切换成功');
+      void this.loadDelays(b);
+    } catch (e) {
+      if (this.destroyed || this.backend()?.api !== b.api) return;
+      const msg = errMsg(e);
+      this.pickErr.set(true);
+      this.pickMsg.set('设置默认失败：' + msg);
+      this.toast.error('设置默认失败：' + msg);
+    } finally {
+      if (!this.destroyed) this.pickBusy.set(null);
     }
   }
 
@@ -1056,6 +1232,7 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
     this.pickErr.set(false);
     try {
       const d = await this.clash.delay(b, c.member);
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const ms = Number.isFinite(d) ? Math.max(0, Math.round(d)) : 0;
       this.delays = new Map(this.delays).set(c.member, ms);
       if (ms > 0) this.pickMsg.set(`测速结果 ${ms} ms`);
@@ -1065,13 +1242,14 @@ export class FlowAnim implements OnInit, AfterViewInit, OnDestroy {
       }
       this.rebuild();
     } catch (e) {
+      if (this.destroyed || this.backend()?.api !== b.api) return;
       const msg = errMsg(e);
       this.delays = new Map(this.delays).set(c.member, 0);
       this.pickErr.set(true);
       this.pickMsg.set('测速失败：' + msg);
       this.rebuild();
     } finally {
-      this.pickBusy.set(null);
+      if (!this.destroyed) this.pickBusy.set(null);
     }
   }
 

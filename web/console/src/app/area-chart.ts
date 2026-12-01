@@ -60,7 +60,7 @@ function curve(pts: readonly (readonly [number, number])[]): string {
       [attr.height]="height()"
       preserveAspectRatio="none"
     >
-      @if (mirror()) {
+      @if (mirror() && mode() === 'bar') {
         <line class="mid" [attr.x1]="0" [attr.x2]="W" [attr.y1]="height() / 2" [attr.y2]="height() / 2" />
       }
       @for (g of grid(); track $index) {

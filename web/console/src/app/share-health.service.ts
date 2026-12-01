@@ -93,7 +93,7 @@ export class ShareHealthService {
 
   /** 配置类接口要带鉴权头（和服务端 /router/* 同一把钥匙：clash 密钥 / 全局密钥） */
   private authHeaders(): HttpHeaders {
-    return new HttpHeaders({ 'X-Vault-Key': this.bsvc.globalKey() });
+    return this.bsvc.vaultHeaders();
   }
   readonly health = signal<ShareHealth | null>(null);
   readonly busy = signal(false);
@@ -103,7 +103,10 @@ export class ShareHealthService {
   start(intervalMs = 30000): void {
     void this.probe();
     if (this.timer) clearInterval(this.timer);
-    this.timer = setInterval(() => void this.probe(), intervalMs);
+    this.timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void this.probe();
+    }, intervalMs);
   }
 
   stop(): void {

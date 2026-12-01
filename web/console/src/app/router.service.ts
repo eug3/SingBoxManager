@@ -46,6 +46,19 @@ export interface RouterConfigResp {
 }
 
 /** apply/restart 响应：changed=是否真的改写/重启，log=远端编排日志 */
+
+/** 只写盘不重启的配置写入结果（POST /router/config/write） */
+export interface RouterWriteResp {
+  ok: boolean;
+  changed?: boolean;
+  host: string;
+  backup?: string;
+  sha?: string;
+  log?: string;
+  ms?: number;
+  note?: string;
+}
+
 export interface RouterOpResp {
   ok: boolean;
   changed?: boolean;
@@ -55,6 +68,39 @@ export interface RouterOpResp {
 }
 
 /** 单台路由的 SSH 凭据回显（口令不回传，configured=是否已设口令） */
+
+/** DNS 接管现状（后端 router_dns.go 的 dnsStatus） */
+export interface RouterDnsStatus {
+  host: string;
+  name: string;
+  noResolv: string;
+  servers: string[];
+  effectiveFile: string;
+  effective: string[];
+  /** sing-box 是否在本机 5335 提供 DNS（false 时不能接管） */
+  singboxDns: boolean;
+  /** 防火墙里 "53 → 本机" 的重定向条数 */
+  redirectRules: number;
+  /** 经 dnsmasq 解析 www.google.com 的结果 */
+  probeLocal: string[];
+  /** ok / poisoned / nodata */
+  verdict: string;
+  /** 接管前的配置备份（空=没接管过） */
+  backup: string;
+  takenOver: boolean;
+}
+
+export interface RouterDnsResp {
+  ok: boolean;
+  host?: string;
+  status?: RouterDnsStatus;
+  error?: string;
+  log?: string;
+  rollback?: string;
+  warning?: string;
+  secs?: number;
+}
+
 export interface RouterCredInfo {
   host: string;
   name?: string;
@@ -69,6 +115,13 @@ export interface RouterCredsResp {
   hosts: RouterCredInfo[];
   allow: string[];
   file?: string;
+}
+
+/** LAN 客户端名册条目（来自路由 DHCP 租约 + ARP 表） */
+export interface RouterClientInfo {
+  ip: string;
+  mac?: string;
+  name?: string;
 }
 
 /** POST /router/check 响应：sing-box check 的输出（ok=校验通过） */
@@ -90,8 +143,7 @@ export class RouterService {
 
   /** 99 接口鉴权用的密钥：优先该后端的 clash 密钥，其次全局密钥 */
   private headers(b?: Backend): HttpHeaders {
-    const key = b ? this.backends.keyFor(b) : this.backends.globalKey();
-    return new HttpHeaders({ 'X-Vault-Key': key });
+    return this.backends.vaultHeaders(b);
   }
 
   /** 从后端 api URL 取 hostname（作为 /router/* 的 host 参数）；解析失败退回原串 */
@@ -130,6 +182,41 @@ export class RouterService {
     );
   }
 
+  /** DNS 接管：读现状（只读） */
+  dnsStatus(b: Backend): Promise<RouterDnsResp> {
+    return firstValueFrom(
+      this.http.post<RouterDnsResp>('/router/dns/status', { host: this.host(b) }, { headers: this.headers(b) }),
+    );
+  }
+
+  /** DNS 接管：开启（把 dnsmasq 上游切到 sing-box 的 127.0.0.1#5335） */
+  dnsTakeover(b: Backend): Promise<RouterDnsResp> {
+    return firstValueFrom(
+      this.http.post<RouterDnsResp>('/router/dns/takeover', { host: this.host(b) }, { headers: this.headers(b) }),
+    );
+  }
+
+  /** DNS 接管：恢复原状（用接管前的备份整份还原） */
+  dnsRelease(b: Backend): Promise<RouterDnsResp> {
+    return firstValueFrom(
+      this.http.post<RouterDnsResp>('/router/dns/release', { host: this.host(b) }, { headers: this.headers(b) }),
+    );
+  }
+
+  /**
+   * 只写盘、不重启（改 selector default 这类「下次启动生效」的字段用）。
+   * 返回 changed=false 表示内容没变。
+   */
+  writeConfig(b: Backend, config: string, expectSha: string): Promise<RouterWriteResp> {
+    return firstValueFrom(
+      this.http.post<RouterWriteResp>(
+        '/router/config/write',
+        { host: this.host(b), config, expectSha },
+        { headers: this.headers(b) },
+      ),
+    );
+  }
+
   /** 远端 sing-box check 校验候选配置（不写盘） */
   check(b: Backend, config: string): Promise<RouterCheckResp> {
     return firstValueFrom(
@@ -146,12 +233,49 @@ export class RouterService {
     return firstValueFrom(this.http.get<RouterCredsResp>('/router/credentials', { headers: this.headers(b) }));
   }
 
-  /** 写入某 host 的 SSH 凭据（0600 存 SQLite）；注意当前不传 port */
-  setCredentials(b: Backend, host: string, user: string, password: string, name?: string): Promise<{ ok: boolean }> {
+  /** 读路由 LAN 客户端名册（IP → MAC / 主机名） */
+  clients(b: Backend): Promise<{ ok: boolean; host: string; clients: RouterClientInfo[] }> {
+    return firstValueFrom(
+      this.http.get<{ ok: boolean; host: string; clients: RouterClientInfo[] }>('/router/clients', {
+        headers: this.headers(b),
+        params: { host: this.host(b) },
+      }),
+    );
+  }
+
+  /** 读取流向图 ① 列终端设备图标手动覆盖映射 */
+  clientIcons(): Promise<{ ok: boolean; saved: boolean; items: Record<string, string> }> {
+    return firstValueFrom(
+      this.http.get<{ ok: boolean; saved: boolean; items: Record<string, string> }>('/client-icons', {
+        headers: this.backends.vaultHeaders(),
+      }),
+    );
+  }
+
+  /** 保存流向图 ① 列终端设备图标手动覆盖映射到 99 SQLite */
+  saveClientIcons(items: Record<string, string>): Promise<{ ok: boolean; saved: boolean; items: Record<string, string> }> {
+    return firstValueFrom(
+      this.http.post<{ ok: boolean; saved: boolean; items: Record<string, string> }>(
+        '/client-icons',
+        { items },
+        { headers: this.backends.vaultHeaders(undefined, { 'Content-Type': 'application/json' }) },
+      ),
+    );
+  }
+
+  /** 写入某 host 的 SSH 凭据（0600 存 SQLite） */
+  setCredentials(
+    b: Backend,
+    host: string,
+    user: string,
+    password: string,
+    name?: string,
+    port?: number,
+  ): Promise<{ ok: boolean }> {
     return firstValueFrom(
       this.http.post<{ ok: boolean }>(
         '/router/credentials',
-        { host, user, password, name },
+        { host, user, password, name, ...(port && port > 0 ? { port } : {}) },
         { headers: this.headers(b) },
       ),
     );

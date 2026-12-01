@@ -5,7 +5,7 @@ import { ConfigDoc, parseConfig, serializeConfig } from './config-ops';
 import { errMsg } from './util';
 
 /** 错误文案里出现这些特征 = 缺 SSH 凭据 / 凭据不对（与 config-pane 连接门禁同一口径） */
-const CRED_ERR = /凭据|Permission denied|ssh/i;
+export const CRED_ERR = /未配置路由凭据|凭据|Permission denied|ssh/i;
 
 /**
  * ConfigDraftService — 流向图编辑（③ 规则集 / ④ 分组弹窗）的全局配置草稿。
@@ -35,6 +35,8 @@ export class ConfigDraftService {
   readonly draft = signal<ConfigDoc | null>(null);
   /** 有暂存改动（待保存条的开关） */
   readonly dirty = computed(() => this.draft() !== null);
+  /** 基准/草稿属于哪台路由（load 时记录）：草稿是全局单份，据此判断能否继续在同一台路由上叠改 */
+  readonly backend = signal<Backend | null>(null);
 
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -44,13 +46,17 @@ export class ConfigDraftService {
   readonly warn = signal('');
   /** save 被「缺 SSH 凭据」挡住：backend-pane 据此打开凭据弹窗，填完重试 */
   readonly needCreds = signal(false);
+  /** 最近一次 save() 服务端返回的 changed 状态（null = 未保存过/已放弃） */
+  readonly lastChanged = signal<boolean | null>(null);
 
   /** 拉一次配置作为编辑基准；顺带清掉旧草稿（后端切换 / 保存成功后都走这里） */
   async load(backend: Backend): Promise<void> {
+    this.backend.set(backend);
     this.loading.set(true);
     this.error.set('');
     this.warn.set('');
     this.needCreds.set(false);
+    this.lastChanged.set(null);
     this.draft.set(null);
     try {
       const resp = await this.router.config(backend);
@@ -111,9 +117,10 @@ export class ConfigDraftService {
         /* 凭据清单接口本身失败（如密钥错）不在这儿拦，交给 apply 报真实错误 */
       }
       const text = serializeConfig(doc, this.originalText());
-      await this.router.apply(backend, text, this.originalSha());
+      const op = await this.router.apply(backend, text, this.originalSha());
       this.draft.set(null);
       await this.refreshAfterSave(backend); // 重新拉基准（新 sha），待保存条随之消失
+      this.lastChanged.set(op?.changed !== false);
     } catch (e) {
       const msg = errMsg(e);
       this.error.set(msg);

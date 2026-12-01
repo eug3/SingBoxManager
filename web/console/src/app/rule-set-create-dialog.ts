@@ -82,7 +82,7 @@ export class RuleSetCreateDialog {
   readonly detour = signal('');
   readonly path = signal('');
   /** 手工改过 URL 前缀（默认取 config 里第一个 remote 桶的前缀） */
-  private prefixTouched = false;
+  private readonly prefixTouched = signal(false);
   readonly prefixInput = signal('');
 
   /* ── 落点 ── */
@@ -189,7 +189,7 @@ export class RuleSetCreateDialog {
 
   /* ── URL 前缀（新建 remote 桶共用） ── */
   readonly urlPrefix = computed(() => {
-    if (this.prefixTouched) return this.prefixInput();
+    if (this.prefixTouched()) return this.prefixInput();
     const d = this.base();
     if (!d) return '';
     for (const rs of routeRuleSets(d)) {
@@ -261,7 +261,7 @@ export class RuleSetCreateDialog {
   }
 
   setPrefix(v: string): void {
-    this.prefixTouched = true;
+    this.prefixTouched.set(true);
     this.prefixInput.set(v);
   }
 
