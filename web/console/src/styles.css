@@ -2326,7 +2326,10 @@ app-config-pane .tblwrap {
 app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 
 /* ── 共享编辑（整页，与「规则编辑」同级） ── */
-.shp-page { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; overflow: hidden; }
+/* 共享编辑根容器：宿主元素撑满内容区，内部再分区；这样 .sub-left/.sub-right 一定能拿到确定高度去滚动
+   （以前只写 height:100%，宿主 app-shared-panel 是行内元素时不成立 → 右栏高度变成内容高、滚不动） */
+app-shared-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.shp-page { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 /* 子页签：共享节点池 / 共享规则池（各自一整页，各有自己的路由 tab） */
 .shp-sectabs {
   flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
@@ -3166,7 +3169,13 @@ a.mini { display: inline-block; text-decoration: none; line-height: normal; }
 .sub-nodes-hd { padding-bottom: 2px; }
 .sub-monaco { height: 380px; min-height: 0; display: flex; }
 .sub-right .sg { border: none; background: transparent; padding: 0; }
-@media (max-width: 900px) { .sub-cols { flex-direction: column; } .sub-left { flex: 0 0 auto; } }
+@media (max-width: 900px) {
+  /* 窄窗两栏改上下堆叠：左右栏都不再自己滚，交给 .sub-cols 整体滚动
+     （否则 .sub-left 撑满后 .sub-right 高度会被压成 0，画布既没滚动条、滚轮也失效） */
+  .sub-cols { flex-direction: column; overflow-y: auto; min-height: 0; }
+  .sub-left { flex: 0 0 auto; overflow: visible; }
+  .sub-right { flex: 0 0 auto; overflow: visible; }
+}
 
 /* 订阅制作 · 竖向三层图：复用流向的 .fn/.fnbox/.ficon/.fedge/.flowtip/.flowbar，
    这里只放竖向布局与「亮/暗」两态（亮 = 已勾选/已写进订阅） */
