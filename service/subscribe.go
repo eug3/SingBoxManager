@@ -1,13 +1,14 @@
 package main
 
 // subscribe.go — 订阅：把一份 sing-box 客户端配置（JSON 对象，含 outbounds）以
-// <名字>.json 存进 NAS 的 WebEdit/rule-set 目录，对外由 NAS 静态站点公开：
+// <名字>.json 存进 NAS 的 WebEdit/subscribe 目录（规则桶目录的**同级独立目录**，
+// 不与 rule-set 混放），对外由 NAS 静态站点公开：
 //
-//   <SUBSCRIBE_BASE><名字>.json   →   默认 https://router.guaishoudejia.com/rule-set/<名字>.json
+//   <SUBSCRIBE_BASE><名字>.json   →   默认 https://router.guaishoudejia.com/subscribe/<名字>.json
 //
-// 为什么和规则桶放同一个目录：公网只读入口、SMB 通道、备份都是现成的，客户端拿到的
-// 就是同一个域名；订阅与规则桶靠「文件名」区分——订阅名不允许是 rs-* / bard-domains
-// 这类桶名，否则会和路由正在拉取的规则源互相覆盖。
+// 目录由共享配置派生（见 sharecfg.go subscribeShareConfig）：SMB WebEdit/rule-set → WebEdit/subscribe，
+// SFTP /volume1/WebEdit/rule-set → /volume1/WebEdit/subscribe，local 同理取同级；首次写入自动建目录。
+// 订阅名仍沿用白名单（3..64 位字母数字_-），另外保留若干系统名不可占用。
 //
 // 接口（主服务 9099；写操作与桶写同口径鉴权 bucketWriteAuth）：
 //
@@ -18,7 +19,10 @@ package main
 //
 // 独立文件端口（files_server.go，默认 :9098）另挂一个同口径的只读 GET /subscribe/。
 //
-// 环境变量：SUBSCRIBE_BASE 订阅公开 URL 前缀（默认 NAS 静态站点的 rule-set 目录）。
+// 环境变量：
+//   SUBSCRIBE_BASE       订阅公开 URL 前缀（默认 NAS 静态站点的 subscribe 目录）
+//   SUBSCRIBE_SUBDIR     订阅子目录名（默认 subscribe，与规则桶目录同级）
+//   SUBSCRIBE_STORE_PATH 直接指定订阅目录（相对共享 / 绝对路径 / 本机目录，按模式解释）
 //
 // 文件口径：两空格缩进 + 末尾换行（json.Indent 只重排缩进，键顺序与数字/转义按原文保留），
 // 与 /publish 的规则桶、/router/apply 的配置写回同一套格式化习惯。
@@ -35,8 +39,8 @@ import (
 	"time"
 )
 
-// defaultSubscribeBase 订阅公开 URL 前缀缺省值（NAS 静态站点，与规则桶同目录同域名）
-const defaultSubscribeBase = "https://router.guaishoudejia.com/rule-set/"
+// defaultSubscribeBase 订阅公开 URL 前缀缺省值（NAS 静态站点的独立 subscribe 目录）
+const defaultSubscribeBase = "https://router.guaishoudejia.com/subscribe/"
 
 // subscribeOutboundsMsg 订阅配置缺 outbounds 的统一文案（前端/脚本按这句话提示）
 const subscribeOutboundsMsg = "配置缺少 outbounds"
@@ -176,7 +180,7 @@ func normalizeSubscribeConfig(v any) ([]byte, error) {
 
 // listSubscribeFiles 列共享目录里的订阅：只认 <合法订阅名>.json（规则桶 rs-*/bard-domains、
 // 非 .json 文件、名字不合规的文件全部排除），按名字升序。
-// fsys 由调用方给：生产是 currentShareFS()，测试用 localShare + 临时目录（不碰 NAS）。
+// fsys 由调用方给：生产是 currentSubscribeFS()，测试用 localShare + 临时目录（不碰 NAS）。
 func listSubscribeFiles(fsys ShareFS) ([]subscribeItem, error) {
 	files, err := fsys.List()
 	if err != nil {
@@ -219,12 +223,15 @@ func handleSubscribeList(w http.ResponseWriter, r *http.Request) {
 	if !bucketWriteAuth(w, r) {
 		return
 	}
-	items, err := listSubscribeFiles(currentShareFS())
+	items, err := listSubscribeFiles(currentSubscribeFS())
 	if err != nil {
 		fail(w, 503, "存储通道不可用："+errText(err))
 		return
 	}
-	writeJSON(w, 200, map[string]any{"ok": true, "base": subscribeBase(), "items": items})
+	// base = 订阅公开前缀；ruleBase = 规则桶公开前缀（前端合成 rule_set 定义时拼 .srs 用，别混用）
+	writeJSON(w, 200, map[string]any{
+		"ok": true, "base": subscribeBase(), "ruleBase": currentShareCfg().PublicBase, "items": items,
+	})
 }
 
 // handleSubscribeSave POST /subscribe/save —— 落盘 <名字>.json（bucketWriteAuth 鉴权）。
@@ -257,7 +264,7 @@ func handleSubscribeSave(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, err.Error())
 		return
 	}
-	fsys := currentShareFS()
+	fsys := currentSubscribeFS()
 	file := subscribeFileName(name)
 	// 已存在且没勾覆盖：409（先 Stat 再用 WriteFile 覆盖，避免调用方误覆盖别人的订阅）
 	if _, err := fsys.Stat(file); err == nil && !req.Overwrite {
@@ -287,7 +294,7 @@ func handleSubscribeDelete(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, err.Error())
 		return
 	}
-	fsys := currentShareFS()
+	fsys := currentSubscribeFS()
 	file := subscribeFileName(name)
 	if _, err := fsys.Stat(file); err != nil {
 		fail(w, 404, "订阅不存在："+name)
@@ -315,7 +322,7 @@ func serveSubscribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	file := subscribeFileName(name)
-	data, info, err := currentShareFS().ReadFile(file)
+	data, info, err := currentSubscribeFS().ReadFile(file)
 	if err != nil {
 		fail(w, 404, "not found: "+errText(err))
 		return

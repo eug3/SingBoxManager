@@ -81,7 +81,7 @@ func handleFilesSubscribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	file := subscribeFileName(name)
-	data, info, err := currentShareFS().ReadFile(file)
+	data, info, err := currentSubscribeFS().ReadFile(file)
 	if err != nil {
 		http.Error(w, "not found", http.StatusNotFound)
 		return

@@ -638,7 +638,10 @@ export class SharedPanel implements OnInit {
   readonly subSaving = signal(false);
   readonly subLoading = signal(false);
   readonly subItems = signal<SubscribeItem[]>([]);
+  /** 订阅公开前缀（订阅文件所在目录） */
   readonly subBase = signal('');
+  /** 规则桶公开前缀（合成 rule_set 定义时拼 .srs 用） */
+  readonly subRuleBase = signal('');
   /** 最近一次保存得到的公开 URL */
   readonly subUrl = signal('');
 
@@ -869,7 +872,7 @@ export class SharedPanel implements OnInit {
       this.subWarnings.set([]);
       return;
     }
-    const r = composeSubscribeConfig(tpl.template as AnyObj, this.subDraft(), this.subBase() || undefined);
+    const r = composeSubscribeConfig(tpl.template as AnyObj, this.subDraft(), this.subRuleBase() || undefined);
     this.subPreviewObj.set(r.ok && r.config ? r.config : null);
     this.subWarnings.set(r.warnings ?? []);
     if (r.ok && r.config) {
@@ -932,6 +935,7 @@ export class SharedPanel implements OnInit {
       const res = await this.subs.list();
       this.subItems.set(res.items ?? []);
       this.subBase.set(res.base ?? '');
+      this.subRuleBase.set(res.ruleBase ?? '');
     } catch (e) {
       this.subErr.set(`读取订阅列表失败：${errMsg(e)}`);
     } finally {

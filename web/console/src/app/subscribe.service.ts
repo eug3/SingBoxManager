@@ -39,7 +39,10 @@ export interface SubscribeSaveResp {
 /** 列表结果：base 是订阅地址前缀（拼 url 展示用） */
 export interface SubscribeListResp {
   ok: boolean;
+  /** 订阅公开前缀（…/subscribe/） */
   base: string;
+  /** 规则桶公开前缀（…/rule-set/）：合成 rule_set 定义时拼 .srs 用这个，不是 base */
+  ruleBase: string;
   items: SubscribeItem[];
 }
 

@@ -41,6 +41,8 @@ type ShareFS interface {
 	Stat(name string) (os.FileInfo, error)
 	List() ([]os.FileInfo, error)
 	Remove(name string) error
+	// EnsureDir 确保后端目录存在（订阅用独立子目录，首次写之前调用；已存在则 no-op）
+	EnsureDir() error
 	Describe() string
 	Close() error
 }
@@ -52,6 +54,9 @@ type localShare struct{ dir string }
 
 // path 桶文件名 → 本机绝对路径
 func (l *localShare) path(name string) string { return path.Join(l.dir, name) }
+
+// EnsureDir 建本机目录（已存在/已挂载则无副作用）
+func (l *localShare) EnsureDir() error { return os.MkdirAll(l.dir, 0o755) }
 
 // ReadFile 读文件内容后再 Stat（信息供 Last-Modified；Stat 失败随错误返回）
 func (l *localShare) ReadFile(name string) ([]byte, os.FileInfo, error) {
@@ -264,6 +269,19 @@ func (s *smbShare) List() ([]os.FileInfo, error) {
 	return out, err
 }
 
+// EnsureDir 建共享内子目录（订阅独立目录首次写入前用；已存在则 no-op）
+func (s *smbShare) EnsureDir() error {
+	if s.subdir == "" {
+		return nil
+	}
+	return s.with(func(fs *smb2.Share) error {
+		if st, err := fs.Stat(s.subdir); err == nil && st.IsDir() {
+			return nil
+		}
+		return fs.MkdirAll(s.subdir, 0o755)
+	})
+}
+
 // Close 主动释放复用的 SMB 会话
 func (s *smbShare) Close() error {
 	s.mu.Lock()
@@ -452,6 +470,14 @@ func (s *sftpShare) List() ([]os.FileInfo, error) {
 		return nil
 	})
 	return out, err
+}
+
+// EnsureDir 建远端目录（订阅独立目录首次写入前用；已存在则 no-op）
+func (s *sftpShare) EnsureDir() error {
+	if s.dir == "" {
+		return nil
+	}
+	return s.with(func(c *sftp.Client) error { return c.MkdirAll(s.dir) })
 }
 
 // Close 主动释放复用的 SFTP/SSH 连接

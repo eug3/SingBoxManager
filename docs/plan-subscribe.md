@@ -9,10 +9,15 @@
 
 ## 存储与公开 URL
 
-- 落盘位置：与规则桶同目录（`ShareFS` → NAS `HddShare/WebEdit/rule-set/`），文件名 `<名字>.json`。
+- 落盘位置：**规则桶目录的同级独立目录** `WebEdit/subscribe/`（不与 rule-set 混放），文件名 `<名字>.json`；
+  目录由共享配置派生（`sharecfg.go` `subscribeShareConfig`）：SMB `WebEdit/rule-set`→`WebEdit/subscribe`、
+  SFTP/local 同理取同级；首次写入自动建目录（`ShareFS.EnsureDir`）。
+  可用 `SUBSCRIBE_SUBDIR`（默认 `subscribe`）换名、`SUBSCRIBE_STORE_PATH` 整体指定。
 - 名字规则：`^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$`（3–64 位，字母/数字开头）。
   另排除两类：规则桶名（`rs-*` / `bard-domains`）与存储里的系统文件（`manifest`）——既不能列进清单，也不许覆盖。
-- 公开 URL：`SUBSCRIBE_BASE`（默认 `https://router.guaishoudejia.com/rule-set/`）+ `<名字>.json`。
+- 公开 URL：`SUBSCRIBE_BASE`（默认 `https://router.guaishoudejia.com/subscribe/`）+ `<名字>.json`。
+  `/subscribe/list` 同时返回 `ruleBase`（规则桶公开前缀）：合成配置里的 `rule_set` 定义 URL 必须拼 `ruleBase`，
+  不能用订阅目录前缀（否则客户端拉 .srs 会 404）。
   该目录由 NAS 站点静态直出（实测公网 200、带 ETag/Last-Modified），不需要额外隧道规则。
 - 规则编辑页的桶清单按 `^(rs-.*|bard-domains)\.(json|srs)$` 过滤，订阅文件不会混进规则桶列表。
 
