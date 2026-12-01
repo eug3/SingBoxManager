@@ -652,6 +652,8 @@ export class SharedPanel implements OnInit {
   /** 图的数据源 = 草稿（不是整池） */
   readonly subGraphNodes = computed(() => this.subDraft().nodes);
   readonly subGraphRules = computed(() => this.subDraft().groups.map((g) => ({ group: g.tag, refs: g.ruleSets })));
+  /** 各分组的出口节点（配置还没生成时图里也能连出来） */
+  readonly subGraphMembers = computed(() => this.subDraft().groups.map((g) => ({ group: g.tag, nodes: [...g.members] })));
   readonly subGraphSelected = computed(() => new Set(this.subDraft().nodes.map((n) => n.id)));
   /** 该节点是否已在某个分组里（左栏淡显用） */
   readonly subNodeUsed = (tag: string): boolean => this.subDraft().groups.some((g) => g.members.includes(tag));

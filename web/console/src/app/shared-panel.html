@@ -644,6 +644,7 @@
                 <button class="mini" (click)="removeSubGroup(g.tag)">删除分组</button>
               </div>
               <div class="sub-chips">
+                <span class="sub-io" title="入：这组要匹配的规则集（rule_set）">in</span>
                 @for (b of g.ruleSets; track b) {
                   <span class="sub-bucket">{{ b }}<button class="sub-x" (click)="removeSubRuleSet(g.tag, b)" title="移除规则集">×</button></span>
                 } @empty {
@@ -651,6 +652,7 @@
                 }
               </div>
               <div class="sub-chips">
+                <span class="sub-io out" title="出：这组的出口节点">out</span>
                 @for (m of g.members; track m) {
                   <span class="sub-member">{{ m }}<button class="sub-x" (click)="removeSubMember(g.tag, m)" title="移除成员">×</button></span>
                 } @empty {
@@ -678,6 +680,7 @@
               [nodes]="subGraphNodes()"
               [selectedIds]="subGraphSelected()"
               [config]="subPreviewObj()"
+              [members]="subGraphMembers()"
             />
           } @else {
             <div class="sub-monaco">

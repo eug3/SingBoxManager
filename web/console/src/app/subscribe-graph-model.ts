@@ -20,6 +20,8 @@ export interface SubGraphRule {
   buckets: string[];
   /** 该组在订阅配置里是否存在（生成预览后才有意义） */
   inConfig: boolean;
+  /** 该组的出口节点 tag（按配置或草稿 members） */
+  members: string[];
   tip: string;
 }
 
@@ -35,7 +37,7 @@ export interface SubGraphNode {
   selected: boolean;
   /** 订阅配置里实际存在（生成预览后才有意义；未生成时等于 selected） */
   inConfig: boolean;
-  /** 哪些共享规则组能走到这个节点（按配置里的分组展开；无配置时为空） */
+  /** 哪些共享规则组能走到这个节点（按配置里的分组展开；无配置时回退到 members） */
   viaGroups: string[];
   tip: string;
 }
@@ -49,6 +51,8 @@ export interface SubGraphInput {
   selectedIds: ReadonlySet<string>;
   /** 生成预览后的订阅配置（可空） */
   config: AnyObj | null;
+  /** config 为空时的回退：各分组的出口 tag（来自草稿，保证预览图始终有 组→出口 连线） */
+  members?: { group: string; nodes: string[] }[];
 }
 
 export interface SubGraph {
@@ -127,6 +131,9 @@ export function buildSubscribeGraph(input: SubGraphInput): SubGraph {
     const inConfig = byTag.has(group);
     // 配置里这个组实际挂的桶（模板自带、池里没登记的也在这里出现）
     const cfgBuckets = cfg ? ruleSetsOfGroup(group, routeRules) : [];
+    const memberNodes = cfg
+      ? groupLeaves(group, byTag, 0, new Set())
+      : ((input.members ?? []).find((m) => m.group === group)?.nodes ?? []).slice();
     for (const b of cfgBuckets) knownBuckets.add(b);
     const extra = cfgBuckets.filter((b) => !buckets.includes(b));
     rules.push({
@@ -134,6 +141,7 @@ export function buildSubscribeGraph(input: SubGraphInput): SubGraph {
       group,
       buckets: cfg ? [...buckets, ...extra] : buckets,
       inConfig,
+      members: memberNodes,
       tip: [
         `共享规则 ${group}`,
         buckets.length ? `规则集 ${buckets.join('、')}` : '没有规则集',
@@ -163,9 +171,9 @@ export function buildSubscribeGraph(input: SubGraphInput): SubGraph {
     if (!type || type === 'direct' || type === 'block' || type === 'dns' || type === 'selector' || type === 'urltest') continue;
     const selected = input.selectedIds.has(n.id);
     const inConfig = cfg ? byTag.has(n.tag) : selected;
-    const viaGroups = cfg
-      ? rules.filter((r) => r.inConfig && groupLeaves(r.group, byTag, 0, new Set()).includes(n.tag)).map((r) => r.group)
-      : [];
+    const viaGroups = rules
+      .filter((r) => (cfg ? r.inConfig : true) && r.members.includes(n.tag))
+      .map((r) => r.group);
     nodes.push({
       key: `node:${n.kind}:${n.tag}`,
       tag: n.tag,
@@ -191,9 +199,9 @@ export function buildSubscribeGraph(input: SubGraphInput): SubGraph {
   // ── 连线：组 → 节点 ──
   const links: { group: string; node: string }[] = [];
   for (const r of rules) {
-    if (!r.inConfig) continue;
-    const leaves = groupLeaves(r.group, byTag, 0, new Set());
-    for (const n of nodes) if (n.inConfig && leaves.includes(n.tag)) links.push({ group: r.group, node: n.tag });
+    if (cfg && !r.inConfig) continue;
+    const leaves = cfg ? groupLeaves(r.group, byTag, 0, new Set()) : r.members;
+    for (const n of nodes) if (leaves.includes(n.tag)) links.push({ group: r.group, node: n.tag });
   }
 
   const allBuckets = new Set<string>([...rules.flatMap((r) => r.buckets), ...extraBuckets]);

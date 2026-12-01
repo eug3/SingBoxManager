@@ -8,8 +8,8 @@
     <span class="fstat">已勾选 <b>{{ lay().stats.selected }}</b></span>
     <span class="fstat">连通 <b>{{ lay().stats.linked }}</b></span>
     <span class="fhint">
-      ① 计算机 → ③ 共享规则（一个桶一格 · 悬停看名字）→ ⑤ 共享节点（方格）·
-      {{ config() ? '亮 = 已写进订阅，灰 = 订阅里没有' : '亮 = 已勾选 · 点「生成预览」后画出 组→节点 连线' }}
+      ① 计算机 → ③ 分组（in 规则集，一个桶一格 · 悬停看名字）→ ⑤ 该组的出口节点（out）·
+      同一节点可挂在多个分组下面
     </span>
     @if (graph().extraBuckets.length) {
       <span class="fhint">模板另带 {{ graph().extraBuckets.length }} 个池外规则集</span>
@@ -42,12 +42,10 @@
         </symbol>
       </defs>
 
-      <!-- 三条横带：① 计算机 / ③ 共享规则 / ⑤ 共享节点（交替浅底，同流向） -->
+      <!-- 背景带：① 设备一段、③+⑤ 分组与其出口一段 -->
       <rect class="fband alt" x="0" y="4" [attr.width]="lay().width" [attr.height]="lay().yRail1 - 10" rx="6" />
-      <rect class="fband" x="0" [attr.y]="lay().yRail1 - 10" [attr.width]="lay().width" [attr.height]="lay().yRail2 - lay().yRail1 + 20" rx="6" />
-      <rect class="fband alt" x="0" [attr.y]="lay().yRail2 + 20" [attr.width]="lay().width" [attr.height]="lay().height - lay().yRail2 - 24" rx="6" />
-      <line class="fsep" x1="0" [attr.x2]="lay().width" y1="0" [attr.y1]="lay().yRail1 - 10" [attr.y2]="lay().yRail1 - 10" />
-      <line class="fsep" x1="0" [attr.x2]="lay().width" [attr.y1]="lay().yRail2 + 20" [attr.y2]="lay().yRail2 + 20" />
+      <line class="fsep" x1="0" [attr.x2]="lay().width" [attr.y1]="lay().yRail1 - 10" [attr.y2]="lay().yRail1 - 10" />
+      <rect class="fband" x="0" [attr.y]="lay().yRail1 - 10" [attr.width]="lay().width" [attr.height]="lay().height - lay().yRail1 + 10" rx="6" />
 
       <!-- 连线：同流向 .fedge（结构边浅色） -->
       @for (d of lay().edges; track $index) {
