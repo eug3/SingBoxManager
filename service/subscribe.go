@@ -36,6 +36,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -176,6 +177,101 @@ func normalizeSubscribeConfig(v any) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// ---- 旧文件迁移 ----
+
+// migrateLegacySubscriptions 把「以前存在规则桶目录里的订阅」搬到订阅目录。
+//
+// 历史原因：订阅最初与规则桶同放 WebEdit/rule-set/，切到独立目录后老文件留在原处，
+// 列表（只读订阅目录）就看不见它们。这里按「名字像订阅、内容是配置、且不像规则桶」把
+// 老文件搬到新目录：先写新目录再删旧文件；新目录已有同名则跳过（不覆盖新数据）。
+// 规则桶（rs-* / bard-domains）、manifest.json、非 .json 一律不动。
+//
+// 返回 (moved, skipped, err)。可重复调用（幂等）：没有可搬的就 moved=0。
+func migrateLegacySubscriptions(ruleFS, subFS ShareFS) (moved, skipped int, err error) {
+	ents, lerr := ruleFS.List()
+	if lerr != nil {
+		return 0, 0, lerr
+	}
+	existing := map[string]bool{}
+	if subEnts, serr := subFS.List(); serr == nil {
+		for _, e := range subEnts {
+			if !e.IsDir() {
+				existing[e.Name()] = true
+			}
+		}
+	}
+	for _, e := range ents {
+		if e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		if !strings.HasSuffix(name, ".json") {
+			continue
+		}
+		stem := strings.TrimSuffix(name, ".json")
+		if validSubscribeName(stem) != nil {
+			skipped++ // 规则桶 / manifest / 其它非订阅文件
+			continue
+		}
+		if existing[name] {
+			// 新目录已有同名：删掉旧的副本（内容以新目录为准），避免两处并存
+			if rerr := ruleFS.Remove(name); rerr != nil {
+				skipped++
+				continue
+			}
+			moved++
+			continue
+		}
+		data, _, rerr := ruleFS.ReadFile(name)
+		if rerr != nil {
+			skipped++
+			continue
+		}
+		// 必须是 sing-box 配置（含 outbounds 数组）才当作订阅搬走
+		var probe struct {
+			Outbounds []json.RawMessage `json:"outbounds"`
+		}
+		if json.Unmarshal(data, &probe) != nil || probe.Outbounds == nil {
+			skipped++
+			continue
+		}
+		if werr := subFS.WriteFile(name, data); werr != nil {
+			skipped++
+			continue
+		}
+		if rmerr := ruleFS.Remove(name); rmerr != nil {
+			skipped++
+			continue
+		}
+		moved++
+		existing[name] = true
+	}
+	return moved, skipped, nil
+}
+
+var (
+	subscribeMigrateMu   sync.Mutex
+	subscribeMigratedFor string // 已成功迁移过的订阅目录描述（换配置后重新迁移）
+)
+
+// ensureLegacySubscriptionsMigrated 懒迁移：每次列清单前尝试一次，成功后按目录描述记住不再重复。
+func ensureLegacySubscriptionsMigrated() {
+	subscribeMigrateMu.Lock()
+	defer subscribeMigrateMu.Unlock()
+	desc := currentShareCfg().Mode + "|" + currentShareCfg().SMB.Path + "|" + currentShareCfg().SFTP.Path + "|" + currentShareCfg().Local.Dir
+	if subscribeMigratedFor == desc {
+		return
+	}
+	ruleFS := currentShareFS()
+	subFS := currentSubscribeFS()
+	if ruleFS == nil || subFS == nil || ruleFS == subFS {
+		return
+	}
+	if _, _, err := migrateLegacySubscriptions(ruleFS, subFS); err == nil {
+		subscribeMigratedFor = desc
+	}
+}
+
 // ---- 清单 ----
 
 // listSubscribeFiles 列共享目录里的订阅：只认 <合法订阅名>.json（规则桶 rs-*/bard-domains、
@@ -223,6 +319,7 @@ func handleSubscribeList(w http.ResponseWriter, r *http.Request) {
 	if !bucketWriteAuth(w, r) {
 		return
 	}
+	ensureLegacySubscriptionsMigrated()
 	items, err := listSubscribeFiles(currentSubscribeFS())
 	if err != nil {
 		fail(w, 503, "存储通道不可用："+errText(err))

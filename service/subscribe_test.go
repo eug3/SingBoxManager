@@ -227,3 +227,75 @@ func TestListSubscribeFiles(t *testing.T) {
 		t.Fatalf("time 应是 RFC3339，实际 %q（%v）", items[1].Time, terr)
 	}
 }
+
+// 旧订阅从规则桶目录搬到订阅目录；规则桶/manifest/非配置不动；新目录已有同名则删旧留新
+func TestMigrateLegacySubscriptions(t *testing.T) {
+	ruleDir, subDir := t.TempDir(), t.TempDir()
+	cfg := []byte(`{"outbounds":[{"type":"direct","tag":"DIRECT"}]}`)
+
+	writeOrFail(t, os.WriteFile(filepath.Join(ruleDir, "my-old-sub.json"), cfg, 0o644)) // 老订阅 → 搬
+	writeOrFail(t, os.WriteFile(filepath.Join(ruleDir, "rs-tg.json"), []byte(`{"version":1,"rules":[]}`), 0o644)) // 规则桶 → 不动
+	writeOrFail(t, os.WriteFile(filepath.Join(ruleDir, "manifest.json"), []byte(`{"a":1}`), 0o644))               // 系统文件 → 不动
+	writeOrFail(t, os.WriteFile(filepath.Join(ruleDir, "notes.txt"), []byte("x"), 0o644))                         // 非 json → 不动
+	writeOrFail(t, os.WriteFile(filepath.Join(ruleDir, "dup-sub.json"), cfg, 0o644))                              // 新目录已有 → 删旧
+	writeOrFail(t, os.WriteFile(filepath.Join(subDir, "dup-sub.json"), []byte(`{"outbounds":[]}`), 0o644))
+
+	ruleFS := &localShare{dir: ruleDir}
+	subFS := &localShare{dir: subDir}
+	moved, skipped, err := migrateLegacySubscriptions(ruleFS, subFS)
+	if err != nil {
+		t.Fatalf("迁移出错：%v", err)
+	}
+	if moved != 2 {
+		t.Errorf("moved = %d，期望 2（my-old-sub + dup-sub）", moved)
+	}
+	// skipped 只数「是 .json 但不能当订阅搬」的（rs-tg / manifest）；notes.txt 非 .json，直接不参与
+	if skipped != 2 {
+		t.Errorf("skipped = %d，期望 2（rs-tg + manifest）", skipped)
+	}
+	if _, err := os.Stat(filepath.Join(subDir, "my-old-sub.json")); err != nil {
+		t.Errorf("老订阅没搬过来：%v", err)
+	}
+	if _, err := os.Stat(filepath.Join(ruleDir, "my-old-sub.json")); !os.IsNotExist(err) {
+		t.Errorf("老订阅没从规则桶目录删掉")
+	}
+	if _, err := os.Stat(filepath.Join(ruleDir, "rs-tg.json")); err != nil {
+		t.Errorf("规则桶被误删：%v", err)
+	}
+	if _, err := os.Stat(filepath.Join(ruleDir, "manifest.json")); err != nil {
+		t.Errorf("manifest 被误删：%v", err)
+	}
+	// 新目录的同名文件内容保持不变（以新为准）
+	if b, _ := os.ReadFile(filepath.Join(subDir, "dup-sub.json")); string(b) != `{"outbounds":[]}` {
+		t.Errorf("同名文件被旧数据覆盖：%s", b)
+	}
+	// 幂等：再跑一次什么都不动
+	m2, _, err2 := migrateLegacySubscriptions(ruleFS, subFS)
+	if err2 != nil || m2 != 0 {
+		t.Errorf("第二次迁移应无事可做，moved=%d err=%v", m2, err2)
+	}
+}
+
+// 非配置 JSON（没有 outbounds）不当订阅搬
+func TestMigrateLegacySubscriptionsSkipsNonConfig(t *testing.T) {
+	ruleDir, subDir := t.TempDir(), t.TempDir()
+	writeOrFail(t, os.WriteFile(filepath.Join(ruleDir, "looks-like-sub.json"), []byte(`{"version":1,"rules":[]}`), 0o644))
+	moved, skipped, err := migrateLegacySubscriptions(&localShare{dir: ruleDir}, &localShare{dir: subDir})
+	if err != nil {
+		t.Fatalf("迁移出错：%v", err)
+	}
+	if moved != 0 || skipped != 1 {
+		t.Errorf("moved=%d skipped=%d，期望 0/1", moved, skipped)
+	}
+	if _, err := os.Stat(filepath.Join(ruleDir, "looks-like-sub.json")); err != nil {
+		t.Errorf("非配置 JSON 被搬走了")
+	}
+}
+
+// writeOrFail 测试里写夹具文件：失败直接 Fatal
+func writeOrFail(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("写夹具失败：%v", err)
+	}
+}

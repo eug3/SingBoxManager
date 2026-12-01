@@ -13,6 +13,9 @@
   目录由共享配置派生（`sharecfg.go` `subscribeShareConfig`）：SMB `WebEdit/rule-set`→`WebEdit/subscribe`、
   SFTP/local 同理取同级；首次写入自动建目录（`ShareFS.EnsureDir`）。
   可用 `SUBSCRIBE_SUBDIR`（默认 `subscribe`）换名、`SUBSCRIBE_STORE_PATH` 整体指定。
+- 旧文件迁移：切到独立目录前保存的订阅还留在 `WebEdit/rule-set/`，后端在列清单前会懒迁移
+  （`migrateLegacySubscriptions`）：名字合法、内容含 `outbounds` 的 `.json` 搬到订阅目录后删旧文件；
+  规则桶 / `manifest.json` / 非配置 JSON 一律不动；新目录已有同名则以新为准、删旧副本；幂等。
 - 名字规则：`^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$`（3–64 位，字母/数字开头）。
   另排除两类：规则桶名（`rs-*` / `bard-domains`）与存储里的系统文件（`manifest`）——既不能列进清单，也不许覆盖。
 - 公开 URL：`SUBSCRIBE_BASE`（默认 `https://router.guaishoudejia.com/subscribe/`）+ `<名字>.json`。
