@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { AnyObj, ConfigDoc, endpoints, outbounds } from './config-ops';
 import { errMsg, storageGet, storageRemove, storageSet } from './util';
 import {
@@ -10,9 +10,11 @@ import {
   normalizePoolImport,
   sameRefSet,
 } from './shared-pool-model';
+import { PoolNodeGroup, groupPoolNodesByServer } from './shared-pool-model';
 
 export type {
   GroupStatusPerRouter,
+  PoolPingResult,
   PoolImportItem,
   PoolImportResult,
   PoolImportRulesItem,
@@ -27,6 +29,7 @@ export {
   looksLikeSameNode,
   nodeFingerprint,
   nodeIdentity,
+  groupPoolNodesByServer,
   normalizePoolImport,
   replaceSameNameNode,
   routerGroupRefs,
@@ -65,6 +68,9 @@ const KEY_V1 = 'sbm.sharedPool.v1';
 @Injectable({ providedIn: 'root' })
 export class SharedPoolService {
   readonly nodes = signal<PoolNode[]>([]);
+  /** 按服务器分组的节点（同服务器不同协议一组） */
+  readonly nodeGroups = computed<PoolNodeGroup[]>(() => groupPoolNodesByServer(this.nodes()));
+
   readonly rules = signal<PoolRules[]>([]);
   readonly syncState = signal<'local' | 'loading' | 'saving' | 'synced' | 'error'>('local');
   readonly syncError = signal('');

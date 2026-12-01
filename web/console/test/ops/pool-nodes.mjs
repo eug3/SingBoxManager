@@ -230,6 +230,27 @@ ok('初始为空', svc.nodes().length === 0);
     okRetry && errSvc.syncState() === 'synced' && !store.has('sbm.sharedPool.v2'));
 }
 
+// 按服务器分组：同服务器不同协议并到一组
+{
+  const { groupPoolNodesByServer } = await import('../../.test-build/shared-pool.mjs');
+  const mk = (id, tag, type, server) => ({ id, tag, sourceApi: '', sourceName: '', tag, kind: 'outbound', node: { type, tag, server, server_port: 443 } });
+  const nodes = [
+    mk('1', 'g-vless', 'vless', 'g.onino.xyz'),
+    mk('2', 'g-anytls', 'anytls', 'g.onino.xyz'),
+    mk('3', 'arm-anytls', 'anytls', 'ARM.onino.xyz'),
+    mk('4', 'no-server', 'vless', ''),
+    mk('5', 'iplc-ss', 'shadowsocks', 'tokc1.cloudiplc.net'),
+  ];
+  const g = groupPoolNodesByServer(nodes);
+  ok('分组：同服务器不同协议并成一组', g.length === 4, JSON.stringify(g.map((x) => x.server)));
+  const gsrv = g.find((x) => x.key === 'g.onino.xyz');
+  ok('分组：组内保持池内顺序且协议去重', gsrv.nodes.map((n) => n.tag).join(',') === 'g-vless,g-anytls' && gsrv.protos.join(',').length > 0, JSON.stringify(gsrv));
+  ok('分组：服务器名大小写不敏感归一', g.filter((x) => x.key === 'arm.onino.xyz').length === 1);
+  const orphan = g[g.length - 1];
+  ok('分组：没有 server 的排在最后', orphan.key === '' && orphan.nodes[0].tag === 'no-server', JSON.stringify(orphan));
+  ok('分组：空输入不炸', groupPoolNodesByServer([]).length === 0);
+}
+
 export const results = out;
 
 // 共享池导入归一化（2026-12-01）：池导出 / 路由 config / 单条出站 / 数组混排

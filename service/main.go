@@ -252,6 +252,7 @@ func main() {
 	// 共享节点与共享规则池持久化（见 pool.go）
 	mux.HandleFunc("GET /pool", handlePoolGet)
 	mux.HandleFunc("POST /pool", handlePoolSave)
+	mux.HandleFunc("POST /pool/ping", handlePoolPing) // 节点测速（TCP 连接延时）
 
 	// 流向图客户端设备图标手动覆盖持久化（见 client_icons.go）
 	mux.HandleFunc("GET /client-icons", handleClientIconsGet)

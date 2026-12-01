@@ -178,6 +178,10 @@
                    (keydown.escape)="nodeFilter.set('')"
                    placeholder="筛选节点 / 主机…" aria-label="筛选共享节点" />
           }
+          <button (click)="pingAllPool()" [disabled]="!pool.nodes().length || poolPinging().size > 0"
+                  title="从 99 本机对每个节点的服务器做一次 TCP 连接测速（2.5s 超时）">
+            {{ poolPinging().size ? '测速中…' : '⏱ 全部测速' }}
+          </button>
           <button class="acc" (click)="addPicked()" [disabled]="!picked().length" title="把左侧勾选的节点加入共享池">加入共享池 →</button>
           <button (click)="openExport()">导出 JSON</button>
           <button (click)="openImport()">导入 JSON</button>
@@ -204,7 +208,16 @@
         }
 
         <div class="shp-list">
-          @for (n of filteredPoolNodes(); track n.id) {
+          @for (g of filteredPoolGroups(); track g.key) {
+            <!-- 同一服务器的节点分到一组（同服务器不同协议并列） -->
+            <div class="shp-sg">
+              <span class="shp-sg-host">{{ g.server || '（未写服务器）' }}</span>
+              <span class="shp-type">{{ g.nodes.length }} 节点</span>
+              @if (g.protos.length) { <span class="shp-sg-protos">{{ g.protos.join(' / ') }}</span> }
+              <span class="spacer"></span>
+              <button class="mini" (click)="pingGroup(g.nodes)" [disabled]="poolPinging().size > 0" title="测这一组所有协议的延时">⏱</button>
+            </div>
+          @for (n of g.nodes; track n.id) {
             @let lv = vpsForNode(n);
             <div
               class="shp-row shp-prow"
@@ -218,6 +231,18 @@
               @if (n.kind === 'endpoint') {
                 <span class="shp-kind">endpoint</span>
               }
+              @let pg = poolPings().get(n.id);
+              <button class="shp-ping" (click)="pingPoolNode(n, $event)"
+                      [disabled]="poolPinging().has(n.id)"
+                      [title]="pg ? (pg.ok ? 'TCP 连接延时 ' + pg.ms + 'ms（' + poolPingAge(pg.at) + '测）' : '不可测：' + (pg.error || '未知原因')) : '点一下测这个节点的延时'">
+                @if (poolPinging().has(n.id)) {
+                  <span class="dim">…</span>
+                } @else if (pg) {
+                  <span [class]="poolPingClass(pg)">{{ pg.ok ? pg.ms + 'ms' : '×' }}</span>
+                } @else {
+                  <span class="dim">⏱</span>
+                }
+              </button>
               <span class="shp-server">{{ n.node['server'] }}:{{ n.node['server_port'] }}</span>
               @if (lv) {
                 @if (lv.sshVerified === false) {

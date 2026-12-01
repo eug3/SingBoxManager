@@ -8,6 +8,61 @@ import { AnyObj, ConfigDoc, endpoints, outbounds, routeRules } from './config-op
 export type PoolKind = 'outbound' | 'endpoint';
 
 /** 共享池里的一个节点条目 */
+/** 一次测速结果（后端 /pool/ping 返回） */
+export interface PoolPingResult {
+  ok: boolean;
+  /** 连接耗时毫秒；失败为 0 */
+  ms: number;
+  /** 失败原因（如 timeout / connection refused / 端口不合法） */
+  error?: string;
+}
+
+/** 共享节点按服务器分组的一项（同服务器的不同协议放一组） */
+export interface PoolNodeGroup {
+  /** 分组键：服务器地址（归一化小写）；没有 server 的按 vpsHost / 空 */
+  key: string;
+  /** 展示用的服务器（原样大小写） */
+  server: string;
+  nodes: PoolNode[];
+  /** 这组里的协议种类数（去重） */
+  protos: string[];
+}
+
+/**
+ * 把共享节点按「同一个服务器」分组：同服务器不同协议（vless / anytls / masque…）落在同一组。
+ * 组序按节点在池里的先后（第一台出现的服务器先列），组内保持池内顺序；没有 server 的归到末尾的「未写服务器」。
+ */
+export function groupPoolNodesByServer(nodes: PoolNode[]): PoolNodeGroup[] {
+  const groups = new Map<string, PoolNodeGroup>();
+  const orphans: PoolNode[] = [];
+  for (const n of nodes) {
+    const server = String(n.node?.['server'] ?? '').trim();
+    if (!server) {
+      orphans.push(n);
+      continue;
+    }
+    const key = server.toLowerCase();
+    let g = groups.get(key);
+    if (!g) {
+      g = { key, server, nodes: [], protos: [] };
+      groups.set(key, g);
+    }
+    g.nodes.push(n);
+    const proto = String(n.node?.['type'] ?? '').toLowerCase();
+    if (proto && !g.protos.includes(proto)) g.protos.push(proto);
+  }
+  const out = [...groups.values()];
+  if (orphans.length) {
+    const protos: string[] = [];
+    for (const n of orphans) {
+      const proto = String(n.node?.['type'] ?? '').toLowerCase();
+      if (proto && !protos.includes(proto)) protos.push(proto);
+    }
+    out.push({ key: '', server: '', nodes: orphans, protos });
+  }
+  return out;
+}
+
 export interface PoolNode {
   /** 池内唯一 id（随机） */
   id: string;

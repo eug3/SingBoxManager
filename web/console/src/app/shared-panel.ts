@@ -31,7 +31,11 @@ import {
   looksLikeSameNode,
   nodeFingerprint,
   replaceSameNameNode,
+  groupPoolNodesByServer,
+  PoolPingResult,
 } from './shared-pool.service';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { copyText, errMsg, storageGet, storageSetJson } from './util';
 import { VpsItem, VpsService } from './vps.service';
 import { buildVpsReqFromPoolNode } from './vps-model';
@@ -238,6 +242,95 @@ export class SharedPanel implements OnInit {
       || String(n.vpsHost ?? '').toLowerCase().includes(q),
     );
   });
+  private readonly http = inject(HttpClient);
+  /** 最近一次测速结果：池内 id → { ok, ms, error, at } */
+  readonly poolPings = signal<Map<string, PoolPingResult & { at: number }>>(new Map());
+  /** 正在测速的节点 id 集合 */
+  readonly poolPinging = signal<Set<string>>(new Set());
+
+  /** 测一批节点的 TCP 连接延时（服务端从 99 拨出去，浏览器拿不到裸 TCP） */
+  private async runPing(nodes: PoolNode[]): Promise<void> {
+    if (!nodes.length) return;
+    const ids = nodes.map((n) => n.id);
+    this.poolPinging.update((s0) => new Set([...s0, ...ids]));
+    try {
+      const targets = nodes.map((n) => ({
+        id: n.id,
+        server: String(n.node?.['server'] ?? ''),
+        port: n.node?.['server_port'],
+      }));
+      const res = await firstValueFrom(
+        this.http.post<{ ok: boolean; results: Record<string, PoolPingResult> }>('/pool/ping', { targets }),
+      );
+      const at = Date.now();
+      this.poolPings.update((m) => {
+        const next = new Map(m);
+        for (const [id, r] of Object.entries(res.results ?? {})) next.set(id, { ...r, at });
+        return next;
+      });
+    } finally {
+      this.poolPinging.update((s0) => {
+        const next = new Set(s0);
+        for (const id of ids) next.delete(id);
+        return next;
+      });
+    }
+  }
+
+  /** 按服务器分组后的池列表（跟随筛选框；组序按首次出现） */
+  readonly filteredPoolGroups = computed(() => {
+    const groups = groupPoolNodesByServer(this.filteredPoolNodes());
+    return groups
+      .map((g) => ({ ...g }))
+      .sort((a, b) => b.nodes.length - a.nodes.length || a.key.localeCompare(b.key));
+  });
+
+  /** 单个节点测速 */
+  async pingPoolNode(n: PoolNode, ev?: Event): Promise<void> {
+    ev?.stopPropagation();
+    try {
+      await this.runPing([n]);
+    } catch (e) {
+      this.toast.error(`测速失败：${errMsg(e)}`);
+    }
+  }
+
+  /** 一组（同一服务器）测速 */
+  async pingGroup(nodes: PoolNode[]): Promise<void> {
+    try {
+      await this.runPing(nodes);
+    } catch (e) {
+      this.toast.error(`测速失败：${errMsg(e)}`);
+    }
+  }
+
+  /** 全部测速 */
+  async pingAllPool(): Promise<void> {
+    try {
+      await this.runPing(this.pool.nodes());
+      const ok = [...this.poolPings().values()].filter((p) => p.ok).length;
+      this.toast.ok(`测速完成：${ok} 个可连`);
+    } catch (e) {
+      this.toast.error(`测速失败：${errMsg(e)}`);
+    }
+  }
+
+  /** 延时配色（同流向图：<200 绿 / <500 黄 / 其余红） */
+  poolPingClass(p: { ok: boolean; ms: number; error?: string }): string {
+    if (!p.ok) return 'ping-bad';
+    if (p.ms < 200) return 'ping-good';
+    if (p.ms < 500) return 'ping-mid';
+    return 'ping-slow';
+  }
+
+  /** 测速时间距今多久（「3 分钟前」之类，简单口径） */
+  poolPingAge(at: number): string {
+    const sec = Math.max(0, Math.round((Date.now() - at) / 1000));
+    if (sec < 60) return `${sec} 秒前`;
+    if (sec < 3600) return `${Math.round(sec / 60)} 分钟前`;
+    return `${Math.round(sec / 3600)} 小时前`;
+  }
+
   readonly total = computed(() => this.pool.nodes().length);
   /** 远程 VPS 台账列表（用于在共享节点上展示关联与 SSH 验证状态） */
   readonly vpsItems = signal<VpsItem[]>([]);

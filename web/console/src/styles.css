@@ -2488,6 +2488,20 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 /* 拖池条目时不能落的行：禁止光标 + 收暗，避免拖到哪都「像能放」 */
 .shp-tleaf.nodrop { cursor: no-drop; opacity: .45; }
 .shp-tleaf.nodrop:hover { background: transparent; }
+/* 共享池 · 按服务器分组的组头（同服务器不同协议并到一组） */
+.shp-sg { display: flex; align-items: center; gap: 6px; padding: 5px 6px 3px; margin-top: 2px; border-top: 1px dashed #e4ebf3; font-size: 10.5px; }
+.shp-sg:first-child { border-top: none; margin-top: 0; }
+.shp-sg-host { font-family: var(--mono); color: #1f3b5b; font-weight: 600; }
+.shp-sg-protos { color: #7c8ea3; }
+.shp-sg .spacer { flex: 1 1 auto; }
+/* 行内测速：延时徽标（<200 绿 / <500 黄 / 其它红 / 不可测 ×） */
+.shp-ping { border: 1px solid var(--line); background: #fff; border-radius: 3px; padding: 0 5px; font-size: 10px; line-height: 16px; cursor: pointer; font-family: var(--mono); min-width: 38px; }
+.shp-ping:hover { border-color: var(--acc); }
+.shp-ping:disabled { opacity: .6; cursor: wait; }
+.ping-good { color: #0d7a4f; font-weight: 600; }
+.ping-mid { color: #9a6a0b; font-weight: 600; }
+.ping-slow { color: #b8720f; font-weight: 600; }
+.ping-bad { color: #b3261e; font-weight: 600; }
 .shp-prow { cursor: grab; }
 .shp-edit-btn {
   margin-left: auto; border: 1px solid #dce6f1; background: #fff; color: #4a5b6e;
