@@ -526,10 +526,9 @@
             @for (n of subLeftNodes(); track n.id) {
               <div class="shp-row sub-src" draggable="true" (dragstart)="onSubNodeDragStart(n, $event)"
                    [class.indraft]="subInDraft(n.tag)" [title]="'拖到右侧画布 / 分组卡：' + n.tag">
-                <span class="shp-tag">{{ n.tag }}</span>
+                <span class="shp-tag" [title]="n.tag">{{ n.tag }}</span>
                 <span class="shp-type">{{ n.node['type'] }}</span>
-                <span class="shp-server">{{ n.node['server'] }}</span>
-                <span class="spacer"></span>
+                <span class="shp-server" [title]="n.node['server']">{{ n.node['server'] }}</span>
                 <button class="mini" (click)="addPoolNodeById(n.id)" [disabled]="subInDraft(n.tag)">＋</button>
               </div>
             } @empty {
@@ -548,10 +547,9 @@
             @for (r of subLeftRules(); track r.group) {
               <div class="shp-row sub-src" draggable="true" (dragstart)="onSubRuleDragStart(r, $event)"
                    [class.indraft]="subInDraft(r.group)" [title]="'拖到右侧画布：' + r.group">
-                <span class="shp-tag">{{ r.group }}</span>
+                <span class="shp-tag" [title]="r.group">{{ r.group }}</span>
                 <span class="shp-type">{{ r.refs.length }} 桶</span>
-                <span class="shp-server">{{ r.refs.join('、') }}</span>
-                <span class="spacer"></span>
+                <span class="shp-server" [title]="r.refs.join('、')">{{ r.refs.join('、') }}</span>
                 <button class="mini" (click)="applySubRule(r)">＋</button>
               </div>
             } @empty {
@@ -570,7 +568,7 @@
             @for (b of subLeftBuckets(); track b.name) {
               <div class="shp-row sub-src" draggable="true" (dragstart)="onSubBucketDragStart(b, $event)"
                    [class.indraft]="subBucketInDraft(b.name)" [title]="'拖到右侧分组卡 = 加入该分组的 rule_set：' + b.name">
-                <span class="shp-tag">{{ b.name }}</span>
+                <span class="shp-tag" [title]="b.name">{{ b.name }}</span>
                 <span class="shp-type">{{ b.srsSize ? (b.srsSize / 1024).toFixed(1) + 'K' : 'json' }}</span>
               </div>
             } @empty {

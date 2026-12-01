@@ -3063,6 +3063,11 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .sub-left { flex: 0 0 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
 .sub-right { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 2px; }
 .sub-leftlist { max-height: 300px; }
+/* 左侧拖拽列表：节点名 / 规则组名一律单行，超长用 …… 省略（悬停 title 看全名），不换行、不挤掉右侧按钮 */
+.sub-src .shp-tag { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.sub-src .shp-type { white-space: nowrap; flex: 0 0 auto; }
+.sub-src .shp-server { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+.sub-src > .mini { flex: 0 0 auto; }
 .sub-src { cursor: grab; }
 .sub-src:active { cursor: grabbing; }
 .sub-src.indraft { opacity: .55; }
