@@ -918,8 +918,8 @@ export class SharedPanel implements OnInit {
     storageSetJson(SUB_TEMPLATE_KEY, v);
     this.subErr.set('');
     this.refreshSubPreview();
-    // 换了模板：图片按模板把缺的分组自动建出来（模板 route 用到的出口就不会被丢弃）
-    if (v.trim() && this.subDraft().groups.length === 0) this.applyTemplateGroups();
+    // 换了模板：立刻按模板把画布缺的分组补出来（否则模板 route 里的出口会被丢弃，画布/预览也不更新）
+    if (v.trim()) this.applyTemplateGroups(true);
   }
 
   async importSubTemplate(ev: Event): Promise<void> {
@@ -934,9 +934,15 @@ export class SharedPanel implements OnInit {
         this.subErr.set(`模板不可用：${r.reason ?? '解析失败'}`);
         return;
       }
-      this.onSubTemplateInput(text);
+      const before = this.subDraft().groups.length;
+      this.onSubTemplateInput(text); // 内部会按模板自动补分组
       this.subErr.set('');
-      this.toast.ok(`已导入模板（${file.name}）`);
+      const addedGroups = this.subDraft().groups.length - before;
+      this.toast.ok(
+        addedGroups
+          ? `已导入模板（${file.name}）：补上 ${addedGroups} 个分组`
+          : `已导入模板（${file.name}）：分组都已存在`,
+      );
     } catch (e) {
       this.subErr.set(`读取模板失败：${errMsg(e)}`);
     }
@@ -1098,16 +1104,16 @@ export class SharedPanel implements OnInit {
    * 按当前模板把缺的分组补进画布（模板 route 里用到的出口不会再被丢弃）。
    * 组员能对上共享节点的自动落成节点定义；对不上的保留并标红，等用户拖节点替换。
    */
-  applyTemplateGroups(quiet = false): void {
+  applyTemplateGroups(quiet = false): { groups: number; nodes: number } {
     const tpl = this.subTemplateObj();
     if (!tpl.ok || !tpl.template) {
       if (!quiet) this.subErr.set(tpl.reason ?? '模板不可用');
-      return;
+      return { groups: 0, nodes: 0 };
     }
     const r = mergeTemplateGroups(this.subDraft(), tpl.template as AnyObj, this.poolNodes());
     if (!r.addedGroups.length) {
       if (!quiet) this.toast.ok('模板里的分组都已经在画布上了');
-      return;
+      return { groups: 0, nodes: 0 };
     }
     this.subDraft.set(r.draft);
     this.subErr.set('');
@@ -1115,6 +1121,7 @@ export class SharedPanel implements OnInit {
     if (!quiet) {
       this.toast.ok(`已按模板补上 ${r.addedGroups.length} 个分组${r.addedNodes.length ? `（含 ${r.addedNodes.length} 个共享节点）` : ''}`);
     }
+    return { groups: r.addedGroups.length, nodes: r.addedNodes.length };
   }
 
   /** 把一份已保存的订阅读回画布（模板 = 它本身，节点/分组/规则集按配置反推） */
