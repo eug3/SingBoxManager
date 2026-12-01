@@ -746,6 +746,7 @@
             <button class="mini" [class.on]="subView() === 'json'" (click)="subView.set('json')">JSON</button>
             <button class="mini" (click)="buildSubPreview()">重新生成</button>
             <button class="mini" (click)="copySubPreview()">复制 JSON</button>
+            <button class="mini" (click)="usePreviewAsTemplate()" title="把当前画布合成出来的配置设为模板（之后新建订阅都用它当骨架）">设为模板</button>
           </div>
           @if (subView() === 'graph') {
             <app-subscribe-graph
@@ -798,6 +799,7 @@
                 <button class="mini" (click)="copySubUrl(it.url)">复制</button>
                 <a class="mini" [href]="it.url" target="_blank" rel="noopener">打开</a>
                 <button class="mini" (click)="loadSubscriptionForEdit(it)" title="把这份订阅载入画布修改，保存时覆盖它">编辑</button>
+                <button class="mini" (click)="useSubscriptionAsTemplate(it)" title="把这份订阅的配置设为当前模板（之后新建订阅都用它当骨架）">设为模板</button>
                 <button class="mini" (click)="reuseSubName(it.name)">填入名字</button>
                 <button class="mini" (click)="removeSubscription(it)">删除</button>
               </div>

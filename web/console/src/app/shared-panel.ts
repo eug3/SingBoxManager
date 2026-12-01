@@ -934,13 +934,26 @@ export class SharedPanel implements OnInit {
         this.subErr.set(`模板不可用：${r.reason ?? '解析失败'}`);
         return;
       }
+      const hasGroups = this.subDraft().groups.length > 0;
+      const clear = hasGroups
+        ? await this.ui.ask({
+            title: `导入「${file.name}」：要清空当前画布吗？`,
+            body: '清空：只保留新模板里的分组（画布上现有的分组与拖入的节点都会被丢弃）。\n不清空：把新模板里缺的分组补进来，已有分组与你的改动保留。',
+            okText: '清空并导入',
+            cancelText: '不清空，只补分组',
+          })
+        : false;
+      if (clear) {
+        this.subDraft.set(emptyDraft());
+        this.subActiveGroup.set('');
+      }
       const before = this.subDraft().groups.length;
       this.onSubTemplateInput(text); // 内部会按模板自动补分组
       this.subErr.set('');
       const addedGroups = this.subDraft().groups.length - before;
       this.toast.ok(
         addedGroups
-          ? `已导入模板（${file.name}）：补上 ${addedGroups} 个分组`
+          ? `已导入模板（${file.name}）：${clear ? '清空后' : ''}补上 ${addedGroups} 个分组`
           : `已导入模板（${file.name}）：分组都已存在`,
       );
     } catch (e) {
@@ -1167,6 +1180,37 @@ export class SharedPanel implements OnInit {
     this.applyTemplateGroups(true);
     this.refreshSubPreview();
     this.toast.ok('已新建：内置默认模板 + 空画布');
+  }
+
+  /**
+   * 把一份已有订阅的配置设为当前模板（反推分组铺到画布，后续新建订阅都用它当骨架）。
+   */
+  async useSubscriptionAsTemplate(item: SubscribeItem): Promise<void> {
+    this.subErr.set('');
+    try {
+      const cfg = (await this.subs.content(item.name)) as AnyObj;
+      if (!cfg || typeof cfg !== 'object' || !Array.isArray(cfg['outbounds'])) {
+        this.subErr.set(`「${item.name}」内容不是合法配置（缺 outbounds）`);
+        return;
+      }
+      const text = JSON.stringify(cfg, null, 2);
+      this.onSubTemplateInput(text); // 设模板 + 自动按模板补分组
+      this.subErr.set('');
+      this.toast.ok(`已把订阅「${item.name}」设为模板：${this.subDraft().groups.length} 个分组，可在模板里查看/替换`);
+    } catch (e) {
+      this.subErr.set(`设为模板失败：${errMsg(e)}`);
+    }
+  }
+
+  /** 把当前画布合成出来的配置直接设为模板（还没保存成订阅时用） */
+  usePreviewAsTemplate(): void {
+    const text = this.subJson().trim();
+    if (!text) {
+      this.toast.error('预览还是空的：先往画布上拖节点/分组');
+      return;
+    }
+    this.onSubTemplateInput(text);
+    this.toast.ok(`已用当前配置当模板（${this.subTemplate().length} 字符，${this.subDraft().groups.length} 个分组）`);
   }
 
   /** 退出编辑模式，回到「新建订阅」 */
