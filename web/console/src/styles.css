@@ -2488,12 +2488,24 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 /* 拖池条目时不能落的行：禁止光标 + 收暗，避免拖到哪都「像能放」 */
 .shp-tleaf.nodrop { cursor: no-drop; opacity: .45; }
 .shp-tleaf.nodrop:hover { background: transparent; }
-/* 共享池 · 按服务器分组的组头（同服务器不同协议并到一组） */
-.shp-sg { display: flex; align-items: center; gap: 6px; padding: 5px 6px 3px; margin-top: 2px; border-top: 1px dashed #e4ebf3; font-size: 10.5px; }
+/* 共享池段头按钮收紧一点（默认按钮在窄栏里偏大） */
+/* 共享池段头：按钮收紧 + 不折行；标题也不折；筛选框固定窄一点，控件尽量一行排下 */
+.shp-pool > .shp-hd { flex-wrap: wrap; row-gap: 4px; }
+.shp-pool > .shp-hd > b { white-space: nowrap; }
+.shp-pool > .shp-hd button { font-size: 11px; line-height: 17px; padding: 2px 8px; align-self: center; height: 24px; white-space: nowrap; }
+.shp-pool > .shp-hd .shp-filter { width: 118px; flex: 0 1 118px; }
+.shp-pool > .shp-hd .acc { padding: 2px 10px; }
+.shp-pool > .shp-hd .shp-filter { height: 24px; font-size: 11px; }
+/* 共享池 · 按服务器分组的组头（同服务器不同协议并到一组）；字号比节点行再小一档 */
+.shp-sgroup { display: block; }
+.shp-sgroup .shp-prow { padding-left: 18px; }
+.shp-sg { display: flex; align-items: center; gap: 6px; padding: 5px 6px 3px; margin-top: 2px; border-top: 1px dashed #e4ebf3; font-size: 10px; }
 .shp-sg:first-child { border-top: none; margin-top: 0; }
-.shp-sg-host { font-family: var(--mono); color: #1f3b5b; font-weight: 600; }
-.shp-sg-protos { color: #7c8ea3; }
+.shp-sg-host { font-family: var(--mono); color: #33506e; font-weight: 600; font-size: 10px; }
+.shp-sg-protos { color: #8a99ab; font-size: 9.5px; }
 .shp-sg .spacer { flex: 1 1 auto; }
+.shp-sg .shp-type { font-size: 9px; padding: 0 4px; }
+.shp-sg .mini { font-size: 10px; padding: 0 5px; }
 /* 行内测速：延时徽标（<200 绿 / <500 黄 / 其它红 / 不可测 ×） */
 .shp-ping { border: 1px solid var(--line); background: #fff; border-radius: 3px; padding: 0 5px; font-size: 10px; line-height: 16px; cursor: pointer; font-family: var(--mono); min-width: 38px; }
 .shp-ping:hover { border-color: var(--acc); }

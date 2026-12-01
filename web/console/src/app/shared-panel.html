@@ -209,7 +209,8 @@
 
         <div class="shp-list">
           @for (g of filteredPoolGroups(); track g.key) {
-            <!-- 同一服务器的节点分到一组（同服务器不同协议并列） -->
+            <!-- 同一服务器的节点分到一组（同服务器不同协议并列）；组内节点行缩进一级 -->
+            <div class="shp-sgroup">
             <div class="shp-sg">
               <span class="shp-sg-host">{{ g.server || '（未写服务器）' }}</span>
               <span class="shp-type">{{ g.nodes.length }} 节点</span>
@@ -309,6 +310,7 @@
               </div>
             }
           }
+            </div>
           } @empty {
             <div class="dim small">
               {{ nodeFilter().trim() ? '没有匹配「' + nodeFilter() + '」的共享节点。' : '共享池还是空的：左边勾选节点（或拖过来），也可从「🛰 远程 VPS」一键添加 client。' }}
