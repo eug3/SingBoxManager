@@ -1144,6 +1144,24 @@ export class SharedPanel implements OnInit {
     }
   }
 
+  /** 「＋ 新建」：清掉当前草稿与模板，用内置默认模板重新开始 */
+  newSubscription(): void {
+    this.subEditing.set('');
+    this.subName.set('');
+    this.subUrl.set('');
+    this.subErr.set('');
+    this.subWarnings.set([]);
+    this.subTemplate.set('');
+    storageSetJson(SUB_TEMPLATE_KEY, '');
+    this.subDraft.set(emptyDraft());
+    this.subActiveGroup.set('');
+    this.subView.set('graph');
+    // 内置默认模板自带 🚀 节点选择 分组，铺到画布上，免得看着还是空的
+    this.applyTemplateGroups(true);
+    this.refreshSubPreview();
+    this.toast.ok('已新建：内置默认模板 + 空画布');
+  }
+
   /** 退出编辑模式，回到「新建订阅」 */
   exitSubEditing(): void {
     this.subEditing.set('');
