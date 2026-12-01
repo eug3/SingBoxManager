@@ -169,4 +169,51 @@ const tpl = () => ({
   ok('两个分组都删掉后该节点已无引用 → 移除', delA.nodes.length === 0, JSON.stringify(delA.nodes));
 }
 
+// 反推：从已保存的配置还原画布草稿（就着已有订阅修改）
+{
+  const cfg = {
+    log: { level: 'warn' },
+    outbounds: [
+      { type: 'selector', tag: '🚀 节点选择', outbounds: ['♻️ 自动选择', 'n1'] },
+      { type: 'urltest', tag: '♻️ 自动选择', outbounds: ['n2'] },
+      { type: 'vless', tag: 'n1', server: 'a.example.com', server_port: 443 },
+      { type: 'anytls', tag: 'n2', server: 'b.example.com', server_port: 8443 },
+      { type: 'trojan', tag: 'orphan', server: 'c.example.com' }, // 没被任何分组引用
+      { type: 'direct', tag: 'DIRECT' },
+      { type: 'block', tag: 'REJECT' },
+    ],
+    route: {
+      rule_set: [{ type: 'remote', tag: 'rs-a', format: 'binary', url: 'https://r.example.com/rule-set/rs-a.srs' }],
+      rules: [
+        { rule_set: ['rs-a'], outbound: '🚀 节点选择' },
+        { domain: ['keep.example.com'], outbound: 'DIRECT' },
+      ],
+      final: '🚀 节点选择',
+    },
+  };
+  const { draft, warnings } = m.draftFromConfig(cfg);
+  ok('反推：分组只取 selector/urltest', draft.groups.map((g) => g.tag).join(',') === '🚀 节点选择,♻️ 自动选择');
+  ok('反推：组成员保留嵌套分组 tag',
+    draft.groups[0].members.join(',') === '♻️ 自动选择,n1' && draft.groups[1].type === 'urltest');
+  ok('反推：组的 in 规则集来自 route.rules', draft.groups[0].ruleSets.join(',') === 'rs-a' && draft.groups[1].ruleSets.length === 0);
+  ok('反推：节点只保留被分组引用的（direct/block/orphan 排除）',
+    draft.nodes.map((n) => n.tag).join(',') === 'n1,n2', JSON.stringify(draft.nodes.map((n) => n.tag)));
+  ok('反推：未引用出站给 warning', warnings.some((w) => w.includes('orphan')), JSON.stringify(warnings));
+
+  // 往返：config → draft → compose 应还原出同样的分组/成员/规则集，且内建出站仍在
+  const back = m.composeSubscribeConfig(cfg, draft, 'https://r.example.com/rule-set/');
+  ok('往返：重新组合成功', back.ok, String(back.reason));
+  const ob = back.config.outbounds;
+  const sel = ob.find((o) => o.tag === '🚀 节点选择');
+  ok('往返：分组与成员一致', sel.type === 'selector' && sel.outbounds.join(',') === '♻️ 自动选择,n1');
+  ok('往返：两个节点定义都在', ob.filter((o) => o.tag === 'n1' || o.tag === 'n2').length === 2);
+  ok('往返：内建出站保留、模板自有出站不重复',
+    ob.some((o) => o.tag === 'DIRECT') && ob.some((o) => o.tag === 'REJECT') && !ob.some((o) => o.tag === 'orphan'));
+  ok('往返：template 里非 rule_set 规则保留', back.config.route.rules.some((r) => r.domain && r.domain[0] === 'keep.example.com'));
+
+  // 没有分组的配置：草稿为空 + 告警
+  const flat = m.draftFromConfig({ outbounds: [{ type: 'vless', tag: 'n1' }, { type: 'direct', tag: 'DIRECT' }] });
+  ok('无分组配置：草稿为空并告警', flat.draft.groups.length === 0 && flat.warnings.some((w) => w.includes('selector')));
+}
+
 export const results = out;

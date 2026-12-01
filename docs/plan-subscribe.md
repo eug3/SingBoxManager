@@ -7,6 +7,13 @@
 用**共享节点池**里选中的节点，生成一份完整的 sing-box **客户端**配置（模板可由用户提供），
 按其自定义的文件名（可随机）存进 NAS 规则桶共享目录，并给出一个公网只读 URL，供手机/电脑作为远程订阅拉取。
 
+## 编辑已有订阅
+
+「已有订阅」每行有「编辑」：把该订阅的配置读回来（`GET /subscribe/<名字>.json`）反推成画布草稿
+（`draftFromConfig`：selector/urltest → 分组，其 outbounds → 成员，route 里的 rule_set → 分组 in），
+模板直接复用这份配置（route/dns/inbounds/非 rule_set 规则原样保留）。之后正常拖拽修改，
+主按钮变成「保存修改（覆盖）」，保存即覆盖同名；点「改为新建」退出编辑态。
+
 ## 存储与公开 URL
 
 - 落盘位置：**规则桶目录的同级独立目录** `WebEdit/subscribe/`（不与 rule-set 混放），文件名 `<名字>.json`；

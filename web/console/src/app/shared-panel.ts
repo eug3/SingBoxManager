@@ -45,7 +45,7 @@ import { SubscribeItem, SubscribeService } from './subscribe.service';
 import { SubscribeGraph } from './subscribe-graph';
 import { MonacoEditorComponent } from './monaco-editor';
 import {
-  ComposeDraft, addGroup, addNodeToGroup, addRule, addRuleSet, composeSubscribeConfig, emptyDraft,
+  ComposeDraft, addGroup, addNodeToGroup, addRule, addRuleSet, composeSubscribeConfig, draftFromConfig, emptyDraft,
   removeGroup, removeMember, removeRuleSet, setGroupType,
 } from './subscribe-compose-model';
 import { ToastService } from './toast.service';
@@ -624,6 +624,8 @@ export class SharedPanel implements OnInit {
   readonly subNewGroup = signal('');
   /** 左栏「＋ / 全部加入」的目标分组（点分组卡标题选中） */
   readonly subActiveGroup = signal('');
+  /** 正在编辑的已有订阅名（非空 = 「就着已有订阅修改」模式，保存走覆盖） */
+  readonly subEditing = signal('');
   readonly subNewGroupType = signal<'selector' | 'urltest'>('selector');
   /** 拖拽悬停落点：'canvas' | 'nodes' | 分组 tag */
   readonly subDropOver = signal('');
@@ -917,15 +919,57 @@ export class SharedPanel implements OnInit {
     }
     this.subSaving.set(true);
     try {
-      const res = await this.subs.save({ name, config, overwrite });
+      const ow = this.subSaveOverwrite(overwrite);
+      const res = await this.subs.save({ name, config, overwrite: ow });
       this.subUrl.set(res.url);
-      this.toast.ok(overwrite ? `已覆盖订阅「${res.name}」` : `已创建订阅「${res.name}」`);
+      this.subEditing.set(res.name);
+      this.toast.ok(ow ? `已覆盖订阅「${res.name}」` : `已创建订阅「${res.name}」`);
       await this.loadSubscriptions();
     } catch (e) {
       this.subErr.set(`保存失败：${errMsg(e)}`);
     } finally {
       this.subSaving.set(false);
     }
+  }
+
+  /** 把一份已保存的订阅读回画布（模板 = 它本身，节点/分组/规则集按配置反推） */
+  async loadSubscriptionForEdit(item: SubscribeItem): Promise<void> {
+    this.subErr.set('');
+    try {
+      const cfg = (await this.subs.content(item.name)) as AnyObj;
+      if (!cfg || typeof cfg !== 'object' || !Array.isArray(cfg['outbounds'])) {
+        this.subErr.set(`「${item.name}」内容不是合法配置（缺 outbounds）`);
+        return;
+      }
+      const text = JSON.stringify(cfg, null, 2);
+      const r = draftFromConfig(cfg);
+      // 模板就用这份配置：route/dns/inbounds/非 rule_set 规则都原样保留，画布只接管出站与 rule_set 路由
+      this.subTemplate.set(text);
+      storageSetJson(SUB_TEMPLATE_KEY, text);
+      this.subDraft.set(r.draft);
+      this.subEditing.set(item.name);
+      this.subName.set(item.name);
+      this.subActiveGroup.set(r.draft.groups[0]?.tag ?? '');
+      this.subView.set('graph');
+      this.subWarnings.set(r.warnings);
+      this.refreshSubPreview();
+      this.toast.ok(`已载入订阅「${item.name}」，改完点「保存修改」覆盖它`);
+    } catch (e) {
+      this.subErr.set(`载入订阅失败：${errMsg(e)}`);
+    }
+  }
+
+  /** 退出编辑模式，回到「新建订阅」 */
+  exitSubEditing(): void {
+    this.subEditing.set('');
+    this.subName.set('');
+    this.subUrl.set('');
+    this.subErr.set('');
+  }
+
+  /** 保存：编辑模式下一律覆盖同名，新建时按参数决定 */
+  private subSaveOverwrite(overwrite: boolean): boolean {
+    return overwrite || (!!this.subEditing() && this.subEditing() === this.subName().trim());
   }
 
   async loadSubscriptions(): Promise<void> {

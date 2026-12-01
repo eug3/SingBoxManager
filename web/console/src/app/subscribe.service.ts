@@ -55,6 +55,14 @@ export class SubscribeService {
     return firstValueFrom(this.http.get<SubscribeListResp>('/subscribe/list'));
   }
 
+  /** 取一份已保存订阅的配置内容（读公开只读文件，同源同路径） */
+  async content(name: string): Promise<unknown> {
+    const text = await firstValueFrom(
+      this.http.get(`/subscribe/${encodeURIComponent(name)}.json`, { responseType: 'text' }),
+    );
+    return JSON.parse(text);
+  }
+
   /** POST /subscribe/save — 创建或覆盖一份订阅 */
   save(req: SubscribeSaveReq): Promise<SubscribeSaveResp> {
     return firstValueFrom(this.http.post<SubscribeSaveResp>('/subscribe/save', req));

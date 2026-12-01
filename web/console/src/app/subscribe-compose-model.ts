@@ -156,6 +156,78 @@ export function removeRuleSet(draft: ComposeDraft, groupTag: string, bucket: str
   return { ...draft, groups: draft.groups.map((g) => (g.tag === groupTag ? { ...g, ruleSets: g.ruleSets.filter((b) => b !== bucket) } : g)) };
 }
 
+/**
+ * 从一份已保存的订阅配置反推画布草稿（「就着已有订阅修改」用）。
+ *
+ * 口径与 composeSubscribeConfig 对称：
+ *   · 分组 = type 为 selector/urltest 的出站；
+ *   · 组员 = 该出站的 outbounds 列表（节点 tag 或其它分组 tag）；
+ *   · 组的 in 规则集 = route.rules 里 outbound 指向该组（含一层逻辑规则嵌套）的 rule_set；
+ *   · 节点定义 = 其余出站（排除 direct/block/dns），且只保留被某个分组引用到的。
+ * 反推不出来的（未被任何分组引用的节点、模板自有出站）给 warning，不静默丢。
+ */
+export function draftFromConfig(config: AnyObj): { draft: ComposeDraft; warnings: string[] } {
+  const warnings: string[] = [];
+  const outbounds = asArray(config['outbounds']).map(asObj).filter((o): o is AnyObj => !!o);
+  const byTag = new Map<string, AnyObj>();
+  for (const o of outbounds) {
+    const t = str(o['tag']).trim();
+    if (t) byTag.set(t, o);
+  }
+  const route = asObj(config['route']) ?? {};
+  const rules = asArray(route['rules']).map(asObj).filter((r): r is AnyObj => !!r);
+
+  const ruleSetsOfGroup = (group: string, list: AnyObj[], depth = 0): string[] => {
+    const out: string[] = [];
+    for (const r of list) {
+      if (str(r['outbound']) !== group) continue;
+      for (const t of ruleSetOf(r)) if (!out.includes(t)) out.push(t);
+      if (depth < 2) {
+        for (const sub of asArray(r['rules'])) {
+          const s2 = asObj(sub);
+          if (!s2) continue;
+          for (const t of ruleSetsOfGroup(group, [s2], depth + 1)) if (!out.includes(t)) out.push(t);
+        }
+      }
+    }
+    return out;
+  };
+
+  const groups: ComposeGroup[] = [];
+  for (const o of outbounds) {
+    const type = str(o['type']).toLowerCase();
+    if (type !== 'selector' && type !== 'urltest') continue;
+    const tag = str(o['tag']).trim();
+    if (!tag) continue;
+    const members = [...new Set(asArray(o['outbounds']).map(str).filter(Boolean))];
+    groups.push({ tag, type: type === 'urltest' ? 'urltest' : 'selector', members, ruleSets: ruleSetsOfGroup(tag, rules) });
+  }
+
+  const usedByGroup = new Set(groups.flatMap((g) => g.members));
+  const nodes: ComposeNode[] = [];
+  for (const o of outbounds) {
+    const type = str(o['type']).toLowerCase();
+    if (type === 'selector' || type === 'urltest') continue;
+    const tag = str(o['tag']).trim();
+    if (!tag) continue;
+    if (type === 'direct' || type === 'block' || type === 'dns') continue;
+    if (!usedByGroup.has(tag)) {
+      warnings.push(`出站 ${tag} 没有被任何分组引用，画布里会忽略它`);
+      continue;
+    }
+    nodes.push({ id: tag, tag, kind: 'outbound', node: { ...clone(o) } });
+  }
+  // 组员里出现但配置里没有定义的 tag：保留在 members 里（画布会标红提示），并告警
+  for (const g of groups) {
+    for (const m of g.members) {
+      if (!byTag.has(m) && !groups.some((x) => x.tag === m)) warnings.push(`分组 ${g.tag} 的成员 ${m} 在配置里没有定义`);
+    }
+  }
+  if (!groups.length) warnings.push('这份配置里没有 selector/urltest 分组，画布会是空的（可用 JSON 视图直接改）');
+
+  return { draft: { nodes, groups }, warnings };
+}
+
 export interface ComposeResult {
   ok: boolean;
   config?: AnyObj;

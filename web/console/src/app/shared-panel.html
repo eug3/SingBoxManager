@@ -582,7 +582,15 @@
       <!-- ══ 右：画布 + 预览 ══ -->
       <div class="sub-right">
         <section class="shp-col">
-          <div class="shp-hd"><b>订阅</b><span class="dim small">文件名 + 模板；把左侧节点/规则拖进下面画布</span></div>
+          <div class="shp-hd">
+            <b>订阅</b>
+            <span class="dim small">文件名 + 模板；把左侧节点/规则拖进下面画布</span>
+            @if (subEditing()) {
+              <span class="sub-editing">正在修改已有订阅「{{ subEditing() }}」· 保存会覆盖它</span>
+              <span class="spacer"></span>
+              <button class="mini" (click)="exitSubEditing()">改为新建</button>
+            }
+          </div>
           <div class="vps-grid">
             <label>文件名（公开 URL 末尾）
               <span class="vps-inb-inline">
@@ -688,10 +696,13 @@
             </div>
           }
           <div class="shp-io-actions sub-tplrow">
-            <button class="acc" (click)="saveSubscription(false)" [disabled]="subSaving() || !subJson()">
-              {{ subSaving() ? '保存中…' : '保存为订阅' }}
+            <button class="acc" (click)="saveSubscription(subEditing() === subName().trim() && !!subEditing())"
+                    [disabled]="subSaving() || !subJson()">
+              {{ subSaving() ? '保存中…' : (subEditing() && subEditing() === subName().trim() ? '保存修改（覆盖）' : '保存为订阅') }}
             </button>
-            <button (click)="saveSubscription(true)" [disabled]="subSaving() || !subJson()">覆盖同名</button>
+            @if (!(subEditing() && subEditing() === subName().trim())) {
+              <button (click)="saveSubscription(true)" [disabled]="subSaving() || !subJson()">覆盖同名</button>
+            }
             @if (subUrl()) {
               <span class="dim small">已保存，地址见下方「已有订阅」</span>
             }
@@ -719,6 +730,7 @@
                 <span class="spacer"></span>
                 <button class="mini" (click)="copySubUrl(it.url)">复制</button>
                 <a class="mini" [href]="it.url" target="_blank" rel="noopener">打开</a>
+                <button class="mini" (click)="loadSubscriptionForEdit(it)" title="把这份订阅载入画布修改，保存时覆盖它">编辑</button>
                 <button class="mini" (click)="reuseSubName(it.name)">填入名字</button>
                 <button class="mini" (click)="removeSubscription(it)">删除</button>
               </div>
