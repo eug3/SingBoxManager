@@ -3077,7 +3077,6 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .sub-src .spacer { flex: 1 1 auto; }
 .sub-newgroup { width: 130px; }
 .sub-newtype { font-size: 11px; padding: 3px 5px; border: 1px solid #cbd5e1; border-radius: var(--radius-xs); background: #fff; font-family: var(--mono); }
-.sub-urlinput { flex: 1 1 auto; min-width: 0; font-size: 11px; }
 .sub-tplrow { flex-wrap: wrap; }
 .sub-tplrow .spacer { flex: 1 1 auto; }
 .sub-file { position: relative; cursor: pointer; }
