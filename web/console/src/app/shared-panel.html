@@ -640,18 +640,26 @@
               </span>
             </label>
           </div>
-          <!-- 模板正文：粘贴/查看当前模板；粘好即按模板把画布缺的分组自动补出来 -->
-          <textarea class="mono sub-tpl" rows="5" spellcheck="false"
-                    [value]="subTemplate()"
-                    (input)="onSubTemplateInput($any($event.target).value)"
-                    placeholder="粘贴一份完整的 sing-box 客户端 config JSON（或点上面「导入 JSON」）；粘贴后会自动按模板里的分组把下面画布补出来，缺的节点/规则集标红"></textarea>
-          @if (subTemplate().trim()) {
-            <div class="sub-tplmeta">
-              <span class="dim small">模板已载入 {{ subTemplate().length }} 字符</span>
-              <span class="spacer"></span>
-              <button class="mini" (click)="resetSubTemplate()">恢复内置最小模板</button>
-            </div>
-          }
+          <!-- 模板正文默认收起：平时只看「模板」下拉 + 导入 JSON 就够了，需要粘贴/核对时再点开 -->
+          <details class="sub-tplbox">
+            <summary>
+              @if (subTemplate().trim()) {
+                模板 JSON（已载入 {{ subTemplate().length }} 字符）· 点开查看或替换
+              } @else {
+                没有模板（用内置最小模板）· 点开可粘贴模板 JSON
+              }
+            </summary>
+            <textarea class="mono sub-tpl" rows="6" spellcheck="false"
+                      [value]="subTemplate()"
+                      (input)="onSubTemplateInput($any($event.target).value)"
+                      placeholder="粘贴一份完整的 sing-box 客户端 config JSON（或点上面「导入 JSON」）；粘贴后会自动按模板里的分组把下面画布补出来，缺的节点/规则集标红"></textarea>
+            @if (subTemplate().trim()) {
+              <div class="sub-tplmeta">
+                <span class="spacer"></span>
+                <button class="mini" (click)="resetSubTemplate()">恢复内置最小模板</button>
+              </div>
+            }
+          </details>
         </section>
 
         <!-- 画布：drop 目标 -->
