@@ -786,6 +786,15 @@ export class SharedPanel implements OnInit {
     }
   }
 
+  async copySubPreview(): Promise<void> {
+    const ok = await copyText(this.subPreview());
+    if (!ok) {
+      this.toast.error('无法写入剪贴板，请展开 JSON 手动复制');
+      return;
+    }
+    this.toast.ok('已复制生成的配置 JSON');
+  }
+
   async copySubUrl(url: string): Promise<void> {
     const ok = await copyText(url);
     if (!ok) {

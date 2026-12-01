@@ -3058,56 +3058,28 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .rab-check { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0; padding: 6px 8px; border: 1px solid #f5c2c7; border-radius: 6px; background: #fff5f5; font-size: 12px; color: #842029; }
 .rab-check input { margin-top: 2px; flex: 0 0 auto; }
 
-/* 共享编辑 · ③ 订阅制作：上下堆叠的几段，每段占满整行（图需要横向空间） */
+/* 共享编辑 · ③ 订阅制作：复用 ①② / VPS 的 .shp-col/.shp-hd/.shp-list/.shp-row/.vps-grid/.shp-io，
+   这里只补「上下堆叠、每段占满整行」与少量订阅专属行态（图需要横向空间，不能塞半宽列） */
 .sub-page { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 2px; }
-.sub-sec { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 6px; background: #fbfdff; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-.sub-sechd { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.sub-sechd .spacer { flex: 1 1 auto; }
-.sub-num { color: var(--ink); font-size: 12px; }
-.sub-hint { padding: 2px 0; line-height: 1.6; }
-
-/* 段 1：节点勾选条（横向换行的 chip） */
-.sub-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.sub-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 11.5px; cursor: pointer; user-select: none; }
-.sub-chip:hover { border-color: #b9cfe8; background: #f6faff; }
-.sub-chip.on { border-color: var(--acc); background: #eff8f2; box-shadow: inset 0 0 0 1px var(--acc); }
-.sub-chip input { margin: 0; accent-color: var(--acc); }
-.sub-chip-tag { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #1f3b5b; }
-/* 协议小圆点：与流向 protoTint 同色 */
-.sub-chip-ico { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: #5b7fa6; }
-.sub-chip-ico[data-type="shadowsocks"], .sub-chip-ico[data-type="shadowsocksr"] { background: #0f8f9a; }
-.sub-chip-ico[data-type="vmess"] { background: #1f6fd0; }
-.sub-chip-ico[data-type="vless"] { background: #4553c4; }
-.sub-chip-ico[data-type="trojan"] { background: #8a3fa8; }
-.sub-chip-ico[data-type="hysteria2"], .sub-chip-ico[data-type="hysteria"] { background: #d0447f; }
-.sub-chip-ico[data-type="tuic"] { background: #0e7fa8; }
-.sub-chip-ico[data-type="anytls"] { background: #b8720f; }
-.sub-chip-ico[data-type="masque-client"], .sub-chip-ico[data-type="masque"] { background: var(--acc); }
-
-/* 段 2：订阅表单 */
-.sub-form { display: flex; flex-direction: column; gap: 8px; }
-.sub-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.sub-row2 > label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
-.sub-tplrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sub-page .shp-col { flex: 0 0 auto; gap: 6px; }
+.sub-nodes { max-height: 220px; }
+.sub-subs { max-height: 240px; }
+.sub-row { cursor: pointer; }
+.sub-row.on { background: #eff8f2; }
+.sub-row.on:hover { background: #e7f5ec; }
+.sub-itemrow { cursor: default; }
+.sub-item-url { flex: 1 1 auto; min-width: 0; }
+.sub-tpl { width: 100%; box-sizing: border-box; resize: vertical; }
+.sub-tplrow { flex-wrap: wrap; }
 .sub-tplrow .spacer { flex: 1 1 auto; }
 .sub-file { position: relative; cursor: pointer; }
-.sub-tpl { width: 100%; box-sizing: border-box; resize: vertical; font-size: 12px; }
 .sub-warn { background: #fff8e1; border-left: 3px solid #f59e0b; color: #92400e; }
 .sub-url { display: flex; align-items: center; gap: 6px; }
 .sub-url input { flex: 1 1 auto; min-width: 0; }
 a.mini { display: inline-block; text-decoration: none; line-height: normal; }
-.sub-prev pre { max-height: 300px; overflow: auto; background: #0f172a; color: #e2e8f0; padding: 8px; border-radius: 6px; font-size: 11px; }
-.sub-prev summary { cursor: pointer; font-size: 12px; color: var(--dim); }
-
-/* 段 4：已有订阅 */
-.sub-list { display: flex; flex-direction: column; gap: 4px; }
-.sub-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 12px; border: 1px solid transparent; }
-.sub-item:hover { background: #f1f5f9; border-color: #e2e8f0; }
-.sub-item-name { min-width: 150px; font-weight: 600; color: #1f3b5b; }
-.sub-item-url { flex: 1 1 auto; min-width: 0; font-size: 11px; }
-.sub-item .spacer { flex: 0 0 auto; }
-
-@media (max-width: 900px) { .sub-row2 { grid-template-columns: 1fr; } }
+/* 图段：段外壳已由 .shp-col 提供，去掉图组件自带的边框/底色避免双层框 */
+.sub-sec-graph { padding: 6px 8px 8px; }
+.sub-sec-graph .sg { border: none; background: transparent; padding: 0; }
 
 /* 订阅制作 · 竖向三层图：复用流向的 .fn/.fnbox/.ficon/.fedge/.flowtip/.flowbar，
    这里只放竖向布局与「亮/暗」两态（亮 = 已勾选/已写进订阅） */
