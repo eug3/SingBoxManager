@@ -3058,28 +3058,44 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .rab-check { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0; padding: 6px 8px; border: 1px solid #f5c2c7; border-radius: 6px; background: #fff5f5; font-size: 12px; color: #842029; }
 .rab-check input { margin-top: 2px; flex: 0 0 auto; }
 
-/* 共享编辑 · ③ 订阅制作：复用 ①② / VPS 的 .shp-col/.shp-hd/.shp-list/.shp-row/.vps-grid/.shp-io，
-   这里只补「上下堆叠、每段占满整行」与少量订阅专属行态（图需要横向空间，不能塞半宽列） */
-.sub-page { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 2px; }
-.sub-page .shp-col { flex: 0 0 auto; gap: 6px; }
-.sub-nodes { max-height: 220px; }
-.sub-subs { max-height: 240px; }
-.sub-row { cursor: pointer; }
-.sub-row.on { background: #eff8f2; }
-.sub-row.on:hover { background: #e7f5ec; }
-.sub-itemrow { cursor: default; }
-.sub-item-url { flex: 1 1 auto; min-width: 0; }
-.sub-tpl { width: 100%; box-sizing: border-box; resize: vertical; }
+/* 共享编辑 · ③ 订阅制作：左 drag 源 / 右画布+预览；复用 .shp-col/.shp-hd/.shp-row/.vps-grid/.shp-io */
+.sub-cols { display: flex; gap: 12px; align-items: stretch; flex: 1 1 auto; min-height: 0; }
+.sub-left { flex: 0 0 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.sub-right { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 2px; }
+.sub-leftlist { max-height: 300px; }
+.sub-src { cursor: grab; }
+.sub-src:active { cursor: grabbing; }
+.sub-src.indraft { opacity: .55; }
+.sub-src .spacer { flex: 1 1 auto; }
+.sub-newgroup { width: 130px; }
+.sub-newtype { font-size: 11px; padding: 3px 5px; border: 1px solid #cbd5e1; border-radius: var(--radius-xs); background: #fff; font-family: var(--mono); }
+.sub-urlinput { flex: 1 1 auto; min-width: 0; font-size: 11px; }
 .sub-tplrow { flex-wrap: wrap; }
 .sub-tplrow .spacer { flex: 1 1 auto; }
 .sub-file { position: relative; cursor: pointer; }
 .sub-warn { background: #fff8e1; border-left: 3px solid #f59e0b; color: #92400e; }
-.sub-url { display: flex; align-items: center; gap: 6px; }
-.sub-url input { flex: 1 1 auto; min-width: 0; }
 a.mini { display: inline-block; text-decoration: none; line-height: normal; }
-/* 图段：段外壳已由 .shp-col 提供，去掉图组件自带的边框/底色避免双层框 */
-.sub-sec-graph { padding: 6px 8px 8px; }
-.sub-sec-graph .sg { border: none; background: transparent; padding: 0; }
+.sub-subs { max-height: 220px; }
+.sub-itemrow { cursor: default; }
+.sub-item-url { flex: 1 1 auto; min-width: 0; }
+
+/* 画布 drop 区 */
+.sub-canvas { gap: 8px; }
+.sub-canvas.over, .sub-nodes-drop.over, .sub-group.over { outline: 2px dashed var(--acc); outline-offset: -2px; background: #f2faf5; }
+.sub-group { border: 1px solid var(--line); border-radius: 4px; background: #fff; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; }
+.sub-group-hd { display: flex; align-items: center; gap: 8px; }
+.sub-group-hd .spacer { flex: 1 1 auto; }
+.sub-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.sub-bucket { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: #4b5aa8; background: #eef1fb; border: 1px solid #d8ddf3; border-radius: 3px; padding: 1px 5px; font-family: var(--mono); }
+.sub-member { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; color: #1f3b5b; background: #f0f7ff; border: 1px solid #cfe0f4; border-radius: 3px; padding: 1px 6px; font-family: var(--mono); }
+.sub-member.node { background: #eff8f2; border-color: #b7e3cd; color: #0d7a4f; }
+.sub-x { border: none; background: none; color: #98a4b3; cursor: pointer; font-size: 11px; line-height: 1; padding: 0 1px; }
+.sub-x:hover { color: var(--bad); }
+.sub-nodes-drop { border: 1px dashed #d7dfea; border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; background: #fbfdff; }
+.sub-nodes-hd { padding-bottom: 2px; }
+.sub-monaco { height: 380px; min-height: 0; display: flex; }
+.sub-right .sg { border: none; background: transparent; padding: 0; }
+@media (max-width: 900px) { .sub-cols { flex-direction: column; } .sub-left { flex: 0 0 auto; } }
 
 /* 订阅制作 · 竖向三层图：复用流向的 .fn/.fnbox/.ficon/.fedge/.flowtip/.flowbar，
    这里只放竖向布局与「亮/暗」两态（亮 = 已勾选/已写进订阅） */

@@ -37,13 +37,17 @@ import { VpsItem, VpsService } from './vps.service';
 import { buildVpsReqFromPoolNode } from './vps-model';
 import {
   EMPTY_TEMPLATE,
-  buildSubscribeConfig,
   randomSubscribeName,
   templateFromJson,
   validateSubscribeName,
 } from './shared-subscribe-model';
 import { SubscribeItem, SubscribeService } from './subscribe.service';
 import { SubscribeGraph } from './subscribe-graph';
+import { MonacoEditorComponent } from './monaco-editor';
+import {
+  ComposeDraft, addGroup, addMember, addNode, addRule, composeSubscribeConfig, emptyDraft,
+  removeGroup, removeMember, removeNode, removeRuleSet, setGroupType,
+} from './subscribe-compose-model';
 import { ToastService } from './toast.service';
 
 /** 左栏「当前路由节点」行 */
@@ -84,7 +88,7 @@ interface RouterView {
 @Component({
   selector: 'app-shared-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RuleApplyBatchDialog, BucketPicker, SubscribeGraph],
+  imports: [RuleApplyBatchDialog, BucketPicker, SubscribeGraph, MonacoEditorComponent],
   templateUrl: './shared-panel.html',
 })
 export class SharedPanel implements OnInit {
@@ -610,13 +614,21 @@ export class SharedPanel implements OnInit {
 
   /* ── 子页③：订阅制作（用共享节点生成一份远程配置，存到存储里给客户端当订阅） ── */
 
-  /** 勾选的池节点 id 集合 */
-  readonly subSelected = signal<Set<string>>(new Set());
+  /** 右侧画布草稿：拖进来的节点 + 分组（含手动添加） */
+  readonly subDraft = signal<ComposeDraft>(emptyDraft());
+  /** 预览切换：图形 / Monaco JSON */
+  readonly subView = signal<'graph' | 'json'>('graph');
+  /** Monaco 里的 JSON 文本（保存时的最终产物） */
+  readonly subJson = signal('');
+  readonly subNewGroup = signal('');
+  readonly subNewGroupType = signal<'selector' | 'urltest'>('selector');
+  /** 拖拽悬停落点：'canvas' | 'nodes' | 分组 tag */
+  readonly subDropOver = signal('');
   readonly subName = signal('');
   /** 模板文本（空 = 内置最小模板）；本地暂存，避免每次重贴 */
   readonly subTemplate = signal(storageGet(SUB_TEMPLATE_KEY) ?? '');
   readonly subPreview = signal('');
-  /** 预览对象的原始结构（给竖向三层图用） */
+  /** 组合出的配置对象（给竖向三层图用） */
   readonly subPreviewObj = signal<AnyObj | null>(null);
   readonly subWarnings = signal<string[]>([]);
   readonly subErr = signal('');
@@ -627,29 +639,129 @@ export class SharedPanel implements OnInit {
   /** 最近一次保存得到的公开 URL */
   readonly subUrl = signal('');
 
-  /** 竖向三层图的数据源：池里全部节点（含 endpoint，图标/连线在图组件里算）+ 共享规则池 */
-  readonly subGraphNodes = computed(() => this.pool.nodesList());
-  readonly subGraphRules = computed(() => this.pool.rules().map((r) => ({ group: r.group, refs: r.refs ?? [] })));
-
-  /** 能进 outbounds 的池节点（endpoint 类型如 masque-client 不能直接当 outbound，订阅暂不支持） */
-  readonly subCandidates = computed(() => this.poolNodes().filter((n) => n.kind === 'outbound'));
+  /** 左侧 drag 源：共享节点（仅 outbound）与共享规则 */
+  readonly subLeftNodes = computed(() => this.poolNodes().filter((n) => n.kind === 'outbound'));
+  readonly subLeftRules = computed(() => this.pool.rules().map((r) => ({ group: r.group, refs: r.refs ?? [] })));
   readonly subSkippedEndpoints = computed(() => this.poolNodes().filter((n) => n.kind !== 'outbound').length);
-  readonly subSelectedCount = computed(() => this.subSelected().size);
+  /** 图的数据源 = 草稿（不是整池） */
+  readonly subGraphNodes = computed(() => this.subDraft().nodes);
+  readonly subGraphRules = computed(() => this.subDraft().groups.map((g) => ({ group: g.tag, refs: g.ruleSets })));
+  readonly subGraphSelected = computed(() => new Set(this.subDraft().nodes.map((n) => n.id)));
+  readonly subInDraft = (tag: string): boolean =>
+    this.subDraft().nodes.some((n) => n.tag === tag) || this.subDraft().groups.some((g) => g.tag === tag);
 
-  toggleSubNode(id: string, on: boolean): void {
-    this.subSelected.update((set) => {
-      const next = new Set(set);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-    this.subErr.set('');
+  /* ── 拖拽 ── */
+  onSubNodeDragStart(n: PoolNode, ev: DragEvent): void {
+    ev.dataTransfer?.setData('application/x-sbm-node', n.id);
+    ev.dataTransfer?.setData('text/plain', n.tag);
+    if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'copy';
+  }
+  onSubRuleDragStart(r: { group: string; refs: string[] }, ev: DragEvent): void {
+    ev.dataTransfer?.setData('application/x-sbm-rule', JSON.stringify(r));
+    ev.dataTransfer?.setData('text/plain', r.group);
+    if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'copy';
+  }
+  private readSubDrag(ev: DragEvent): { nodeId?: string; rule?: { group: string; refs: string[] } } {
+    const dt = ev.dataTransfer;
+    if (!dt) return {};
+    const nid = dt.getData('application/x-sbm-node');
+    if (nid) return { nodeId: nid };
+    const raw = dt.getData('application/x-sbm-rule');
+    if (raw) {
+      try { return { rule: JSON.parse(raw) as { group: string; refs: string[] } }; } catch { return {}; }
+    }
+    return {};
+  }
+  onSubCanvasDragOver(ev: DragEvent): void {
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy';
+    this.subDropOver.set('canvas');
+  }
+  onSubCanvasDrop(ev: DragEvent): void {
+    ev.preventDefault();
+    this.subDropOver.set('');
+    const d = this.readSubDrag(ev);
+    if (d.nodeId) this.addPoolNodeById(d.nodeId);
+    else if (d.rule) this.applySubRule(d.rule);
+  }
+  onSubGroupDragOver(tag: string, ev: DragEvent): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy';
+    this.subDropOver.set(tag);
+  }
+  onSubGroupDrop(tag: string, ev: DragEvent): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.subDropOver.set('');
+    const d = this.readSubDrag(ev);
+    if (d.nodeId) {
+      const n = this.poolNodes().find((x) => x.id === d.nodeId);
+      if (!n) return;
+      let draft = this.subDraft();
+      if (!draft.nodes.some((x) => x.tag === n.tag)) draft = addNode(draft, { id: n.id, tag: n.tag, kind: n.kind, node: n.node }).draft;
+      const r = addMember(draft, tag, n.tag);
+      if (!r.ok) { this.subErr.set(r.reason ?? ''); return; }
+      this.subDraft.set(r.draft);
+    } else if (d.rule) {
+      // 规则拖到已有分组 = 并入该分组的 rule_set
+      const g = this.subDraft().groups.find((x) => x.tag === tag);
+      if (!g) return;
+      const merged = [...new Set([...g.ruleSets, ...(d.rule.refs ?? [])])];
+      this.subDraft.set({ ...this.subDraft(), groups: this.subDraft().groups.map((x) => (x.tag === tag ? { ...x, ruleSets: merged } : x)) });
+    }
+    this.refreshSubPreview();
+  }
+  onSubDragLeave(): void {
+    this.subDropOver.set('');
   }
 
-  toggleAllSubNodes(on: boolean): void {
-    this.subSelected.set(on ? new Set(this.subCandidates().map((n) => n.id)) : new Set());
+  /* ── 草稿操作 ── */
+  addPoolNodeById(id: string): void {
+    const n = this.poolNodes().find((x) => x.id === id);
+    if (!n) return;
+    const r = addNode(this.subDraft(), { id: n.id, tag: n.tag, kind: n.kind, node: n.node });
+    if (!r.added) { this.subErr.set(r.reason ?? ''); return; }
+    this.subDraft.set(r.draft);
     this.subErr.set('');
+    this.refreshSubPreview();
   }
+  applySubRule(rule: { group: string; refs: string[] }): void {
+    const r = addRule(this.subDraft(), rule);
+    if (!r.added) { this.subErr.set(r.reason ?? ''); return; }
+    this.subDraft.set(r.draft);
+    this.subErr.set('');
+    this.refreshSubPreview();
+  }
+  addAllSubNodes(): void {
+    let draft = this.subDraft();
+    for (const n of this.subLeftNodes()) draft = addNode(draft, { id: n.id, tag: n.tag, kind: n.kind, node: n.node }).draft;
+    this.subDraft.set(draft);
+    this.refreshSubPreview();
+  }
+  addAllSubRules(): void {
+    let draft = this.subDraft();
+    for (const r of this.subLeftRules()) draft = addRule(draft, r).draft;
+    this.subDraft.set(draft);
+    this.refreshSubPreview();
+  }
+  manualAddSubGroup(): void {
+    const r = addGroup(this.subDraft(), this.subNewGroup(), this.subNewGroupType());
+    if (!r.ok) { this.subErr.set(r.reason ?? ''); return; }
+    this.subDraft.set(r.draft);
+    this.subNewGroup.set('');
+    this.subErr.set('');
+    this.refreshSubPreview();
+  }
+  removeSubNode(tag: string): void { this.subDraft.set(removeNode(this.subDraft(), tag)); this.refreshSubPreview(); }
+  removeSubGroup(tag: string): void { this.subDraft.set(removeGroup(this.subDraft(), tag)); this.refreshSubPreview(); }
+  removeSubMember(g: string, m: string): void { this.subDraft.set(removeMember(this.subDraft(), g, m)); this.refreshSubPreview(); }
+  removeSubRuleSet(g: string, b: string): void { this.subDraft.set(removeRuleSet(this.subDraft(), g, b)); this.refreshSubPreview(); }
+  setSubGroupType(g: string, t: string): void {
+    this.subDraft.set(setGroupType(this.subDraft(), g, t === 'urltest' ? 'urltest' : 'selector'));
+    this.refreshSubPreview();
+  }
+  clearSubDraft(): void { this.subDraft.set(emptyDraft()); this.refreshSubPreview(); }
 
   randomSubNameInput(): void {
     this.subName.set(randomSubscribeName(16));
@@ -660,9 +772,8 @@ export class SharedPanel implements OnInit {
   onSubTemplateInput(v: string): void {
     this.subTemplate.set(v);
     storageSetJson(SUB_TEMPLATE_KEY, v);
-    this.subPreview.set('');
-    this.subPreviewObj.set(null);
     this.subErr.set('');
+    this.refreshSubPreview();
   }
 
   async importSubTemplate(ev: Event): Promise<void> {
@@ -690,14 +801,13 @@ export class SharedPanel implements OnInit {
     this.toast.ok('已恢复内置最小模板');
   }
 
-  /** 模板下拉：builtin=清空自定义模板；custom=有则保留、没有则聚焦到粘贴框 */
   onSubTemplateSelect(v: string): void {
     if (v === 'builtin') {
       if (this.subTemplate().trim()) this.resetSubTemplate();
       return;
     }
     if (!this.subTemplate().trim()) {
-      this.subErr.set('已切到自定义模板：请在下方粘贴一份完整的 sing-box 客户端 config JSON，或点「导入 JSON」');
+      this.subErr.set('已切到自定义模板：请点「导入 JSON」或切到 JSON 视图粘贴');
     }
   }
 
@@ -708,23 +818,35 @@ export class SharedPanel implements OnInit {
     return templateFromJson(text);
   }
 
-  /** 生成订阅配置（预览/保存共用） */
-  private buildSubConfig(): { ok: boolean; config?: Record<string, unknown>; warnings: string[]; reason?: string } {
+  /** 组合草稿 → 配置；同步图与 Monaco 文本 */
+  private refreshSubPreview(): void {
     const tpl = this.subTemplateObj();
-    if (!tpl.ok || !tpl.template) return { ok: false, warnings: [], reason: tpl.reason ?? '模板不可用' };
-    const rows = this.poolNodes().filter((n) => n.kind === 'outbound' && this.subSelected().has(n.id));
-    const r = buildSubscribeConfig(tpl.template, rows.map((n) => ({ tag: n.tag, node: n.node })));
-    this.subPreviewObj.set(r.ok && r.config ? (r.config as AnyObj) : null);
-    if (r.ok && r.config) this.subPreview.set(JSON.stringify(r.config, null, 2));
+    if (!tpl.ok || !tpl.template) {
+      this.subPreviewObj.set(null);
+      this.subWarnings.set([]);
+      return;
+    }
+    const r = composeSubscribeConfig(tpl.template as AnyObj, this.subDraft(), this.subBase() || undefined);
+    this.subPreviewObj.set(r.ok && r.config ? r.config : null);
     this.subWarnings.set(r.warnings ?? []);
-    return { ok: r.ok, config: r.config, warnings: r.warnings ?? [], reason: r.reason };
+    if (r.ok && r.config) {
+      const text = JSON.stringify(r.config, null, 2);
+      this.subJson.set(text);
+      this.subPreview.set(text);
+    }
   }
 
   buildSubPreview(): void {
     this.subErr.set('');
     this.subUrl.set('');
-    const r = this.buildSubConfig();
-    if (!r.ok) this.subErr.set(r.reason ?? '生成失败');
+    this.refreshSubPreview();
+    if (!this.subPreviewObj()) this.subErr.set('组合失败：检查模板与分组');
+  }
+
+  /** Monaco 编辑：JSON 文本即最终产物（图仍按草稿画） */
+  onSubJsonChange(v: string): void {
+    this.subJson.set(v);
+    this.subPreview.set(v);
   }
 
   async saveSubscription(overwrite: boolean): Promise<void> {
@@ -736,14 +858,20 @@ export class SharedPanel implements OnInit {
       this.subErr.set(nameCheck.reason ?? '名字不合法');
       return;
     }
-    const built = this.buildSubConfig();
-    if (!built.ok || !built.config) {
-      this.subErr.set(built.reason ?? '生成失败');
+    let config: unknown;
+    try {
+      config = JSON.parse(this.subJson() || '{}');
+    } catch (e) {
+      this.subErr.set(`JSON 不合法：${errMsg(e)}`);
+      return;
+    }
+    if (!config || typeof config !== 'object' || !Array.isArray((config as AnyObj)['outbounds'])) {
+      this.subErr.set('配置缺少 outbounds：先拖节点/分组或生成预览');
       return;
     }
     this.subSaving.set(true);
     try {
-      const res = await this.subs.save({ name, config: built.config, overwrite });
+      const res = await this.subs.save({ name, config, overwrite });
       this.subUrl.set(res.url);
       this.toast.ok(overwrite ? `已覆盖订阅「${res.name}」` : `已创建订阅「${res.name}」`);
       await this.loadSubscriptions();
