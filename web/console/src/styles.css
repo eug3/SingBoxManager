@@ -3065,6 +3065,9 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 /* 两栏里的每一段只占自己内容的高度（.shp-col 默认 flex:1 1 0 在竖排容器里会把每段拉长留白）；
    超高时靠 .sub-left/.sub-right 自身滚动 */
 .sub-left > .shp-col, .sub-right > .shp-col { flex: 0 0 auto; }
+/* 段内子块（段头 / 画布 / 预览图 / 动作行）之间留出竖向间距；.shp-col 本身没有 gap，不加会贴在一起 */
+.sub-left .shp-col > *, .sub-right .shp-col > * { min-width: 0; }
+.sub-left .shp-col, .sub-right .shp-col { gap: 8px; }
 .sub-leftlist { max-height: 300px; }
 /* 左侧拖拽列表：节点名 / 规则组名一律单行，超长用 …… 省略（悬停 title 看全名），不换行、不挤掉右侧按钮 */
 .sub-src .shp-tag { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
@@ -3077,6 +3080,8 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .sub-src .spacer { flex: 1 1 auto; }
 .sub-newgroup { width: 130px; }
 .sub-newtype { font-size: 11px; padding: 3px 5px; border: 1px solid #cbd5e1; border-radius: var(--radius-xs); background: #fff; font-family: var(--mono); }
+/* 预览图/编辑器与它下面那排动作按钮之间再松一点（段内 gap 8px + 这里的 6px = 14px） */
+.sub-right .shp-io-actions { margin-top: 6px; }
 .sub-tplrow { flex-wrap: wrap; }
 .sub-tplrow .spacer { flex: 1 1 auto; }
 .sub-file { position: relative; cursor: pointer; }
