@@ -3099,6 +3099,9 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .sub-tplrow { flex-wrap: wrap; }
 .sub-tplrow .spacer { flex: 1 1 auto; }
 .sub-file { position: relative; cursor: pointer; }
+.sub-tpl { width: 100%; box-sizing: border-box; resize: vertical; font-size: 11.5px; font-family: var(--mono); }
+.sub-tplmeta { display: flex; align-items: center; gap: 8px; }
+.sub-tplmeta .spacer { flex: 1 1 auto; }
 .sub-warn { background: #fff8e1; border-left: 3px solid #f59e0b; color: #92400e; }
 a.mini { display: inline-block; text-decoration: none; line-height: normal; }
 .sub-subs { max-height: 220px; }
@@ -3123,6 +3126,9 @@ a.mini { display: inline-block; text-decoration: none; line-height: normal; }
   border-radius: 3px; font-size: 9.5px; font-family: var(--mono); letter-spacing: .02em;
   color: #4b5aa8; background: #eef1fb; border: 1px solid #d8ddf3; flex: 0 0 auto; }
 .sub-io.out { color: #0d7a4f; background: #eff8f2; border-color: #b7e3cd; }
+/* 缺失（模板里有、池/存储里没有）：红色标记 */
+.sub-member.miss, .sub-bucket.miss { color: #b3261e; background: #fdecea; border-color: #f3c2bd; }
+.sub-missbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 0 2px; }
 .sub-io.orphan { color: #9a6a0b; background: #fdf3e2; border-color: #f0dcc0; }
 .sub-bucket { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: #4b5aa8; background: #eef1fb; border: 1px solid #d8ddf3; border-radius: 3px; padding: 1px 5px; font-family: var(--mono); }
 .sub-member { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; color: #1f3b5b; background: #f0f7ff; border: 1px solid #cfe0f4; border-radius: 3px; padding: 1px 6px; font-family: var(--mono); }
@@ -3152,6 +3158,11 @@ a.mini { display: inline-block; text-decoration: none; line-height: normal; }
 .sg .fn.m-card:not(.dim) .fnname { fill: #24405e; }
 .sg .fn.m-card:not(.dim) .ficon { color: #b8720f; }
 .sg .fn.m-tile:not(.dim) .fnbox { fill: #f0f7ff; stroke: #b9d0ee; }
+/* 缺失节点：红框红字（模板引用了但共享池里没有） */
+.sg .fn.node-tile.miss .fnbox { fill: #fdecea; stroke: #e98b84; stroke-dasharray: 3 2; }
+.sg .fn.node-tile.miss .ficon { color: #b3261e; opacity: .9; }
+.sg .fn.node-tile.miss .fnbadge { fill: #b3261e; font-weight: 600; }
+.sghint-miss { fill: #b3261e; }
 .sg .fn.m-tile:not(.dim) .ficon { opacity: 1; }
 .sg .fn.m-tile.live .fnbox { fill: #f0f7ff; stroke: #b9d0ee; }
 .sg .fn.m-tile.live .ficon { opacity: 1; }

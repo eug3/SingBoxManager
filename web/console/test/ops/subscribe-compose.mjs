@@ -216,4 +216,69 @@ const tpl = () => ({
   ok('无分组配置：草稿为空并告警', flat.draft.groups.length === 0 && flat.warnings.some((w) => w.includes('selector')));
 }
 
+// 模板 → 画布：按模板补分组、组员自动对上共享节点、缺的标出来
+{
+  const tplCfg = {
+    outbounds: [
+      { type: 'selector', tag: 'GLOBAL', outbounds: ['n1', 'ghost-node'] },
+      { type: 'selector', tag: '🚀 节点选择', outbounds: ['n1'] },
+      { type: 'vless', tag: 'n1', server: 'a.example.com' },
+      { type: 'direct', tag: 'DIRECT' },
+    ],
+    route: {
+      rule_set: [{ type: 'remote', tag: 'rs-a', url: 'https://r/rs-a.srs' }],
+      rules: [{ rule_set: ['rs-a'], outbound: 'GLOBAL' }, { rule_set: ['rs-a'], outbound: '🚀 节点选择' }],
+      final: '🚀 节点选择',
+    },
+  };
+  const pool = [{ id: 'n1', tag: 'n1', kind: 'outbound', node: { type: 'vless', tag: 'n1', server: 'a.example.com' } }];
+
+  // 空画布 + 模板 → 两个分组都建出来，n1 自动落成节点，ghost-node 留着当缺失成员
+  const m1 = m.mergeTemplateGroups(m.emptyDraft(), tplCfg, pool);
+  ok('按模板补分组：两个分组都建出来', m1.addedGroups.join(',') === 'GLOBAL,🚀 节点选择', JSON.stringify(m1.addedGroups));
+  ok('按模板补分组：对得上共享池的节点自动加入', m1.addedNodes.join(',') === 'n1', JSON.stringify(m1.addedNodes));
+  ok('按模板补分组：对不上的成员保留（画布标红）', m1.draft.groups[0].members.join(',') === 'n1,ghost-node');
+  ok('按模板补分组：分组 in 规则集来自模板 route', m1.draft.groups[0].ruleSets.join(',') === 'rs-a');
+
+  // 已有同名分组保留用户改动，只补缺
+  const existing = { nodes: [], groups: [{ tag: 'GLOBAL', type: 'urltest', members: ['n2'], ruleSets: [] }] };
+  const m2 = m.mergeTemplateGroups(existing, tplCfg, pool);
+  ok('已存在的同名分组不被覆盖',
+    m2.addedGroups.join(',') === '🚀 节点选择' && m2.draft.groups.find((g) => g.tag === 'GLOBAL').type === 'urltest'
+    && m2.draft.groups.find((g) => g.tag === 'GLOBAL').members.join(',') === 'n2', JSON.stringify(m2.addedGroups));
+
+  // 组合时缺失成员被剔除（配置必须合法），并给告警
+  const composed = m.composeSubscribeConfig(tplCfg, m1.draft, 'https://r/');
+  const global = composed.config.outbounds.find((o) => o.tag === 'GLOBAL');
+  ok('缺失成员已从 outbounds 剔除（配置合法）', global.outbounds.join(',') === 'n1', JSON.stringify(global.outbounds));
+  ok('缺失成员有告警', composed.warnings.some((w) => w.includes('ghost-node')), JSON.stringify(composed.warnings));
+  ok('模板里指向 GLOBAL 的规则不再被丢弃',
+    composed.config.route.rules.some((r) => r.outbound === 'GLOBAL' && (r.rule_set || []).join(',') === 'rs-a'),
+    JSON.stringify(composed.config.route.rules));
+
+  // draftFromConfig 指定共享池：池里没有的节点不落成节点定义
+  const d = m.draftFromConfig(tplCfg, { poolNodeTags: new Set(['n1']) });
+  ok('draftFromConfig 只收池里的节点', d.draft.nodes.map((n) => n.tag).join(',') === 'n1');
+  ok('draftFromConfig 对池外节点告警', d.warnings.some((w) => w.includes('ghost-node')));
+}
+
+// 内建出站（DIRECT/REJECT）可以当组成员，不能被当成缺失剔除
+{
+  const cfg = {
+    outbounds: [
+      { type: 'selector', tag: 'G', outbounds: ['n1', 'DIRECT', 'REJECT'] },
+      { type: 'vless', tag: 'n1', server: 'a.example.com' },
+      { type: 'direct', tag: 'DIRECT' },
+      { type: 'block', tag: 'REJECT' },
+    ],
+    route: { rules: [{ rule_set: ['rs-a'], outbound: 'G' }], final: 'G' },
+  };
+  const { draft } = m.draftFromConfig(cfg);
+  const r = m.composeSubscribeConfig(cfg, draft, 'https://r/');
+  const g = r.config.outbounds.find((o) => o.tag === 'G');
+  ok('内建出站保留为组成员', g.outbounds.join(',') === 'n1,DIRECT,REJECT', JSON.stringify(g.outbounds));
+  ok('内建出站不再报缺失', !r.warnings.some((w) => w.includes('DIRECT') || w.includes('REJECT')), JSON.stringify(r.warnings));
+  ok('内建出站本身出现在 outbounds 里', r.config.outbounds.some((o) => o.tag === 'DIRECT') && r.config.outbounds.some((o) => o.tag === 'REJECT'));
+}
+
 export const results = out;

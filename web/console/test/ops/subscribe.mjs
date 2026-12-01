@@ -258,6 +258,19 @@ export const results = out;
   ok('图：节点上的 viaGroups 来自连线', g1.nodes.find((x) => x.tag === 'n1').viaGroups.join(',') === '🚀 节点选择');
   ok('图：规则集总数 = 池内 ∪ 模板自带（a,b,tpl,cn,x）', g1.stats.buckets === 5, String(g1.stats.buckets));
 
+  // 草稿里有、组合配置里被剔除的缺失成员也要留在图上（红色），不能悄悄消失
+  const gm2 = await import('../../.test-build/subscribe-graph-model.mjs');
+  const gMiss = gm2.buildSubscribeGraph({
+    rules: [{ group: 'G', refs: [] }],
+    nodes: [{ id: 'n1', tag: 'n1', kind: 'outbound', node: { type: 'vless', tag: 'n1' } }],
+    selectedIds: new Set(['n1']),
+    config: { outbounds: [{ type: 'selector', tag: 'G', outbounds: ['n1'] }, { type: 'vless', tag: 'n1' }, { type: 'direct', tag: 'DIRECT' }], route: { rules: [], final: 'G' } },
+    members: [{ group: 'G', nodes: ['n1', 'ghost'] }],
+  });
+  ok('缺失成员保留在图数据里（画布画红）', gMiss.rules[0].members.join(',') === 'n1,ghost', JSON.stringify(gMiss.rules[0].members));
+  // 画布上红方格的排布由组件按 rules[].members 直接画（不走 links），这里只确认数据没丢
+  ok('缺失成员不影响已定义节点的连线', gMiss.links.some((l) => l.node === 'n1'), JSON.stringify(gMiss.links));
+
   const empty = gm.buildSubscribeGraph({ rules: [], nodes: [], selectedIds: new Set(), config: null });
   ok('图：空池不炸', empty.rules.length === 0 && empty.nodes.length === 0 && empty.stats.buckets === 0);
   ok('图：卡片标签/徽标', gm.ruleCardLabel('🚀 节点选择').length > 0 && gm.ruleCardBadge('🚀 节点选择', cfg) === '手动' && gm.ruleCardBadge('♻️ 自动选择', cfg) === '延迟排序');

@@ -9,7 +9,7 @@
     <span class="fstat">连通 <b>{{ lay().stats.linked }}</b></span>
     <span class="fhint">
       ① 计算机 → ③ 分组（in 规则集，一个桶一格 · 悬停看名字）→ ⑤ 该组的出口节点（out）·
-      同一节点可挂在多个分组下面
+      同一节点可挂在多个分组下面；<span class="sghint-miss">红色 = 该节点不在共享池里</span>
     </span>
     @if (graph().extraBuckets.length) {
       <span class="fhint">模板另带 {{ graph().extraBuckets.length }} 个池外规则集</span>
@@ -80,7 +80,7 @@
 
       <!-- ⑤ 共享节点方格：协议着色同流向；勾选/写进订阅 = 亮，否则压暗 -->
       @for (t of lay().nodeTiles; track t.key) {
-        <g class="fn m-tile node-tile" [class.live]="t.on" [class.dim]="t.dim"
+        <g class="fn m-tile node-tile" [class.live]="t.on" [class.dim]="t.dim" [class.miss]="t.missing"
            (mouseenter)="showTip($event, t.tip)" (mouseleave)="clearTip()">
           <rect class="fnbox" [attr.x]="t.x" [attr.y]="t.y" [attr.width]="t.w" [attr.height]="t.h" rx="6" />
           <use class="ficon" [attr.class]="'ficon ' + t.tint" href="#sg-ico-node" [attr.x]="t.x + 7" [attr.y]="t.y + 4" width="16" height="16" />

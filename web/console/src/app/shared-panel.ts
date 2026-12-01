@@ -50,6 +50,7 @@ import { SubscribeGraph } from './subscribe-graph';
 import { MonacoEditorComponent } from './monaco-editor';
 import {
   ComposeDraft, addGroup, addNodeToGroup, addRule, addRuleSet, composeSubscribeConfig, draftFromConfig, emptyDraft,
+  mergeTemplateGroups,
   removeGroup, removeMember, removeRuleSet, setGroupType,
 } from './subscribe-compose-model';
 import { ToastService } from './toast.service';
@@ -915,6 +916,8 @@ export class SharedPanel implements OnInit {
     storageSetJson(SUB_TEMPLATE_KEY, v);
     this.subErr.set('');
     this.refreshSubPreview();
+    // 换了模板：图片按模板把缺的分组自动建出来（模板 route 用到的出口就不会被丢弃）
+    if (v.trim() && this.subDraft().groups.length === 0) this.applyTemplateGroups();
   }
 
   async importSubTemplate(ev: Event): Promise<void> {
@@ -1023,6 +1026,102 @@ export class SharedPanel implements OnInit {
     } finally {
       this.subSaving.set(false);
     }
+  }
+
+  /** 共享池里的节点 tag（判定成员是不是真实可用的共享节点） */
+  readonly subPoolNodeTags = computed(() => new Set(this.poolNodes().map((n) => n.tag)));
+  /** 存储里已有的规则桶名（判定规则集是否存在） */
+  private readonly bucketNames = computed(() => new Set(this.buckets().map((b) => b.name)));
+  /** 模板里 rule_set 定义的 tag → type（local 的不需要存储文件） */
+  private readonly templateRuleSetDefs = computed<Map<string, string>>(() => {
+    const text = this.subTemplate().trim();
+    if (!text) return new Map();
+    let cfg: AnyObj;
+    try {
+      cfg = JSON.parse(text) as AnyObj;
+    } catch {
+      return new Map();
+    }
+    const route = (cfg['route'] as AnyObj | undefined) ?? {};
+    const defs = Array.isArray(route['rule_set']) ? (route['rule_set'] as AnyObj[]) : [];
+    return new Map(defs.map((d) => [String(d['tag'] ?? ''), String(d['type'] ?? 'remote')]));
+  });
+
+  /** 模板里的内建出站 tag（DIRECT / REJECT / dns 等）：它们本来就合法，不算缺节点 */
+  private readonly templateBuiltinTags = computed<Set<string>>(() => {
+    const text = this.subTemplate().trim();
+    if (!text) return new Set();
+    let cfg: AnyObj;
+    try {
+      cfg = JSON.parse(text) as AnyObj;
+    } catch {
+      return new Set();
+    }
+    const obs = Array.isArray(cfg['outbounds']) ? (cfg['outbounds'] as AnyObj[]) : [];
+    return new Set(
+      obs
+        .filter((o) => ['direct', 'block', 'dns'].includes(String(o['type'] ?? '').toLowerCase()))
+        .map((o) => String(o['tag'] ?? ''))
+        .filter(Boolean),
+    );
+  });
+
+  /** 画布上「找不到对应节点/分组」的成员 tag（红色） */
+  readonly subMissingNodes = computed<Set<string>>(() => {
+    const draft = this.subDraft();
+    const groupTags = new Set(draft.groups.map((g) => g.tag));
+    const nodeTags = new Set(draft.nodes.map((n) => n.tag));
+    const builtin = this.templateBuiltinTags();
+    const out = new Set<string>();
+    for (const g of draft.groups) {
+      for (const m of g.members) {
+        if (groupTags.has(m) || nodeTags.has(m) || builtin.has(m)) continue;
+        out.add(m);
+      }
+    }
+    return out;
+  });
+
+  /** 画布上「存储里没有」的规则集 tag（红色）：local 定义不需要文件，其余要在桶清单里 */
+  readonly subMissingBuckets = computed<Set<string>>(() => {
+    const buckets = this.bucketNames();
+    const defs = this.templateRuleSetDefs();
+    const out = new Set<string>();
+    for (const g of this.subDraft().groups) {
+      for (const b of g.ruleSets) {
+        const type = defs.get(b);
+        if (type === 'local') continue; // 模板自带本地规则集，不依赖存储
+        if (!buckets.has(b)) out.add(b);
+      }
+    }
+    return out;
+  });
+
+  /** 成员是否缺失（模板里被引用但画布/共享池里没有） */
+  readonly subNodeMissing = (tag: string): boolean => this.subMissingNodes().has(tag);
+  /** 规则集是否缺失（存储里没有对应桶） */
+  readonly subBucketMissing = (tag: string): boolean => this.subMissingBuckets().has(tag);
+
+  /**
+   * 按当前模板把缺的分组补进画布（模板 route 里用到的出口不会再被丢弃）。
+   * 组员能对上共享节点的自动落成节点定义；对不上的保留并标红，等用户拖节点替换。
+   */
+  applyTemplateGroups(): void {
+    const tpl = this.subTemplateObj();
+    if (!tpl.ok || !tpl.template) {
+      this.subErr.set(tpl.reason ?? '模板不可用');
+      return;
+    }
+    const r = mergeTemplateGroups(this.subDraft(), tpl.template as AnyObj, this.poolNodes());
+    if (!r.addedGroups.length) {
+      this.toast.ok('模板里的分组都已经在画布上了');
+      return;
+    }
+    this.subDraft.set(r.draft);
+    this.subErr.set('');
+    this.refreshSubPreview();
+    const miss = r.addedGroups.length;
+    this.toast.ok(`已按模板补上 ${miss} 个分组${r.addedNodes.length ? `（含 ${r.addedNodes.length} 个共享节点）` : ''}`);
   }
 
   /** 把一份已保存的订阅读回画布（模板 = 它本身，节点/分组/规则集按配置反推） */

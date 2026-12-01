@@ -16,6 +16,8 @@ interface Box {
   icon: string;
   on: boolean;
   dim: boolean;
+  /** 缺定义（画成红色） */
+  missing?: boolean;
   chips?: string[];
 }
 
@@ -86,8 +88,8 @@ export class SubscribeGraph {
       const bucketsW = CARD_PAD * 2 + nb * TILE + (nb - 1) * TILE_GAP;
       const w = Math.max(titleW, bucketsW);
 
-      // 该卡自己的出口节点（去重、保持池内顺序）
-      const memberTags = [...new Set(r.members)].filter((t) => nodeByTag.has(t));
+      // 该卡自己的出口节点（去重；没有节点定义的也保留，画成红色「缺失」方格）
+      const memberTags = [...new Set(r.members)];
       const perRow = Math.max(1, Math.floor((w - CARD_PAD * 2 + N_GAP) / (N_TILE + N_GAP)));
       const nRows = Math.ceil(memberTags.length / perRow) || 0;
       const nodeBlockH = nRows ? NODE_BLOCK_GAP + nRows * N_TILE + (nRows - 1) * N_GAP : 0;
@@ -209,14 +211,20 @@ export class SubscribeGraph {
           const inRow = Math.min(c.memberTags.length - row * c.perRow, c.perRow);
           const rowW = inRow * N_TILE + (inRow - 1) * N_GAP;
           const rx = c.x + Math.round((c.w - rowW) / 2);
-          const n = nodeByTag.get(tag)!;
+          const n = nodeByTag.get(tag);
           const tx = rx + col * (N_TILE + N_GAP);
           const ty = blockTop + row * (N_TILE + N_GAP);
+          const missing = !n;
           nodeTiles.push({
             key: `${r.key}->${tag}`,
-            x: tx, y: ty, w: N_TILE, h: N_TILE, label: '', badge: protoBadge(n.type),
-            tip: `${tag}\n分组 ${r.group} 的出口（out）\n${protoBadge(n.type)} · ${n.server || '—'}`,
-            tint: protoTint(n.type), icon: '#ico-node', on, dim: !on,
+            x: tx, y: ty, w: N_TILE, h: N_TILE, label: '',
+            badge: missing ? '缺' : protoBadge(n!.type),
+            tip: missing
+              ? `${tag}\n分组 ${r.group} 的出口，但共享节点池里没有这个节点（红色）\n从左侧拖一个共享节点到该分组替换它`
+              : `${tag}\n分组 ${r.group} 的出口（out）\n${protoBadge(n!.type)} · ${n!.server || '—'}`,
+            tint: missing ? 'miss' : protoTint(n!.type),
+            icon: '#ico-node', on: on && !missing, dim: !on || missing,
+            missing,
           });
           if (row === 0) tileCxs.push(tx + N_TILE / 2);
         });

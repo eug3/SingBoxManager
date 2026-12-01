@@ -157,6 +157,48 @@ export function removeRuleSet(draft: ComposeDraft, groupTag: string, bucket: str
 }
 
 /**
+ * 把模板里的分组并进现有草稿：只补草稿里没有的分组（同名分组保留用户在画布上的改动）。
+ * 用于「换了模板 → 按模板把缺的分组建出来」，避免模板 route 里的出口因为画布没有同名分组而被丢弃。
+ * poolNodes 给了的话，组员里能对上共享节点的，顺手把节点定义也加进草稿（画布上就是可用节点）。
+ */
+export function mergeTemplateGroups(
+  draft: ComposeDraft,
+  config: AnyObj,
+  poolNodes: { id: string; tag: string; kind: 'outbound' | 'endpoint'; node: AnyObj }[] = [],
+): { draft: ComposeDraft; addedGroups: string[]; addedNodes: string[]; warnings: string[] } {
+  const parsed = draftFromConfig(config);
+  const poolByTag = new Map(poolNodes.map((n) => [n.tag, n]));
+  const haveGroups = new Set(draft.groups.map((g) => g.tag));
+  const haveNodes = new Set(draft.nodes.map((n) => n.tag));
+  const addedGroups: string[] = [];
+  const addedNodes: string[] = [];
+  const groups = [...draft.groups];
+  const nodes = [...draft.nodes];
+
+  for (const g of parsed.draft.groups) {
+    if (haveGroups.has(g.tag)) continue;
+    // 组员里能对上共享节点的先补节点定义；对不上的保留（画布标红），用户再拖节点替换
+    for (const m of g.members) {
+      if (haveNodes.has(m)) continue;
+      const pn = poolByTag.get(m);
+      if (!pn) continue;
+      nodes.push({ id: pn.id, tag: pn.tag, kind: pn.kind, node: pn.node });
+      haveNodes.add(m);
+      addedNodes.push(m);
+    }
+    groups.push({ tag: g.tag, type: g.type, members: [...g.members], ruleSets: [...g.ruleSets] });
+    haveGroups.add(g.tag);
+    addedGroups.push(g.tag);
+  }
+  return {
+    draft: { nodes, groups },
+    addedGroups,
+    addedNodes,
+    warnings: parsed.warnings,
+  };
+}
+
+/**
  * 从一份已保存的订阅配置反推画布草稿（「就着已有订阅修改」用）。
  *
  * 口径与 composeSubscribeConfig 对称：
@@ -166,7 +208,10 @@ export function removeRuleSet(draft: ComposeDraft, groupTag: string, bucket: str
  *   · 节点定义 = 其余出站（排除 direct/block/dns），且只保留被某个分组引用到的。
  * 反推不出来的（未被任何分组引用的节点、模板自有出站）给 warning，不静默丢。
  */
-export function draftFromConfig(config: AnyObj): { draft: ComposeDraft; warnings: string[] } {
+export function draftFromConfig(
+  config: AnyObj,
+  opts: { poolNodeTags?: ReadonlySet<string> } = {},
+): { draft: ComposeDraft; warnings: string[] } {
   const warnings: string[] = [];
   const outbounds = asArray(config['outbounds']).map(asObj).filter((o): o is AnyObj => !!o);
   const byTag = new Map<string, AnyObj>();
@@ -215,6 +260,11 @@ export function draftFromConfig(config: AnyObj): { draft: ComposeDraft; warnings
       warnings.push(`出站 ${tag} 没有被任何分组引用，画布里会忽略它`);
       continue;
     }
+    // 指定了共享池时，只有池里存在的节点才作为画布节点；其余留作「缺失成员」（画布标红，等用户拖入）
+    if (opts.poolNodeTags && !opts.poolNodeTags.has(tag)) {
+      warnings.push(`节点 ${tag} 不在共享节点池里，画布上标红：请从左侧拖一个共享节点替代它`);
+      continue;
+    }
     nodes.push({ id: tag, tag, kind: 'outbound', node: { ...clone(o) } });
   }
   // 组员里出现但配置里没有定义的 tag：保留在 members 里（画布会标红提示），并告警
@@ -248,7 +298,18 @@ export function composeSubscribeConfig(template: AnyObj, draft: ComposeDraft, fa
   // 节点只通过分组存在：只输出被至少一个分组引用的节点定义（同一节点被多个分组引用也只出一次）
   const usedTags = new Set(draft.groups.flatMap((g) => g.members));
   const nodeOut = draft.nodes.filter((n) => usedTags.has(n.tag)).map((n) => ({ ...clone(n.node), tag: n.tag }));
-  const groupOut = draft.groups.map((g) => ({ type: g.type, tag: g.tag, outbounds: [...g.members] }));
+  // 组成员只保留真实存在的（草稿节点或其它分组）；缺失成员从 outbounds 剔除并告警，
+  // 否则客户端会因为 outbounds 里有不存在的 tag 而启动失败
+  const groupTags = new Set(draft.groups.map((g) => g.tag));
+  // 模板自带的内建出站（DIRECT / REJECT / dns 等）也是合法成员
+  const builtinTags = new Set(builtin.map((o) => str(o['tag'])).filter(Boolean));
+  const knownMembers = new Set([...draft.nodes.map((n) => n.tag), ...groupTags, ...builtinTags]);
+  const groupOut = draft.groups.map((g) => {
+    const kept = g.members.filter((m) => knownMembers.has(m));
+    const lost = g.members.filter((m) => !knownMembers.has(m));
+    if (lost.length) warnings.push(`分组 ${g.tag} 的成员 ${lost.join('、')} 没有对应节点/分组，已从 outbounds 移除（画布上是红色的）`);
+    return { type: g.type, tag: g.tag, outbounds: kept };
+  });
   const outbounds = [...nodeOut, ...groupOut, ...builtin];
   const tags = new Set(outbounds.map((o) => str(o['tag'])));
 

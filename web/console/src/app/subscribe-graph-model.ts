@@ -131,9 +131,10 @@ export function buildSubscribeGraph(input: SubGraphInput): SubGraph {
     const inConfig = byTag.has(group);
     // 配置里这个组实际挂的桶（模板自带、池里没登记的也在这里出现）
     const cfgBuckets = cfg ? ruleSetsOfGroup(group, routeRules) : [];
+    const draftMembers = (input.members ?? []).find((m) => m.group === group)?.nodes ?? [];
     const memberNodes = cfg
-      ? groupLeaves(group, byTag, 0, new Set())
-      : ((input.members ?? []).find((m) => m.group === group)?.nodes ?? []).slice();
+      ? [...new Set([...groupLeaves(group, byTag, 0, new Set()), ...draftMembers])]
+      : [...draftMembers];
     for (const b of cfgBuckets) knownBuckets.add(b);
     const extra = cfgBuckets.filter((b) => !buckets.includes(b));
     rules.push({

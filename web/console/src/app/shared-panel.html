@@ -308,6 +308,7 @@
                 </div>
               </div>
             }
+          }
           } @empty {
             <div class="dim small">
               {{ nodeFilter().trim() ? '没有匹配「' + nodeFilter() + '」的共享节点。' : '共享池还是空的：左边勾选节点（或拖过来），也可从「🛰 远程 VPS」一键添加 client。' }}
@@ -637,6 +638,18 @@
               </span>
             </label>
           </div>
+          <!-- 模板正文：粘贴/查看当前模板；粘好即按模板把画布缺的分组自动补出来 -->
+          <textarea class="mono sub-tpl" rows="5" spellcheck="false"
+                    [value]="subTemplate()"
+                    (input)="onSubTemplateInput($any($event.target).value)"
+                    placeholder="粘贴一份完整的 sing-box 客户端 config JSON（或点上面「导入 JSON」）；粘贴后会自动按模板里的分组把下面画布补出来，缺的节点/规则集标红"></textarea>
+          @if (subTemplate().trim()) {
+            <div class="sub-tplmeta">
+              <span class="dim small">模板已载入 {{ subTemplate().length }} 字符</span>
+              <span class="spacer"></span>
+              <button class="mini" (click)="resetSubTemplate()">恢复内置最小模板</button>
+            </div>
+          }
         </section>
 
         <!-- 画布：drop 目标 -->
@@ -653,8 +666,17 @@
               <option value="urltest">urltest</option>
             </select>
             <button class="mini" (click)="manualAddSubGroup()">＋ 添加分组</button>
+            <button class="mini" (click)="applyTemplateGroups()" [disabled]="!subTemplate().trim()"
+                    title="按当前模板把 route 里用到、但画布上还没有的分组建出来">按模板补分组</button>
             <button class="mini" (click)="clearSubDraft()" [disabled]="!subDraft().nodes.length && !subDraft().groups.length">清空</button>
           </div>
+          @if (subMissingNodes().size || subMissingBuckets().size) {
+            <div class="sub-missbar">
+              @if (subMissingNodes().size) { <span class="sub-io orphan">缺节点 {{ subMissingNodes().size }}</span> }
+              @if (subMissingBuckets().size) { <span class="sub-io orphan">缺规则集 {{ subMissingBuckets().size }}</span> }
+              <span class="dim small">红色 = 模板里有、共享池/存储里没有：从左侧拖对应的节点或规则集替换掉即可</span>
+            </div>
+          }
 
           @if (!subDraft().groups.length) {
             <div class="dim small sub-empty">
@@ -679,7 +701,8 @@
               <div class="sub-chips">
                 <span class="sub-io" title="入：这组要匹配的规则集（rule_set）">in</span>
                 @for (b of g.ruleSets; track b) {
-                  <span class="sub-bucket">{{ b }}<button class="sub-x" (click)="removeSubRuleSet(g.tag, b)" title="移除规则集">×</button></span>
+                  <span class="sub-bucket" [class.miss]="subBucketMissing(b)"
+                        [title]="subBucketMissing(b) ? '规则集 ' + b + ' 在存储里没有对应桶（红色）' : b">{{ b }}<button class="sub-x" (click)="removeSubRuleSet(g.tag, b)" title="移除规则集">×</button></span>
                 } @empty {
                   <span class="dim small">无规则集（拖共享规则到此并入）</span>
                 }
@@ -687,7 +710,8 @@
               <div class="sub-chips">
                 <span class="sub-io out" title="出：这组的出口节点">out</span>
                 @for (m of g.members; track m) {
-                  <span class="sub-member">{{ m }}<button class="sub-x" (click)="removeSubMember(g.tag, m)" title="移除成员">×</button></span>
+                  <span class="sub-member" [class.miss]="subNodeMissing(m)"
+                        [title]="subNodeMissing(m) ? '节点 ' + m + ' 不在共享节点池里（红色）：从左侧拖一个共享节点替换' : m">{{ m }}<button class="sub-x" (click)="removeSubMember(g.tag, m)" title="移除成员">×</button></span>
                 } @empty {
                   <span class="dim small">拖节点到此卡 = 加为出口（同一节点可拖进多个分组）</span>
                 }
