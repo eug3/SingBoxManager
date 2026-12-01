@@ -45,8 +45,8 @@ import { SubscribeItem, SubscribeService } from './subscribe.service';
 import { SubscribeGraph } from './subscribe-graph';
 import { MonacoEditorComponent } from './monaco-editor';
 import {
-  ComposeDraft, addGroup, addMember, addNode, addRule, composeSubscribeConfig, emptyDraft,
-  addRuleSet, removeGroup, removeMember, removeNode, removeRuleSet, setGroupType,
+  ComposeDraft, addGroup, addNodeToGroup, addRule, addRuleSet, composeSubscribeConfig, emptyDraft,
+  removeGroup, removeMember, removeRuleSet, setGroupType,
 } from './subscribe-compose-model';
 import { ToastService } from './toast.service';
 
@@ -622,6 +622,8 @@ export class SharedPanel implements OnInit {
   /** Monaco 里的 JSON 文本（保存时的最终产物） */
   readonly subJson = signal('');
   readonly subNewGroup = signal('');
+  /** 左栏「＋ / 全部加入」的目标分组（点分组卡标题选中） */
+  readonly subActiveGroup = signal('');
   readonly subNewGroupType = signal<'selector' | 'urltest'>('selector');
   /** 拖拽悬停落点：'canvas' | 'nodes' | 分组 tag */
   readonly subDropOver = signal('');
@@ -651,6 +653,10 @@ export class SharedPanel implements OnInit {
   readonly subGraphNodes = computed(() => this.subDraft().nodes);
   readonly subGraphRules = computed(() => this.subDraft().groups.map((g) => ({ group: g.tag, refs: g.ruleSets })));
   readonly subGraphSelected = computed(() => new Set(this.subDraft().nodes.map((n) => n.id)));
+  /** 该节点是否已在某个分组里（左栏淡显用） */
+  readonly subNodeUsed = (tag: string): boolean => this.subDraft().groups.some((g) => g.members.includes(tag));
+  /** 出口引用数 = 所有分组成员数之和（同一节点被 2 个分组用 = 2 处引用） */
+  readonly subGroupLinks = computed(() => this.subDraft().groups.reduce((n, g) => n + g.members.length, 0));
   readonly subInDraft = (tag: string): boolean =>
     this.subDraft().nodes.some((n) => n.tag === tag) || this.subDraft().groups.some((g) => g.tag === tag);
 
@@ -692,8 +698,10 @@ export class SharedPanel implements OnInit {
     ev.preventDefault();
     this.subDropOver.set('');
     const d = this.readSubDrag(ev);
-    if (d.nodeId) this.addPoolNodeById(d.nodeId);
-    else if (d.rule) this.applySubRule(d.rule);
+    if (d.nodeId) {
+      const n = this.poolNodes().find((x) => x.id === d.nodeId);
+      this.subErr.set(`节点${n ? ' ' + n.tag : ''} 请拖到某个分组卡上（节点是分组的出口）；还没有分组就先用「＋ 添加分组」建一个`);
+    } else if (d.rule) this.applySubRule(d.rule);
     else if (d.bucket) this.subErr.set(`规则集 ${d.bucket} 请拖到某个分组卡上（规则集属于分组）`);
   }
   onSubGroupDragOver(tag: string, ev: DragEvent): void {
@@ -710,11 +718,10 @@ export class SharedPanel implements OnInit {
     if (d.nodeId) {
       const n = this.poolNodes().find((x) => x.id === d.nodeId);
       if (!n) return;
-      let draft = this.subDraft();
-      if (!draft.nodes.some((x) => x.tag === n.tag)) draft = addNode(draft, { id: n.id, tag: n.tag, kind: n.kind, node: n.node }).draft;
-      const r = addMember(draft, tag, n.tag);
+      const r = addNodeToGroup(this.subDraft(), { id: n.id, tag: n.tag, kind: n.kind, node: n.node }, tag);
       if (!r.ok) { this.subErr.set(r.reason ?? ''); return; }
       this.subDraft.set(r.draft);
+      this.subActiveGroup.set(tag);
     } else if (d.rule) {
       // 规则拖到已有分组 = 并入该分组的 rule_set
       const g = this.subDraft().groups.find((x) => x.tag === tag);
@@ -734,14 +741,25 @@ export class SharedPanel implements OnInit {
   }
 
   /* ── 草稿操作 ── */
+  /** 左栏＋：把该节点加到当前选中的分组（没有分组时提示先建/先选） */
   addPoolNodeById(id: string): void {
     const n = this.poolNodes().find((x) => x.id === id);
     if (!n) return;
-    const r = addNode(this.subDraft(), { id: n.id, tag: n.tag, kind: n.kind, node: n.node });
-    if (!r.added) { this.subErr.set(r.reason ?? ''); return; }
+    const g = this.subActiveGroup();
+    if (!g || !this.subDraft().groups.some((x) => x.tag === g)) {
+      this.subErr.set('先点一个分组卡标题把它设为当前分组，或直接把节点拖到分组卡上');
+      return;
+    }
+    const r = addNodeToGroup(this.subDraft(), { id: n.id, tag: n.tag, kind: n.kind, node: n.node }, g);
+    if (!r.ok) { this.subErr.set(r.reason ?? ''); return; }
     this.subDraft.set(r.draft);
     this.subErr.set('');
     this.refreshSubPreview();
+  }
+
+  /** 点分组卡标题 = 选中为当前分组 */
+  selectSubGroup(tag: string): void {
+    this.subActiveGroup.set(this.subActiveGroup() === tag ? '' : tag);
   }
   applySubRule(rule: { group: string; refs: string[] }): void {
     const r = addRule(this.subDraft(), rule);
@@ -751,9 +769,15 @@ export class SharedPanel implements OnInit {
     this.refreshSubPreview();
   }
   addAllSubNodes(): void {
+    const g = this.subActiveGroup();
+    if (!g || !this.subDraft().groups.some((x) => x.tag === g)) {
+      this.subErr.set('先点一个分组卡标题把它设为当前分组，再「全部加入」');
+      return;
+    }
     let draft = this.subDraft();
-    for (const n of this.subLeftNodes()) draft = addNode(draft, { id: n.id, tag: n.tag, kind: n.kind, node: n.node }).draft;
+    for (const n of this.subLeftNodes()) draft = addNodeToGroup(draft, { id: n.id, tag: n.tag, kind: n.kind, node: n.node }, g).draft;
     this.subDraft.set(draft);
+    this.subErr.set('');
     this.refreshSubPreview();
   }
   addAllSubRules(): void {
@@ -766,11 +790,11 @@ export class SharedPanel implements OnInit {
     const r = addGroup(this.subDraft(), this.subNewGroup(), this.subNewGroupType());
     if (!r.ok) { this.subErr.set(r.reason ?? ''); return; }
     this.subDraft.set(r.draft);
+    this.subActiveGroup.set(this.subNewGroup().trim());
     this.subNewGroup.set('');
     this.subErr.set('');
     this.refreshSubPreview();
   }
-  removeSubNode(tag: string): void { this.subDraft.set(removeNode(this.subDraft(), tag)); this.refreshSubPreview(); }
   removeSubGroup(tag: string): void { this.subDraft.set(removeGroup(this.subDraft(), tag)); this.refreshSubPreview(); }
   removeSubMember(g: string, m: string): void { this.subDraft.set(removeMember(this.subDraft(), g, m)); this.refreshSubPreview(); }
   removeSubRuleSet(g: string, b: string): void { this.subDraft.set(removeRuleSet(this.subDraft(), g, b)); this.refreshSubPreview(); }

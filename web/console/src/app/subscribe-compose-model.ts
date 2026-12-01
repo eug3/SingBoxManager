@@ -52,6 +52,37 @@ export function addNode(draft: ComposeDraft, n: ComposeNode): { draft: ComposeDr
   return { draft: { ...draft, nodes: [...draft.nodes, { ...clone(n), tag }] }, added: true };
 }
 
+/** 成员全部消失后，把没人引用的节点定义从注册表里清掉（节点只能靠分组存在） */
+function pruneUnusedNodes(draft: ComposeDraft): ComposeDraft {
+  const used = new Set(draft.groups.flatMap((g) => g.members));
+  return { ...draft, nodes: draft.nodes.filter((n) => used.has(n.tag)) };
+}
+
+/**
+ * 把共享节点拖到某个分组卡上 = 该分组多一个出口。
+ * 节点定义在草稿里只存一份（注册表），可以被多个分组同时引用。
+ */
+export function addNodeToGroup(
+  draft: ComposeDraft,
+  n: ComposeNode,
+  groupTag: string,
+): { draft: ComposeDraft; ok: boolean; reason?: string } {
+  const g = draft.groups.find((x) => x.tag === groupTag);
+  if (!g) return { draft, ok: false, reason: `分组 ${groupTag} 不存在` };
+  const tag = str(n.tag).trim();
+  if (!tag) return { draft, ok: false, reason: '节点没有 tag' };
+  if (tag === groupTag) return { draft, ok: false, reason: '节点不能与分组同名' };
+  let next = draft;
+  if (!next.nodes.some((x) => x.tag === tag)) {
+    const r = addNode(next, { ...n, tag });
+    if (!r.added) return { draft, ok: false, reason: r.reason };
+    next = r.draft;
+  }
+  const m = addMember(next, groupTag, tag);
+  if (!m.ok) return { draft, ok: false, reason: m.reason };
+  return { draft: m.draft, ok: true };
+}
+
 /** 拖入 / 点＋ 一条共享规则：建分组（或并入已有同名分组的 rule_set） */
 export function addRule(draft: ComposeDraft, rule: { group: string; refs: string[] }): { draft: ComposeDraft; added: boolean; reason?: string } {
   const tag = str(rule.group).trim();
@@ -89,7 +120,8 @@ export function addMember(draft: ComposeDraft, groupTag: string, memberTag: stri
 }
 
 export function removeMember(draft: ComposeDraft, groupTag: string, memberTag: string): ComposeDraft {
-  return { ...draft, groups: draft.groups.map((g) => (g.tag === groupTag ? { ...g, members: g.members.filter((m) => m !== memberTag) } : g)) };
+  const next = { ...draft, groups: draft.groups.map((g) => (g.tag === groupTag ? { ...g, members: g.members.filter((m) => m !== memberTag) } : g)) };
+  return pruneUnusedNodes(next);
 }
 
 export function removeNode(draft: ComposeDraft, tag: string): ComposeDraft {
@@ -100,10 +132,10 @@ export function removeNode(draft: ComposeDraft, tag: string): ComposeDraft {
 }
 
 export function removeGroup(draft: ComposeDraft, tag: string): ComposeDraft {
-  return {
+  return pruneUnusedNodes({
     nodes: draft.nodes,
     groups: draft.groups.filter((g) => g.tag !== tag).map((g) => ({ ...g, members: g.members.filter((m) => m !== tag) })),
-  };
+  });
 }
 
 export function setGroupType(draft: ComposeDraft, tag: string, type: 'selector' | 'urltest'): ComposeDraft {
@@ -141,7 +173,9 @@ export function composeSubscribeConfig(template: AnyObj, draft: ComposeDraft, fa
   const baseOut = (base['outbounds'] as AnyObj[]) ?? [];
   const builtin = baseOut.filter((o) => ['direct', 'block', 'dns'].includes(str(o['type'])));
 
-  const nodeOut = draft.nodes.map((n) => ({ ...clone(n.node), tag: n.tag }));
+  // 节点只通过分组存在：只输出被至少一个分组引用的节点定义（同一节点被多个分组引用也只出一次）
+  const usedTags = new Set(draft.groups.flatMap((g) => g.members));
+  const nodeOut = draft.nodes.filter((n) => usedTags.has(n.tag)).map((n) => ({ ...clone(n.node), tag: n.tag }));
   const groupOut = draft.groups.map((g) => ({ type: g.type, tag: g.tag, outbounds: [...g.members] }));
   const outbounds = [...nodeOut, ...groupOut, ...builtin];
   const tags = new Set(outbounds.map((o) => str(o['tag'])));
@@ -152,9 +186,8 @@ export function composeSubscribeConfig(template: AnyObj, draft: ComposeDraft, fa
     if (bad.length) warnings.push(`分组 ${g.tag} 的成员不存在：${bad.join('、')}`);
     if (!g.members.length) warnings.push(`分组 ${g.tag} 还没有成员（拖节点到分组卡上）`);
   }
-  const usedByGroup = new Set(draft.groups.flatMap((g) => g.members));
   for (const n of draft.nodes) {
-    if (!usedByGroup.has(n.tag)) warnings.push(`节点 ${n.tag} 未被任何分组引用`);
+    if (!usedTags.has(n.tag)) warnings.push(`节点 ${n.tag} 未被任何分组引用，已忽略`);
   }
 
   // rule_set 定义：补齐分组引用的桶，清理未引用的（未引用的远程定义启动时会 404 致命）

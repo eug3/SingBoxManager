@@ -134,4 +134,39 @@ const tpl = () => ({
   ok('分组不存在被拒', !nog.ok);
 }
 
+// 节点必须属于分组，且同一节点可被多个分组复用（配置里只出一次定义）
+{
+  let d = m.emptyDraft();
+  d = m.addGroup(d, 'A', 'selector').draft;
+  d = m.addGroup(d, 'B', 'urltest').draft;
+  const r1 = m.addNodeToGroup(d, node('n1'), 'A');
+  ok('拖节点到分组 A', r1.ok && r1.draft.groups[0].members.join(',') === 'n1' && r1.draft.nodes.length === 1, JSON.stringify(r1.reason));
+  const r2 = m.addNodeToGroup(r1.draft, node('n1'), 'B');
+  ok('同一节点再拖到分组 B', r2.ok && r2.draft.groups[1].members.join(',') === 'n1');
+  ok('节点定义只存一份', r2.draft.nodes.length === 1, String(r2.draft.nodes.length));
+  const dup = m.addNodeToGroup(r2.draft, node('n1'), 'A');
+  ok('同分组重复拖入被拒', !dup.ok);
+  const nog = m.addNodeToGroup(d, node('n1'), 'NOPE');
+  ok('分组不存在被拒', !nog.ok);
+
+  const cfg = m.composeSubscribeConfig(tpl(), r2.draft);
+  ok('两组各自含 n1，outbounds 里 n1 只出现一次',
+    cfg.ok && cfg.config.outbounds.filter((o) => o.tag === 'n1').length === 1
+    && cfg.config.outbounds.filter((o) => o.tag === 'A')[0].outbounds.join(',') === 'n1'
+    && cfg.config.outbounds.filter((o) => o.tag === 'B')[0].outbounds.join(',') === 'n1',
+    JSON.stringify(cfg.config && cfg.config.outbounds.map((o) => o.tag)));
+
+  // 从 A 移除后，B 还在 → 节点定义保留
+  const rmA = m.removeMember(r2.draft, 'A', 'n1');
+  ok('只从一个分组移除时节点定义保留', rmA.nodes.length === 1 && rmA.groups[1].members.join(',') === 'n1');
+  // 两个分组都移除 → 节点定义自动清掉
+  const rmB = m.removeMember(rmA, 'B', 'n1');
+  ok('分组都不再引用时节点定义自动移除', rmB.nodes.length === 0, JSON.stringify(rmB.nodes));
+  // 删分组同理
+  const delB = m.removeGroup(r2.draft, 'B');
+  ok('删分组后另一分组仍用该节点 → 保留', delB.nodes.length === 1);
+  const delA = m.removeGroup(delB, 'A');
+  ok('两个分组都删掉后该节点已无引用 → 移除', delA.nodes.length === 0, JSON.stringify(delA.nodes));
+}
+
 export const results = out;

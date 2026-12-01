@@ -515,9 +515,9 @@
         <section class="shp-col">
           <div class="shp-hd">
             <b>共享节点</b>
-            <span class="dim small">{{ subLeftNodes().length }} 个 · 拖到右侧</span>
+            <span class="dim small">{{ subLeftNodes().length }} 个 · 拖到分组卡</span>
             <span class="spacer"></span>
-            <button class="mini" (click)="addAllSubNodes()">全部加入</button>
+            <button class="mini" (click)="addAllSubNodes()" [disabled]="!subActiveGroup()">全部加入{{ subActiveGroup() ? '「' + subActiveGroup() + '」' : '' }}</button>
           </div>
           @if (subSkippedEndpoints()) {
             <div class="shp-tip dim small">{{ subSkippedEndpoints() }} 个 endpoint 不能当出站，未列出</div>
@@ -529,7 +529,8 @@
                 <span class="shp-tag" [title]="n.tag">{{ n.tag }}</span>
                 <span class="shp-type">{{ n.node['type'] }}</span>
                 <span class="shp-server" [title]="n.node['server']">{{ n.node['server'] }}</span>
-                <button class="mini" (click)="addPoolNodeById(n.id)" [disabled]="subInDraft(n.tag)">＋</button>
+                <button class="mini" (click)="addPoolNodeById(n.id)" [disabled]="!subActiveGroup()"
+                        [title]="subActiveGroup() ? '加到分组「' + subActiveGroup() + '」' : '先点分组卡标题选中分组'">＋</button>
               </div>
             } @empty {
               <div class="dim small shp-tempty">共享节点池是空的：先到「① 共享节点池」加节点</div>
@@ -610,7 +611,7 @@
                  (dragover)="onSubCanvasDragOver($event)" (dragleave)="onSubDragLeave()" (drop)="onSubCanvasDrop($event)">
           <div class="shp-hd">
             <b>订阅内容</b>
-            <span class="dim small">{{ subDraft().nodes.length }} 节点 · {{ subDraft().groups.length }} 分组</span>
+            <span class="dim small">{{ subDraft().groups.length }} 分组 · {{ subDraft().nodes.length }} 个出口节点 · {{ subGroupLinks() }} 处引用</span>
             <span class="spacer"></span>
             <input class="shp-filter sub-newgroup" [value]="subNewGroup()" (input)="subNewGroup.set($any($event.target).value)"
                    (keydown.enter)="manualAddSubGroup()" placeholder="新分组名…" aria-label="新分组名" />
@@ -622,11 +623,19 @@
             <button class="mini" (click)="clearSubDraft()" [disabled]="!subDraft().nodes.length && !subDraft().groups.length">清空</button>
           </div>
 
+          @if (!subDraft().groups.length) {
+            <div class="dim small sub-empty">
+              还没有分组：拖共享规则到画布即按组名建分组，或在上方输入名字点「＋ 添加分组」；
+              建好分组后把左侧的<strong>共享节点</strong>拖到分组卡上作为出口（同一节点可拖进多个分组），
+              <strong>规则集</strong>也拖到分组卡上。
+            </div>
+          }
           @for (g of subDraft().groups; track g.tag) {
-            <div class="sub-group" [class.over]="subDropOver() === g.tag"
+            <div class="sub-group" [class.over]="subDropOver() === g.tag" [class.active]="subActiveGroup() === g.tag"
                  (dragover)="onSubGroupDragOver(g.tag, $event)" (dragleave)="onSubDragLeave()" (drop)="onSubGroupDrop(g.tag, $event)">
               <div class="sub-group-hd">
-                <span class="shp-tag">{{ g.tag }}</span>
+                <button class="shp-tag sub-group-pick" (click)="selectSubGroup(g.tag)"
+                        [title]="subActiveGroup() === g.tag ? '当前分组（左栏＋ 的目标）：再点取消' : '点一下设为当前分组（左栏＋/全部加入 的目标）'">{{ g.tag }}</button>
                 <select class="sub-newtype" [value]="g.type" (change)="setSubGroupType(g.tag, $any($event.target).value)">
                   <option value="selector">selector</option>
                   <option value="urltest">urltest</option>
@@ -645,23 +654,12 @@
                 @for (m of g.members; track m) {
                   <span class="sub-member">{{ m }}<button class="sub-x" (click)="removeSubMember(g.tag, m)" title="移除成员">×</button></span>
                 } @empty {
-                  <span class="dim small">拖节点到此卡 = 加为成员</span>
+                  <span class="dim small">拖节点到此卡 = 加为出口（同一节点可拖进多个分组）</span>
                 }
               </div>
             </div>
           }
 
-          <div class="sub-nodes-drop" [class.over]="subDropOver() === 'nodes'"
-               (dragover)="onSubCanvasDragOver($event); subDropOver.set('nodes')" (dragleave)="onSubDragLeave()" (drop)="onSubCanvasDrop($event)">
-            <div class="dim small sub-nodes-hd">节点（拖到此 = 加入订阅；拖到分组卡 = 加为成员）</div>
-            <div class="sub-chips">
-              @for (n of subDraft().nodes; track n.tag) {
-                <span class="sub-member node">{{ n.tag }}<button class="sub-x" (click)="removeSubNode(n.tag)" title="移除节点">×</button></span>
-              } @empty {
-                <span class="dim small">还没有节点：从左侧拖入</span>
-              }
-            </div>
-          </div>
         </section>
 
         <!-- 预览：图形 ↔ Monaco JSON -->
