@@ -3047,7 +3047,11 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .vps-inb-inputbtn input { flex: 1 1 auto; min-width: 0; }
 .vps-inb-inputbtn button { flex: 0 0 auto; font-size: 11px; padding: 4px 8px; white-space: nowrap; }
 .vps-inb-tls { border-top: 1px dashed #cbd5e1; padding-top: 8px; }
-.vps-inb-inline { display: flex; align-items: stretch; gap: 4px; }
+/* 一行里的输入框 / 下拉 / 按钮：统一纵向居中，控件高度一致（原来 stretch 会让标签贴顶） */
+.vps-inb-inline { display: flex; align-items: center; gap: 4px; }
+.vps-inb-inline > * { align-self: center; }
+.vps-inb-inline input, .vps-inb-inline select { height: 26px; box-sizing: border-box; }
+.vps-inb-inline button { height: 26px; display: inline-flex; align-items: center; }
 .vps-inb-inline input { flex: 1 1 auto; min-width: 0; }
 .vps-inb-inline button { flex: 0 0 auto; font-size: 11px; padding: 4px 8px; white-space: nowrap; }
 .vps-inb-json {
@@ -3110,7 +3114,14 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .sub-right .shp-io-actions { margin-top: 6px; }
 .sub-tplrow { flex-wrap: wrap; }
 .sub-tplrow .spacer { flex: 1 1 auto; }
-.sub-file { position: relative; cursor: pointer; }
+/* 「导入 JSON」用 label 伪装成小按钮：和左边的下拉/输入框同高同基线 */
+.sub-file {
+  position: relative; cursor: pointer; display: inline-flex; align-items: center;
+  height: 26px; box-sizing: border-box; padding: 0 8px;
+  border: 1px solid #cbd5e1; border-radius: var(--radius-xs); background: #fff;
+  font-size: 11px; white-space: nowrap; color: #334155;
+}
+.sub-file:hover { border-color: var(--acc); color: #0f172a; }
 /* 模板正文：默认收起，一行摘要；展开后才是可编辑文本域 */
 .sub-tplbox > summary { cursor: pointer; font-size: 11px; color: var(--dim); padding: 2px 0; user-select: none; }
 .sub-tplbox > summary:hover { color: var(--acc2); }
