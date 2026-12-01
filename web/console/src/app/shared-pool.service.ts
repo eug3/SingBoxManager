@@ -295,6 +295,34 @@ export class SharedPoolService {
     return { ok: true, dup: !!same };
   }
 
+  /** 内置出站条目（池里常驻，供拖到分组当出口用）：id 固定，删了下次同步会补回来 */
+  readonly builtinNodeIds = new Set(['builtin:direct']);
+
+  /** 该池条目是不是内置出站（界面里不给删） */
+  isBuiltinNode(id: string): boolean {
+    return this.builtinNodeIds.has(id);
+  }
+
+  /**
+   * 确保池里有内置出站 DIRECT：它是合法出口（直连），但 addNode 的校验会拦掉 direct/block，
+   * 所以单独种一条，让用户能像普通节点一样把它拖进分组。
+   */
+  ensureBuiltinNodes(): void {
+    const list = this.nodes();
+    const hasDirect = list.some((n) => n.tag === 'DIRECT' && String(n.node['type'] ?? '') === 'direct');
+    if (hasDirect) return;
+    const entry: PoolNode = {
+      id: 'builtin:direct',
+      sourceApi: 'builtin',
+      sourceName: '内置出站',
+      tag: 'DIRECT',
+      kind: 'outbound',
+      node: { type: 'direct', tag: 'DIRECT' },
+      addedAt: Date.now(),
+    };
+    this.save({ nodes: [entry, ...list] });
+  }
+
   /** 按关联 VPS 主机查找共享节点 */
   findByVpsHost(host: string): PoolNode | undefined {
     const h = String(host ?? '').trim();

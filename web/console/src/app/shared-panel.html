@@ -229,6 +229,9 @@
             >
               <span class="shp-tag">{{ n.tag }}</span>
               <span class="shp-type">{{ n.node['type'] }}</span>
+              @if (pool.isBuiltinNode(n.id)) {
+                <span class="shp-kind" title="内置出站：不需要服务器，任何分组都能直接用它当出口">内建</span>
+              }
               @if (n.kind === 'endpoint') {
                 <span class="shp-kind">endpoint</span>
               }
@@ -280,7 +283,9 @@
               <button class="shp-edit-btn" (click)="startEdit(n)" title="编辑这条共享节点（完整 JSON）">
                 {{ editingId() === n.id ? '编辑中' : '编辑' }}
               </button>
-              <button class="shp-del" (click)="remove(n.id)" title="从共享池移除">✕</button>
+              @if (!pool.isBuiltinNode(n.id)) {
+                <button class="shp-del" (click)="remove(n.id)" title="从共享池移除">✕</button>
+              }
             </div>
             @if (editingId() === n.id) {
               <div class="shp-edit">

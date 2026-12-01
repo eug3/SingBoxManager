@@ -251,6 +251,25 @@ ok('初始为空', svc.nodes().length === 0);
   ok('分组：空输入不炸', groupPoolNodesByServer([]).length === 0);
 }
 
+// 内置出站 DIRECT 常驻共享池（可直接拖进分组当出口）
+{
+  const s = new SharedPoolService();
+  s.clearNodes(); // 单测共用同一份存储，先清干净
+  ok('内置出站：池为空时先没有 DIRECT', !s.nodes().some((n) => n.tag === 'DIRECT'));
+  s.ensureBuiltinNodes();
+  const d = s.nodes().find((n) => n.tag === 'DIRECT');
+  ok('内置出站：种入 DIRECT', !!d && d.node.type === 'direct' && d.id === 'builtin:direct', JSON.stringify(d));
+  ok('内置出站：标记为内建（界面不给删）', s.isBuiltinNode('builtin:direct') && !s.isBuiltinNode('other'));
+  const count = s.nodes().length;
+  s.ensureBuiltinNodes();
+  ok('内置出站：重复调用不会种出第二条', s.nodes().length === count, `${count} → ${s.nodes().length}`);
+  // 已有同名 DIRECT（用户自己加的）就不再种
+  const s2 = new SharedPoolService();
+  const rejected = s2.addNode({ api: 'a', name: 'A' }, { type: 'direct', tag: 'DIRECT' });
+  ok('内置出站：addNode 仍拒绝手工共享内置出站',
+    rejected.ok === false && s2.nodes().filter((n) => n.tag === 'DIRECT').length <= 1, JSON.stringify(rejected));
+}
+
 export const results = out;
 
 // 共享池导入归一化（2026-12-01）：池导出 / 路由 config / 单条出站 / 数组混排

@@ -310,7 +310,10 @@ export function composeSubscribeConfig(template: AnyObj, draft: ComposeDraft, fa
     if (lost.length) warnings.push(`分组 ${g.tag} 的成员 ${lost.join('、')} 没有对应节点/分组，已从 outbounds 移除（画布上是红色的）`);
     return { type: g.type, tag: g.tag, outbounds: kept };
   });
-  const outbounds = [...nodeOut, ...groupOut, ...builtin];
+  // 按 tag 去重：池里的 DIRECT 与模板自带的内建 DIRECT 只能出现一次
+  const emitted = new Set([...nodeOut, ...groupOut].map((o) => str(o['tag'])));
+  const builtinOut = builtin.filter((o) => !emitted.has(str(o['tag'])));
+  const outbounds = [...nodeOut, ...groupOut, ...builtinOut];
   const tags = new Set(outbounds.map((o) => str(o['tag'])));
 
   // 分组成员过滤到真实存在的 tag

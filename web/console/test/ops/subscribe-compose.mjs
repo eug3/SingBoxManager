@@ -281,4 +281,23 @@ const tpl = () => ({
   ok('内建出站本身出现在 outbounds 里', r.config.outbounds.some((o) => o.tag === 'DIRECT') && r.config.outbounds.some((o) => o.tag === 'REJECT'));
 }
 
+// 池里的 DIRECT 当分组出口：与模板自带的内建 DIRECT 不能重复输出
+{
+  const cfg = {
+    outbounds: [
+      { type: 'selector', tag: '直接组', outbounds: ['DIRECT'] },
+      { type: 'direct', tag: 'DIRECT' },
+    ],
+    route: { rules: [], final: '直接组' },
+  };
+  const draft = {
+    nodes: [{ id: 'builtin:direct', tag: 'DIRECT', kind: 'outbound', node: { type: 'direct', tag: 'DIRECT' } }],
+    groups: [{ tag: '直接组', type: 'selector', members: ['DIRECT'], ruleSets: [] }],
+  };
+  const r = m.composeSubscribeConfig(cfg, draft, 'https://r/');
+  ok('DIRECT 作为出口：只输出一次', r.config.outbounds.filter((o) => o.tag === 'DIRECT').length === 1,
+    JSON.stringify(r.config.outbounds.map((o) => o.tag)));
+  ok('DIRECT 作为出口：分组仍引用它', r.config.outbounds.find((o) => o.tag === '直接组').outbounds.join(',') === 'DIRECT');
+}
+
 export const results = out;

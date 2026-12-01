@@ -595,7 +595,7 @@ export class SharedPanel implements OnInit {
     }
     void this.refreshAllDocs();
     void this.loadVpsList();
-    void this.pool.syncFromServer();
+    void this.pool.syncFromServer().then(() => this.pool.ensureBuiltinNodes());
   }
 
   async loadVpsList(): Promise<void> {
