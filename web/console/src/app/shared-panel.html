@@ -559,6 +559,25 @@
             }
           </div>
         </section>
+        <section class="shp-col">
+          <div class="shp-hd">
+            <b>规则集</b>
+            <span class="dim small">{{ subLeftBuckets().length }} 桶 · 拖到分组卡</span>
+            <span class="spacer"></span>
+            <button class="mini" (click)="loadBuckets()">刷新</button>
+          </div>
+          <div class="shp-list sub-leftlist">
+            @for (b of subLeftBuckets(); track b.name) {
+              <div class="shp-row sub-src" draggable="true" (dragstart)="onSubBucketDragStart(b, $event)"
+                   [class.indraft]="subBucketInDraft(b.name)" [title]="'拖到右侧分组卡 = 加入该分组的 rule_set：' + b.name">
+                <span class="shp-tag">{{ b.name }}</span>
+                <span class="shp-type">{{ b.srsSize ? (b.srsSize / 1024).toFixed(1) + 'K' : 'json' }}</span>
+              </div>
+            } @empty {
+              <div class="dim small shp-tempty">读不到规则桶清单（存储不可达？）</div>
+            }
+          </div>
+        </section>
       </div>
 
       <!-- ══ 右：画布 + 预览 ══ -->

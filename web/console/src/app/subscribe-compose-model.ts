@@ -110,6 +110,16 @@ export function setGroupType(draft: ComposeDraft, tag: string, type: 'selector' 
   return { ...draft, groups: draft.groups.map((g) => (g.tag === tag ? { ...g, type } : g)) };
 }
 
+/** 把单个 rule_set 桶拖到分组卡上 = 加入该分组的 rule_set */
+export function addRuleSet(draft: ComposeDraft, groupTag: string, bucket: string): { draft: ComposeDraft; ok: boolean; reason?: string } {
+  const g = draft.groups.find((x) => x.tag === groupTag);
+  if (!g) return { draft, ok: false, reason: `分组 ${groupTag} 不存在` };
+  const b = str(bucket).trim();
+  if (!b) return { draft, ok: false, reason: '规则集为空' };
+  if (g.ruleSets.includes(b)) return { draft, ok: false, reason: `${b} 已在分组里` };
+  return { draft: { ...draft, groups: draft.groups.map((x) => (x.tag === groupTag ? { ...x, ruleSets: [...x.ruleSets, b] } : x)) }, ok: true };
+}
+
 export function removeRuleSet(draft: ComposeDraft, groupTag: string, bucket: string): ComposeDraft {
   return { ...draft, groups: draft.groups.map((g) => (g.tag === groupTag ? { ...g, ruleSets: g.ruleSets.filter((b) => b !== bucket) } : g)) };
 }

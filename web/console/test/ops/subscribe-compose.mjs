@@ -123,4 +123,15 @@ const tpl = () => ({
   ok('无 fallbackBase 仍拒绝', !noBase.ok);
 }
 
+// 拖单个 rule_set 桶到分组
+{
+  let d = m.addGroup(m.emptyDraft(), 'G', 'selector').draft;
+  const r = m.addRuleSet(d, 'G', 'rs-a');
+  ok('拖桶入分组', r.ok && r.draft.groups[0].ruleSets.join(',') === 'rs-a');
+  const dup = m.addRuleSet(r.draft, 'G', 'rs-a');
+  ok('桶去重', !dup.ok);
+  const nog = m.addRuleSet(d, 'NOPE', 'rs-a');
+  ok('分组不存在被拒', !nog.ok);
+}
+
 export const results = out;

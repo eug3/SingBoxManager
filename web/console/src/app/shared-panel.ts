@@ -46,7 +46,7 @@ import { SubscribeGraph } from './subscribe-graph';
 import { MonacoEditorComponent } from './monaco-editor';
 import {
   ComposeDraft, addGroup, addMember, addNode, addRule, composeSubscribeConfig, emptyDraft,
-  removeGroup, removeMember, removeNode, removeRuleSet, setGroupType,
+  addRuleSet, removeGroup, removeMember, removeNode, removeRuleSet, setGroupType,
 } from './subscribe-compose-model';
 import { ToastService } from './toast.service';
 
@@ -609,6 +609,7 @@ export class SharedPanel implements OnInit {
     this.section.set(sec);
     if (sec === 'rules' && !this.buckets().length) void this.loadBuckets();
     if (sec === 'subscribe' && !this.subItems().length) void this.loadSubscriptions();
+    if (sec === 'subscribe' && !this.buckets().length) void this.loadBuckets();
   }
 
 
@@ -643,6 +644,9 @@ export class SharedPanel implements OnInit {
   readonly subLeftNodes = computed(() => this.poolNodes().filter((n) => n.kind === 'outbound'));
   readonly subLeftRules = computed(() => this.pool.rules().map((r) => ({ group: r.group, refs: r.refs ?? [] })));
   readonly subSkippedEndpoints = computed(() => this.poolNodes().filter((n) => n.kind !== 'outbound').length);
+  /** 左栏第三区：规则集桶（NAS 实时清单） */
+  readonly subLeftBuckets = computed(() => this.buckets());
+  readonly subBucketInDraft = (name: string): boolean => this.subDraft().groups.some((g) => g.ruleSets.includes(name));
   /** 图的数据源 = 草稿（不是整池） */
   readonly subGraphNodes = computed(() => this.subDraft().nodes);
   readonly subGraphRules = computed(() => this.subDraft().groups.map((g) => ({ group: g.tag, refs: g.ruleSets })));
@@ -656,16 +660,23 @@ export class SharedPanel implements OnInit {
     ev.dataTransfer?.setData('text/plain', n.tag);
     if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'copy';
   }
+  onSubBucketDragStart(b: BucketInfo, ev: DragEvent): void {
+    ev.dataTransfer?.setData('application/x-sbm-bucket', b.name);
+    ev.dataTransfer?.setData('text/plain', b.name);
+    if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'copy';
+  }
   onSubRuleDragStart(r: { group: string; refs: string[] }, ev: DragEvent): void {
     ev.dataTransfer?.setData('application/x-sbm-rule', JSON.stringify(r));
     ev.dataTransfer?.setData('text/plain', r.group);
     if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'copy';
   }
-  private readSubDrag(ev: DragEvent): { nodeId?: string; rule?: { group: string; refs: string[] } } {
+  private readSubDrag(ev: DragEvent): { nodeId?: string; rule?: { group: string; refs: string[] }; bucket?: string } {
     const dt = ev.dataTransfer;
     if (!dt) return {};
     const nid = dt.getData('application/x-sbm-node');
     if (nid) return { nodeId: nid };
+    const bucket = dt.getData('application/x-sbm-bucket');
+    if (bucket) return { bucket };
     const raw = dt.getData('application/x-sbm-rule');
     if (raw) {
       try { return { rule: JSON.parse(raw) as { group: string; refs: string[] } }; } catch { return {}; }
@@ -683,6 +694,7 @@ export class SharedPanel implements OnInit {
     const d = this.readSubDrag(ev);
     if (d.nodeId) this.addPoolNodeById(d.nodeId);
     else if (d.rule) this.applySubRule(d.rule);
+    else if (d.bucket) this.subErr.set(`规则集 ${d.bucket} 请拖到某个分组卡上（规则集属于分组）`);
   }
   onSubGroupDragOver(tag: string, ev: DragEvent): void {
     ev.preventDefault();
@@ -709,6 +721,11 @@ export class SharedPanel implements OnInit {
       if (!g) return;
       const merged = [...new Set([...g.ruleSets, ...(d.rule.refs ?? [])])];
       this.subDraft.set({ ...this.subDraft(), groups: this.subDraft().groups.map((x) => (x.tag === tag ? { ...x, ruleSets: merged } : x)) });
+    } else if (d.bucket) {
+      const r = addRuleSet(this.subDraft(), tag, d.bucket);
+      if (!r.ok) { this.subErr.set(r.reason ?? ''); return; }
+      this.subDraft.set(r.draft);
+      this.subErr.set('');
     }
     this.refreshSubPreview();
   }
