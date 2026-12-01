@@ -222,7 +222,7 @@ func matchProxyHint(hints []reverseProxyHint, targetPort int, trPath string) (re
 func extractInboundClient(m map[string]any, rec vpsRec, tag string, prevInsecure *bool, proxyHints []reverseProxyHint) (inboundExtractResult, bool) {
 	typ := jsonString(m["type"])
 	switch typ {
-	case "hysteria2", "tuic", "trojan", "vless", "vmess", "shadowsocks":
+	case "hysteria2", "tuic", "trojan", "vless", "vmess", "shadowsocks", "anytls":
 	default:
 		return inboundExtractResult{}, false
 	}
@@ -236,7 +236,7 @@ func extractInboundClient(m map[string]any, rec vpsRec, tag string, prevInsecure
 
 	tlsCfg, _ := m["tls"].(map[string]any)
 	tlsEnabled, _ := tlsCfg["enabled"].(bool)
-	directTLS := tlsEnabled || typ == "hysteria2" || typ == "tuic"
+	directTLS := tlsEnabled || typ == "hysteria2" || typ == "tuic" || typ == "anytls"
 
 	tr := cloneJSONMap(func() map[string]any {
 		v, _ := m["transport"].(map[string]any)
@@ -358,7 +358,7 @@ func extractInboundClient(m map[string]any, rec vpsRec, tag string, prevInsecure
 				}
 			}
 		}
-	case "trojan", "hysteria2":
+	case "trojan", "hysteria2", "anytls":
 		if firstUser != nil {
 			pw = jsonString(firstUser["password"])
 		}

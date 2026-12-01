@@ -391,3 +391,35 @@ export const results = out;
   ok('切回证书模式后缺证书仍被拦截',
     !m.buildServerInboundFromDraft({ ...certDraft, tlsCertPath: '', tlsKeyPath: '' }, true).ok);
 }
+
+// AnyTLS 入站：面板协议清单/草稿/编译/解析（2026-12-01 补：远程 VPS 页面上 anytls 接入不显示）
+{
+  const mk = () => m.createBlankInboundDraft(
+    { host: 'arm.onino.xyz', sni: 'arm.onino.xyz' },
+    [{ service: 'sing-box-proxy', configPath: '/etc/sing-box-proxy/config.json', listenPort: 59379 }],
+    'anytls',
+  );
+  const blank = mk();
+  ok('anytls 在协议清单里', m.INBOUND_PROTOCOLS.some((p) => p.value === 'anytls'));
+  ok('anytls 草稿默认开 TLS 且带密码', blank.tlsEnabled === true && !!blank.password, JSON.stringify(blank).slice(0, 160));
+  ok('anytls 显示名为 AnyTLS', m.clientProtocolLabel('anytls') === 'AnyTLS');
+
+  const built = m.buildServerInboundFromDraft(
+    { ...blank, tag: 'anytls-443', listenPort: 443, tlsCertPath: '/etc/sing-box-masque/cert.pem', tlsKeyPath: '/etc/sing-box-masque/key.pem' },
+    true,
+  );
+  ok('anytls 可编译为服务端入站',
+    built.ok && built.inbound?.type === 'anytls'
+    && Array.isArray(built.inbound?.users) && built.inbound.users[0]?.password === blank.password
+    && built.inbound?.tls?.enabled === true,
+    JSON.stringify(built).slice(0, 240));
+
+  const parsed = m.inboundDraftFromServerObj({
+    type: 'anytls', tag: 'anytls-443', listen: '::', listen_port: 443,
+    users: [{ password: 'at-pw' }],
+    tls: { enabled: true, server_name: 'arm.onino.xyz', certificate_path: '/c.pem', key_path: '/k.pem' },
+  }, blank);
+  ok('解析现网 anytls 入站',
+    parsed.protocol === 'anytls' && parsed.password === 'at-pw' && parsed.tlsEnabled === true && parsed.tlsServerName === 'arm.onino.xyz',
+    JSON.stringify(parsed).slice(0, 200));
+}

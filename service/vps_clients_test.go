@@ -300,3 +300,43 @@ func TestParseRemoteClientsCollectOutputAndScriptSafety(t *testing.T) {
 		t.Fatalf("Node 序列化异常：%v %s", err, string(jb))
 	}
 }
+
+// AnyTLS 入站必须被解析成 client（2026-12-01：昨天在多台 VPS 加的 anytls 接入在页面上显示不出来，
+// 原因是 extractInboundClient 的协议白名单漏了 anytls）
+func TestExtractAnyTlsClient(t *testing.T) {
+	proxyCfg := `{
+	  "inbounds": [
+	    {"type":"anytls","tag":"anytls-443","listen":"::","listen_port":443,
+	     "users":[{"password":"at-pw"}],
+	     "tls":{"enabled":true,"server_name":"arm.onino.xyz","certificate_path":"/etc/sing-box-masque/cert.pem","key_path":"/etc/sing-box-masque/key.pem"}}
+	  ]
+	}`
+	rec := vpsRec{Host: "arm.onino.xyz", Name: "masque-arm"}
+	items, svcs := buildVpsClientsList(rec, remoteClientsSnapshot{
+		Configs: []remoteSingboxCfg{
+			{Service: "sing-box-proxy", ConfigPath: "/etc/sing-box-proxy/config.json", State: "active", Active: true, Raw: proxyCfg},
+		},
+	})
+	if len(items) != 1 || len(svcs) != 1 {
+		t.Fatalf("anytls 期望 1 条 client / 1 个服务，实际 %d / %d", len(items), len(svcs))
+	}
+	it := items[0]
+	if it.Protocol != "anytls" || it.Kind != "outbound" || it.ListenPort != 443 || it.ClientPort != 443 {
+		t.Fatalf("anytls 条目基础字段异常：%+v", it)
+	}
+	if !it.TLS || it.SNI != "arm.onino.xyz" || it.Server != "arm.onino.xyz" {
+		t.Fatalf("anytls TLS/SNI 字段异常：%+v", it)
+	}
+	if it.Node["type"] != "anytls" || it.Node["password"] != "at-pw" {
+		t.Fatalf("anytls 客户端节点缺 password：%+v", it.Node)
+	}
+	tlsObj, _ := it.Node["tls"].(map[string]any)
+	if tlsObj == nil || tlsObj["enabled"] != true || tlsObj["server_name"] != "arm.onino.xyz" {
+		t.Fatalf("anytls 客户端节点 tls 异常：%+v", it.Node["tls"])
+	}
+	for _, forbidden := range []string{"users", "listen", "listen_port"} {
+		if _, ok := it.Node[forbidden]; ok {
+			t.Fatalf("anytls client 不应包含服务端字段 %q", forbidden)
+		}
+	}
+}

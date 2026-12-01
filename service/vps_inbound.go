@@ -133,9 +133,9 @@ func validateServerInbound(section string, obj map[string]any) error {
 		}
 	} else if section == "inbounds" {
 		switch typ {
-		case "shadowsocks", "vmess", "vless", "trojan", "hysteria2", "tuic":
+		case "shadowsocks", "vmess", "vless", "trojan", "hysteria2", "tuic", "anytls":
 		default:
-			return fmt.Errorf("不支持的入站协议 %q（仅支持 shadowsocks / vmess / vless / trojan / hysteria2 / tuic）", typ)
+			return fmt.Errorf("不支持的入站协议 %q（仅支持 shadowsocks / vmess / vless / trojan / hysteria2 / tuic / anytls）", typ)
 		}
 	} else {
 		return fmt.Errorf("section 必须为 inbounds 或 endpoints（实际 %q）", section)
@@ -166,7 +166,7 @@ func validateServerInbound(section string, obj map[string]any) error {
 		if inboundUUIDValue(obj) == "" {
 			return fmt.Errorf("%s 缺少 users[0].uuid", typ)
 		}
-	case "trojan", "hysteria2":
+	case "trojan", "hysteria2", "anytls":
 		if inboundPasswordValue(obj) == "" {
 			return fmt.Errorf("%s 缺少 users[0].password", typ)
 		}
@@ -178,7 +178,7 @@ func validateServerInbound(section string, obj map[string]any) error {
 
 	tlsMap, _ := obj["tls"].(map[string]any)
 	tlsOn, _ := tlsMap["enabled"].(bool)
-	if tlsOn || typ == "masque-server" || typ == "hysteria2" || typ == "tuic" {
+	if tlsOn || typ == "masque-server" || typ == "hysteria2" || typ == "tuic" || typ == "anytls" {
 		_, hasAcme := tlsMap["acme"]
 		realityMap, _ := tlsMap["reality"].(map[string]any)
 		realityOn, _ := realityMap["enabled"].(bool)

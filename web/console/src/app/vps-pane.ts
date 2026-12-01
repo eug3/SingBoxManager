@@ -1028,10 +1028,10 @@ export class VpsPane implements OnInit, OnDestroy {
       if ((p === 'vmess' || p === 'vless' || p === 'tuic') && !next.uuid) {
         next.uuid = generateInboundSecret('uuid');
       }
-      if ((p === 'shadowsocks' || p === 'trojan' || p === 'hysteria2' || p === 'tuic') && !next.password) {
+      if ((p === 'shadowsocks' || p === 'trojan' || p === 'hysteria2' || p === 'tuic' || p === 'anytls') && !next.password) {
         next.password = generateInboundSecret('password');
       }
-      if (p === 'trojan' || p === 'hysteria2' || p === 'tuic') {
+      if (p === 'trojan' || p === 'hysteria2' || p === 'tuic' || p === 'anytls') {
         next.tlsEnabled = true;
         const vps = this.selectedItem();
         if (!next.tlsCertPath) next.tlsCertPath = vps?.certPath || '/etc/sing-box-masque/cert.pem';

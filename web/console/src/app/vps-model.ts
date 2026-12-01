@@ -559,6 +559,7 @@ const PROTOCOL_LABELS: Record<string, string> = {
   trojan: 'Trojan',
   hysteria2: 'Hysteria2',
   tuic: 'TUIC',
+  anytls: 'AnyTLS',
 };
 
 /** 协议显示名（统一人类可读标签） */
@@ -653,6 +654,7 @@ export const INBOUND_PROTOCOLS = [
   { value: 'trojan', label: 'Trojan' },
   { value: 'hysteria2', label: 'Hysteria2' },
   { value: 'tuic', label: 'TUIC' },
+  { value: 'anytls', label: 'AnyTLS' },
 ] as const;
 
 /** 支持 REALITY 的入站协议（sing-box 的 reality 挂在 tls 上，面板先开放 vless） */
@@ -833,7 +835,7 @@ export function inboundDraftFromServerObj(
     }
   }
 
-  const tlsDefaultOn = protoRaw === 'masque-server' || protoRaw === 'hysteria2' || protoRaw === 'tuic';
+  const tlsDefaultOn = protoRaw === 'masque-server' || protoRaw === 'hysteria2' || protoRaw === 'tuic' || protoRaw === 'anytls';
   const tlsEnabled = tlsObj ? Boolean(tlsObj['enabled'] ?? tlsDefaultOn) : tlsDefaultOn;
   const certDefault = String(vps?.certPath ?? '').trim() || '/etc/sing-box-masque/cert.pem';
   const keyDefault = String(vps?.keyPath ?? '').trim() || '/etc/sing-box-masque/key.pem';
@@ -888,8 +890,8 @@ export function createBlankInboundDraft(
   const configPath = proxyHit?.configPath || DEFAULT_PROXY_CONFIG;
   const proto = String(protocol || 'shadowsocks').trim().toLowerCase();
   const shortProto = proto === 'shadowsocks' ? 'ss' : proto === 'hysteria2' ? 'hy2' : proto;
-  const tlsOn = proto === 'trojan' || proto === 'hysteria2' || proto === 'tuic';
-  const needPwd = proto === 'shadowsocks' || proto === 'trojan' || proto === 'hysteria2' || proto === 'tuic';
+  const tlsOn = proto === 'trojan' || proto === 'hysteria2' || proto === 'tuic' || proto === 'anytls';
+  const needPwd = proto === 'shadowsocks' || proto === 'trojan' || proto === 'hysteria2' || proto === 'tuic' || proto === 'anytls';
   const needUuid = proto === 'vmess' || proto === 'vless' || proto === 'tuic';
   const certDefault = String(vps.certPath ?? '').trim() || '/etc/sing-box-masque/cert.pem';
   const keyDefault = String(vps.keyPath ?? '').trim() || '/etc/sing-box-masque/key.pem';
@@ -1045,7 +1047,8 @@ export function buildServerInboundFromDraft(
       break;
     }
     case 'trojan':
-    case 'hysteria2': {
+    case 'hysteria2':
+    case 'anytls': {
       if (strict && !pwd) return { ok: false, reason: `${typ} 必须填写密码` };
       obj['users'] = [{ password: pwd }];
       break;
@@ -1061,7 +1064,12 @@ export function buildServerInboundFromDraft(
 
   const wantReality = Boolean(draft.realityEnabled) && supportsReality(typ);
   const tlsActive =
-    draft.tlsEnabled || wantReality || typ === 'masque-server' || typ === 'hysteria2' || typ === 'tuic';
+    draft.tlsEnabled
+    || wantReality
+    || typ === 'masque-server'
+    || typ === 'hysteria2'
+    || typ === 'tuic'
+    || typ === 'anytls';
   if (tlsActive) {
     const tlsObj: AnyObj = draft.extraTls ? structuredClone(draft.extraTls) : {};
     tlsObj['enabled'] = true;
@@ -1101,7 +1109,14 @@ export function buildServerInboundFromDraft(
   }
 
   const trType = String(draft.transportType ?? '').trim().toLowerCase();
-  if (trType && typ !== 'masque-server' && typ !== 'shadowsocks' && typ !== 'hysteria2' && typ !== 'tuic') {
+  if (
+    trType
+    && typ !== 'masque-server'
+    && typ !== 'shadowsocks'
+    && typ !== 'hysteria2'
+    && typ !== 'tuic'
+    && typ !== 'anytls'
+  ) {
     const tr: AnyObj = draft.extraTransport ? structuredClone(draft.extraTransport) : {};
     tr['type'] = trType;
     if (trType === 'ws' || trType === 'http' || trType === 'httpupgrade') {
