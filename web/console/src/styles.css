@@ -3062,6 +3062,9 @@ app-config-pane .cfggate { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .sub-cols { display: flex; gap: 12px; align-items: stretch; flex: 1 1 auto; min-height: 0; }
 .sub-left { flex: 0 0 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
 .sub-right { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 2px; }
+/* 两栏里的每一段只占自己内容的高度（.shp-col 默认 flex:1 1 0 在竖排容器里会把每段拉长留白）；
+   超高时靠 .sub-left/.sub-right 自身滚动 */
+.sub-left > .shp-col, .sub-right > .shp-col { flex: 0 0 auto; }
 .sub-leftlist { max-height: 300px; }
 /* 左侧拖拽列表：节点名 / 规则组名一律单行，超长用 …… 省略（悬停 title 看全名），不换行、不挤掉右侧按钮 */
 .sub-src .shp-tag { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
