@@ -231,3 +231,47 @@ ok('初始为空', svc.nodes().length === 0);
 }
 
 export const results = out;
+
+// 共享池导入归一化（2026-12-01）：池导出 / 路由 config / 单条出站 / 数组混排
+// 夹具用 example.com 域名与全零 UUID（不带入任何真实节点凭据）
+{
+  const { normalizePoolImport } = await import('../../.test-build/shared-pool.mjs');
+  const node = {
+    type: 'vless', tag: 'node-a', server: 'a.example.com', server_port: 443,
+    uuid: '00000000-0000-4000-8000-000000000001',
+    tls: { enabled: true, server_name: 'a.example.com', insecure: true },
+    transport: { type: 'ws', path: '/?ed=2048' },
+  };
+  const r1 = normalizePoolImport(node);
+  ok('单条出站对象可直接导入',
+    r1.nodes.length === 1 && r1.nodes[0].tag === 'node-a' && r1.nodes[0].kind === 'outbound' && !r1.error,
+    JSON.stringify(r1).slice(0, 200));
+  ok('单条出站保留全部字段（tls/transport/uuid 不丢）',
+    JSON.stringify(r1.nodes[0].node) === JSON.stringify(node));
+
+  const r2 = normalizePoolImport({
+    outbounds: [node, { type: 'selector', tag: 'SEL', outbounds: ['node-a'] }, { type: 'direct', tag: 'DIRECT' }],
+    endpoints: [{ type: 'masque-client', tag: 'ep-a', server: 'ep.example.com', server_port: 443 }],
+    route: { rules: [] },
+  });
+  ok('路由 config 形态只取真节点与 endpoint',
+    r2.nodes.length === 2
+    && r2.nodes.find((n) => n.tag === 'node-a')?.kind === 'outbound'
+    && r2.nodes.find((n) => n.tag === 'ep-a')?.kind === 'endpoint',
+    JSON.stringify(r2.nodes));
+
+  const r3 = normalizePoolImport({
+    version: 2,
+    nodes: [{ tag: 'a', node: { type: 'trojan', tag: 'a', server: 'x' }, kind: 'outbound' }],
+    rules: [{ group: 'X', refs: ['rs-a', 'rs-b'] }],
+  });
+  ok('池自身导出格式兼容',
+    r3.nodes.length === 1 && r3.nodes[0].tag === 'a' && r3.rules.length === 1 && r3.rules[0].group === 'X',
+    JSON.stringify(r3).slice(0, 200));
+
+  const r4 = normalizePoolImport([node, { type: 'direct', tag: 'D' }, { type: 'block', tag: 'REJECT' }]);
+  ok('数组混排且跳过内建出站', r4.nodes.length === 1 && r4.nodes[0].tag === 'node-a', JSON.stringify(r4.nodes));
+
+  const r5 = normalizePoolImport({ hello: 'world' });
+  ok('无法识别时给中文错误（结构不符）', r5.nodes.length === 0 && r5.rules.length === 0 && !!r5.error, String(r5.error));
+}

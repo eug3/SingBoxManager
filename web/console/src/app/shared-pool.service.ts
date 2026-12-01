@@ -7,10 +7,19 @@ import {
   PoolRules,
   newPoolId,
   nodeFingerprint,
+  normalizePoolImport,
   sameRefSet,
 } from './shared-pool-model';
 
-export type { GroupStatusPerRouter, PoolKind, PoolNode, PoolRules } from './shared-pool-model';
+export type {
+  GroupStatusPerRouter,
+  PoolImportItem,
+  PoolImportResult,
+  PoolImportRulesItem,
+  PoolKind,
+  PoolNode,
+  PoolRules,
+} from './shared-pool-model';
 export {
   driftedRouters,
   groupStatus,
@@ -18,6 +27,7 @@ export {
   looksLikeSameNode,
   nodeFingerprint,
   nodeIdentity,
+  normalizePoolImport,
   replaceSameNameNode,
   routerGroupRefs,
   sameRefSet,
@@ -527,21 +537,26 @@ export class SharedPoolService {
     return JSON.stringify({ version: 2, nodes: this.nodes(), rules: this.rules() }, null, 2);
   }
 
-  /** 导入 JSON（与导出的格式一致；同来源同 tag 覆盖） */
+  /**
+   * 导入 JSON：支持池自身导出格式、路由 config.json 形态、单条出站对象，以及它们的数组混排
+   * （归一化见 shared-pool-model 的 normalizePoolImport；同来源同 tag 覆盖）
+   */
   importJson(text: string): { ok: boolean; added: number; error?: string } {
     try {
-      const st = JSON.parse(text) as Partial<PoolRemoteState>;
-      const incoming = Array.isArray(st?.nodes) ? (st!.nodes as PoolNode[]) : [];
-      const valid = incoming.filter(
-        (n) => n && typeof n.tag === 'string' && n.node && typeof n.node === 'object',
-      );
-      const incomingRulesRaw = Array.isArray((st as PoolRemoteState)?.rules) ? (st as PoolRemoteState).rules : [];
-      const incomingRules = incomingRulesRaw.filter(
-        (r) => r && typeof r.group === 'string' && Array.isArray(r.refs),
-      );
-      if (!valid.length && !incomingRules.length) {
-        return { ok: false, added: 0, error: '没有可导入的节点或规则池条目（结构不符）' };
-      }
+      const raw: unknown = JSON.parse(text);
+      const parsed = normalizePoolImport(raw);
+      if (parsed.error) return { ok: false, added: 0, error: parsed.error };
+      const valid = parsed.nodes.map((n) => ({
+        id: n.id,
+        tag: n.tag,
+        kind: n.kind,
+        node: n.node,
+        vpsHost: n.vpsHost,
+        sourceApi: n.sourceApi,
+        sourceName: n.sourceName,
+        addedAt: n.addedAt,
+      })) as unknown as PoolNode[];
+      const incomingRules = parsed.rules as unknown as PoolRules[];
       const list = [...this.nodes()];
       let added = 0;
       for (const n of valid) {
@@ -550,7 +565,11 @@ export class SharedPoolService {
         const entry: PoolNode = {
           id: n.id || newPoolId(),
           sourceApi: sa,
-          sourceName: typeof n.sourceName === 'string' ? n.sourceName : '',
+          sourceName: typeof n.sourceName === 'string'
+            ? n.sourceName
+            : sa === 'vps:' + (vh ?? '') && vh
+              ? vh
+              : '',
           vpsHost: vh,
           tag: n.tag,
           kind: n.kind === 'endpoint' ? 'endpoint' : 'outbound',
@@ -570,13 +589,13 @@ export class SharedPoolService {
       for (const r of incomingRules) {
         if (!r || typeof r.group !== 'string' || !Array.isArray(r.refs)) continue;
         const entry: PoolRules = {
-          id: r.id || newPoolId(),
+          id: (r as { id?: string }).id || newPoolId(),
           group: r.group,
           refs: [...new Set(r.refs.map((x) => String(x)))],
           applied: r.applied === true,
           appliedAt: r.appliedAt,
           originName: r.originName,
-          addedAt: r.addedAt || Date.now(),
+          addedAt: (r as { addedAt?: number }).addedAt || Date.now(),
         };
         const i = rl.findIndex((x) => x.group === entry.group);
         if (i >= 0) rl[i] = entry;

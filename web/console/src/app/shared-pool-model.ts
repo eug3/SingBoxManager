@@ -243,3 +243,129 @@ export function isAppliedEverywhere(status: GroupStatusPerRouter[]): boolean {
   if (!used.length) return false;
   return used.every((s) => s.same);
 }
+
+/* ────────────────────────────────────────────────────────────────
+ * 共享池导入：把多种 JSON 形态归一成「节点 + 规则」清单（2026-12-01）
+ *
+ * 支持：
+ *   ① 池自身导出格式 {version, nodes:[{tag,node,kind,...}], rules:[{group,refs,...}]}
+ *   ② 路由 config.json 形态 {outbounds:[...], endpoints:[...]}（selector/urltest/direct/block/dns 跳过）
+ *   ③ 单个节点对象 {type,tag,server,...}（直接粘一条出站就能入池）
+ *   ④ 上面几种的数组混排
+ * ──────────────────────────────────────────────────────────────── */
+
+/** 池里"可当节点"的类型判定：分组/内建出站不算节点 */
+const POOL_IMPORT_SKIP_TYPES = new Set(['direct', 'block', 'dns', 'selector', 'urltest', 'masquerade']);
+
+/** 归一化后的导入项 */
+export interface PoolImportItem {
+  tag: string;
+  node: AnyObj;
+  kind: PoolKind;
+  /** 池导出包装里携带的来源元信息（裸节点/路由 config 导入时为空） */
+  id?: string;
+  vpsHost?: string;
+  sourceApi?: string;
+  sourceName?: string;
+  addedAt?: number;
+}
+export interface PoolImportRulesItem {
+  group: string;
+  refs: string[];
+  applied?: boolean;
+  appliedAt?: string;
+  originName?: string;
+}
+export interface PoolImportResult {
+  nodes: PoolImportItem[];
+  rules: PoolImportRulesItem[];
+  error?: string;
+}
+
+function asObj(v: unknown): AnyObj | null {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as AnyObj) : null;
+}
+
+/** 把一条原始对象按「池条目包装 / 裸出站 / endpoint」归类 */
+function collectNode(raw: unknown, kindHint: PoolKind | undefined, out: PoolImportItem[]): void {
+  const o = asObj(raw);
+  if (!o) return;
+  // 池导出包装形态：{ tag, node:{...}, kind }
+  const inner = asObj(o['node']);
+  if (inner && typeof o['tag'] === 'string' && o['tag'].trim()) {
+    const item: PoolImportItem = {
+      tag: o['tag'].trim(),
+      node: structuredClone(inner),
+      kind: kindHint ?? (o['kind'] === 'endpoint' ? 'endpoint' : 'outbound'),
+    };
+    if (typeof o['id'] === 'string' && o['id']) item.id = o['id'];
+    if (typeof o['vpsHost'] === 'string' && o['vpsHost'].trim()) item.vpsHost = o['vpsHost'].trim();
+    if (typeof o['sourceApi'] === 'string') item.sourceApi = o['sourceApi'];
+    if (typeof o['sourceName'] === 'string') item.sourceName = o['sourceName'];
+    if (typeof o['addedAt'] === 'number') item.addedAt = o['addedAt'];
+    out.push(item);
+    return;
+  }
+  // 裸出站 / endpoint 对象
+  const type = String(o['type'] ?? '').trim().toLowerCase();
+  if (!type || POOL_IMPORT_SKIP_TYPES.has(type)) return;
+  const tag = String(o['tag'] ?? '').trim();
+  if (!tag) return;
+  const kind: PoolKind = kindHint ?? (type.endsWith('-client') || type === 'masque-client' ? 'endpoint' : 'outbound');
+  out.push({ tag, node: structuredClone(o), kind });
+}
+
+function collectRules(raw: unknown, out: PoolImportRulesItem[]): void {
+  if (!Array.isArray(raw)) return;
+  for (const r of raw) {
+    const o = asObj(r);
+    if (!o || typeof o['group'] !== 'string' || !Array.isArray(o['refs'])) continue;
+    const group = o['group'].trim();
+    if (!group) continue;
+    const refs = [...new Set((o['refs'] as unknown[]).map((x) => String(x)).filter(Boolean))];
+    if (!refs.length) continue;
+    out.push({
+      group,
+      refs,
+      applied: o['applied'] === true,
+      appliedAt: typeof o['appliedAt'] === 'string' ? o['appliedAt'] : undefined,
+      originName: typeof o['originName'] === 'string' ? o['originName'] : undefined,
+    });
+  }
+}
+
+/** 把任意一种支持形态归一成节点/规则清单；两样都没有时给中文 error */
+export function normalizePoolImport(input: unknown): PoolImportResult {
+  const nodes: PoolImportItem[] = [];
+  const rules: PoolImportRulesItem[] = [];
+  const visit = (v: unknown): void => {
+    if (Array.isArray(v)) {
+      for (const x of v) visit(x);
+      return;
+    }
+    const o = asObj(v);
+    if (!o) return;
+    // ② 路由 config 形态
+    if (Array.isArray(o['outbounds']) || Array.isArray(o['endpoints'])) {
+      if (Array.isArray(o['outbounds'])) for (const x of o['outbounds'] as unknown[]) collectNode(x, 'outbound', nodes);
+      if (Array.isArray(o['endpoints'])) for (const x of o['endpoints'] as unknown[]) collectNode(x, 'endpoint', nodes);
+    } else if (Array.isArray(o['nodes']) || Array.isArray(o['rules'])) {
+      // ① 池导出形态
+      if (Array.isArray(o['nodes'])) for (const x of o['nodes'] as unknown[]) collectNode(x, undefined, nodes);
+      collectRules(o['rules'], rules);
+    } else {
+      // ③ 单节点对象
+      collectNode(o, undefined, nodes);
+    }
+  };
+  visit(input);
+
+  // 同一 kind+tag 去重（后出现的覆盖先出现的），保持首次出现的位置
+  const byTag = new Map<string, PoolImportItem>();
+  for (const n of nodes) byTag.set(`${n.kind}:${n.tag}`, n);
+  const deduped = [...byTag.values()];
+  if (!deduped.length && !rules.length) {
+    return { nodes: [], rules: [], error: '没有可导入的节点或规则池条目（结构不符）' };
+  }
+  return { nodes: deduped, rules };
+}
