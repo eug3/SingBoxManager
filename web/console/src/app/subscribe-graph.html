@@ -71,7 +71,7 @@
         </g>
       }
       @for (t of lay().ruleTiles; track t.key) {
-        <g class="fn m-tile" [class.cond]="t.tint === 'cond'" [class.dim]="t.dim" [class.live]="t.on"
+        <g class="fn m-tile" [class.cond]="t.tint === 'cond'" [class.dim]="t.dim" [class.live]="t.on" [class.miss]="t.missing" [attr.data-tag]="t.dataTag"
            (mouseenter)="showTip($event, t.tip)" (mouseleave)="clearTip()">
           <rect class="fnbox" [attr.x]="t.x" [attr.y]="t.y" [attr.width]="t.w" [attr.height]="t.h" rx="6" />
           <use class="ficon col-rule" href="#sg-ico-rule" [attr.x]="t.x + 4" [attr.y]="t.y + 3" width="14" height="14" />
@@ -80,7 +80,7 @@
 
       <!-- ⑤ 共享节点方格：协议着色同流向；勾选/写进订阅 = 亮，否则压暗 -->
       @for (t of lay().nodeTiles; track t.key) {
-        <g class="fn m-tile node-tile" [class.live]="t.on" [class.dim]="t.dim" [class.miss]="t.missing"
+        <g class="fn m-tile node-tile" [class.live]="t.on" [class.dim]="t.dim" [class.miss]="t.missing" [attr.data-tag]="t.dataTag"
            (mouseenter)="showTip($event, t.tip)" (mouseleave)="clearTip()">
           <rect class="fnbox" [attr.x]="t.x" [attr.y]="t.y" [attr.width]="t.w" [attr.height]="t.h" rx="6" />
           <use class="ficon" [attr.class]="'ficon ' + t.tint" href="#sg-ico-node" [attr.x]="t.x + 7" [attr.y]="t.y + 4" width="16" height="16" />

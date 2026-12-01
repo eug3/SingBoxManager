@@ -3186,7 +3186,8 @@ a.mini { display: inline-block; text-decoration: none; line-height: normal; }
 .sg .fn.m-card:not(.dim) .ficon { color: #b8720f; }
 .sg .fn.m-tile:not(.dim) .fnbox { fill: #f0f7ff; stroke: #b9d0ee; }
 /* 缺失节点：红框红字（模板引用了但共享池里没有） */
-.sg .fn.node-tile.miss .fnbox { fill: #fdecea; stroke: #e98b84; stroke-dasharray: 3 2; }
+.sg .fn.m-tile.miss .fnbox { fill: #fdecea; stroke: #e98b84; stroke-dasharray: 3 2; }
+.sg .fn.m-tile.miss .ficon { color: #b3261e; opacity: .9; }
 .sg .fn.node-tile.miss .ficon { color: #b3261e; opacity: .9; }
 .sg .fn.node-tile.miss .fnbadge { fill: #b3261e; font-weight: 600; }
 .sghint-miss { fill: #b3261e; }

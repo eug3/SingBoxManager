@@ -18,6 +18,8 @@ interface Box {
   dim: boolean;
   /** 缺定义（画成红色） */
   missing?: boolean;
+  /** 元素对应的 tag（排错/测试用，渲染成 data-tag） */
+  dataTag?: string;
   chips?: string[];
 }
 
@@ -40,6 +42,10 @@ export class SubscribeGraph {
   readonly config = input<AnyObj | null>(null);
   /** config 为空时的回退：各分组的出口 tag（草稿里的 members） */
   readonly members = input<{ group: string; nodes: string[] }[]>([]);
+  /** 存储里没有的规则集 tag（画成红块） */
+  readonly missingBuckets = input<ReadonlySet<string>>(new Set());
+  /** 模板内建出站（DIRECT / REJECT / dns）：是合法成员，画成灰虚块而不是缺节点 */
+  readonly builtinTags = input<ReadonlySet<string>>(new Set());
 
   /** 悬停提示（自绘，同流向 .flowtip） */
   readonly tip = signal<{ x: number; y: number; text: string } | null>(null);
@@ -78,6 +84,8 @@ export class SubscribeGraph {
     };
 
     const nodeByTag = new Map(g.nodes.map((n) => [n.tag, n]));
+    // 成员本身可能是另一个分组（模板里 selected 组嵌套 selected 组），它不是缺节点
+    const groupTags = new Set(g.rules.map((r) => r.group));
 
     // ── 卡片尺寸 + 卡内出口节点块尺寸 ──
     const cards = g.rules.map((r) => {
@@ -181,13 +189,18 @@ export class SubscribeGraph {
       r.buckets.forEach((b, i) => {
         const row = Math.floor(i / c.perRowBuckets);
         const col = i % c.perRowBuckets;
+        const bucketMissing = this.missingBuckets().has(b);
         ruleTiles.push({
           key: `${r.key}:${b}`,
           x: c.x + CARD_PAD + col * (TILE + TILE_GAP),
           y: c.y + CARD_TITLE + row * (TILE + TILE_GAP),
           w: TILE, h: TILE, label: '', badge: '',
-          tip: `规则集 ${b}\n属于分组 ${r.group}（in）`,
-          tint: 'col-rule', icon: '#ico-rule', on, dim: !on,
+          tip: bucketMissing
+            ? `规则集 ${b}\n属于分组 ${r.group}（in），但存储里没有这个桶（红色）`
+            : `规则集 ${b}\n属于分组 ${r.group}（in）`,
+          tint: bucketMissing ? 'miss' : 'col-rule', icon: '#ico-rule', dataTag: b,
+          on: on && !bucketMissing, dim: !on || bucketMissing,
+          missing: bucketMissing,
         });
       });
       if (!r.buckets.length) {
@@ -214,16 +227,24 @@ export class SubscribeGraph {
           const n = nodeByTag.get(tag);
           const tx = rx + col * (N_TILE + N_GAP);
           const ty = blockTop + row * (N_TILE + N_GAP);
-          const missing = !n;
+          const isGroupMember = !n && groupTags.has(tag);
+          const isBuiltin = !n && this.builtinTags().has(tag);
+          const missing = !n && !isGroupMember && !isBuiltin;
           nodeTiles.push({
             key: `${r.key}->${tag}`,
             x: tx, y: ty, w: N_TILE, h: N_TILE, label: '',
-            badge: missing ? '缺' : protoBadge(n!.type),
-            tip: missing
-              ? `${tag}\n分组 ${r.group} 的出口，但共享节点池里没有这个节点（红色）\n从左侧拖一个共享节点到该分组替换它`
-              : `${tag}\n分组 ${r.group} 的出口（out）\n${protoBadge(n!.type)} · ${n!.server || '—'}`,
-            tint: missing ? 'miss' : protoTint(n!.type),
-            icon: '#ico-node', on: on && !missing, dim: !on || missing,
+            badge: isGroupMember ? '组' : isBuiltin ? '内' : missing ? '缺' : protoBadge(n!.type),
+            tip: isGroupMember
+              ? `${tag}\n分组 ${r.group} 的成员是另一个分组（嵌套分组），不是节点`
+              : isBuiltin
+                ? `${tag}\n模板内建出站（direct / block / dns），随模板一起带过去`
+                : missing
+                  ? `${tag}\n分组 ${r.group} 的出口，但共享节点池里没有这个节点（红色）\n从左侧拖一个共享节点到该分组替换它`
+                  : `${tag}\n分组 ${r.group} 的出口（out）\n${protoBadge(n!.type)} · ${n!.server || '—'}`,
+            dataTag: tag,
+            tint: isGroupMember ? 'col-group' : isBuiltin ? 'cond' : missing ? 'miss' : protoTint(n!.type),
+            icon: isGroupMember ? '#ico-group' : '#ico-node',
+            on: on && !missing, dim: !on || missing,
             missing,
           });
           if (row === 0) tileCxs.push(tx + N_TILE / 2);

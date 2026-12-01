@@ -271,6 +271,16 @@ export const results = out;
   // 画布上红方格的排布由组件按 rules[].members 直接画（不走 links），这里只确认数据没丢
   ok('缺失成员不影响已定义节点的连线', gMiss.links.some((l) => l.node === 'n1'), JSON.stringify(gMiss.links));
 
+  // 嵌套分组：成员是另一个分组时，不该被当成「缺节点」
+  const gNest = gm.buildSubscribeGraph({
+    rules: [{ group: 'A', refs: [] }, { group: 'B', refs: [] }],
+    nodes: [{ id: 'n1', tag: 'n1', kind: 'outbound', node: { type: 'vless', tag: 'n1' } }],
+    selectedIds: new Set(['n1']),
+    config: null,
+    members: [{ group: 'A', nodes: ['B', 'n1'] }, { group: 'B', nodes: ['n1'] }],
+  });
+  ok('嵌套分组保留在成员里', gNest.rules[0].members.join(',') === 'B,n1', JSON.stringify(gNest.rules[0].members));
+
   const empty = gm.buildSubscribeGraph({ rules: [], nodes: [], selectedIds: new Set(), config: null });
   ok('图：空池不炸', empty.rules.length === 0 && empty.nodes.length === 0 && empty.stats.buckets === 0);
   ok('图：卡片标签/徽标', gm.ruleCardLabel('🚀 节点选择').length > 0 && gm.ruleCardBadge('🚀 节点选择', cfg) === '手动' && gm.ruleCardBadge('♻️ 自动选择', cfg) === '延迟排序');

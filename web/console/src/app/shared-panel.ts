@@ -1048,7 +1048,7 @@ export class SharedPanel implements OnInit {
   });
 
   /** 模板里的内建出站 tag（DIRECT / REJECT / dns 等）：它们本来就合法，不算缺节点 */
-  private readonly templateBuiltinTags = computed<Set<string>>(() => {
+  readonly templateBuiltinTags = computed<Set<string>>(() => {
     const text = this.subTemplate().trim();
     if (!text) return new Set();
     let cfg: AnyObj;
