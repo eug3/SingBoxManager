@@ -27,6 +27,12 @@
         <span class="shp-cnt drift" title="池里标了已应用、但路由实际没跟上的规则数">{{ drift().length }} 漂移</span>
       }
     </button>
+    <button class="shp-sec" [class.on]="section() === 'subscribe'" (click)="onSectionChange('subscribe')">
+      ③ 订阅制作
+      @if (subItems().length) {
+        <span class="shp-cnt">{{ subItems().length }}</span>
+      }
+    </button>
     <span class="spacer"></span>
     @switch (pool.syncState()) {
       @case ('synced') {
@@ -493,6 +499,151 @@
           只认同名：目标路由只要有同名出口就能挂这套规则集（已有规则就地统一，没有就地加一条）。
           <b>已应用</b> = 所有有这个组名的路由都用同一套规则集；<b>未应用</b> = 各路由仍各自管理。
           状态按各路由实际配置实时判定，也可手动标记；共享规则池已存储在服务端 SQLite，跨设备自动同步。
+        </div>
+      </section>
+    </div>
+  }
+
+
+  <!-- ═══ 子页③：订阅制作 ═══
+       布局与 ①② 不同：①② 是两条长列表并排；这里是「节点勾选条 → 订阅表单 → 竖向三层图 → 已有订阅」上下堆叠，
+       每段占满整行宽度（图需要横向空间，塞进半宽列里会被压扁）。 -->
+  @if (section() === 'subscribe') {
+    <div class="sub-page">
+      <!-- 段 1：共享节点勾选（横向换行的 chip 条） -->
+      <section class="sub-sec">
+        <div class="sub-sechd">
+          <b>共享节点</b>
+          <span class="dim small">已选 <b class="sub-num">{{ subSelectedCount() }}</b> / {{ subCandidates().length }}（将写进订阅）</span>
+          <span class="spacer"></span>
+          <button class="mini" (click)="toggleAllSubNodes(true)">全选</button>
+          <button class="mini" (click)="toggleAllSubNodes(false)">清空</button>
+        </div>
+        @if (subSkippedEndpoints()) {
+          <div class="dim small sub-hint">另有 {{ subSkippedEndpoints() }} 个 endpoint（如 masque-client）不能直接当出站，不参与订阅生成</div>
+        }
+        <div class="sub-chips">
+          @for (n of subCandidates(); track n.id) {
+            <label class="sub-chip" [class.on]="subSelected().has(n.id)" [title]="n.node['server'] || n.tag">
+              <input type="checkbox" [checked]="subSelected().has(n.id)"
+                     (change)="toggleSubNode(n.id, $any($event.target).checked)" />
+              <span class="sub-chip-ico" [attr.data-type]="n.node['type']"></span>
+              <span class="mono sub-chip-tag">{{ n.tag }}</span>
+              <span class="dim small">{{ n.node['type'] }}</span>
+            </label>
+          } @empty {
+            <div class="dim small sub-hint">共享节点池是空的：先到「① 共享节点池」把节点加进来</div>
+          }
+        </div>
+      </section>
+
+      <!-- 段 2：订阅表单（名称 + 模板 + 预览/保存），两列栅格 -->
+      <section class="sub-sec">
+        <div class="sub-sechd">
+          <b>订阅</b>
+          <span class="dim small">用选中的共享节点生成一份 sing-box 客户端配置，存到存储里提供远程 URL</span>
+        </div>
+        <div class="sub-form">
+          <div class="sub-row2">
+            <label>文件名（公开 URL 末尾，自定义或随机）
+              <span class="vps-inb-inline">
+                <input type="text" class="mono" [value]="subName()"
+                       (input)="subName.set($any($event.target).value); subUrl.set(''); subErr.set('')"
+                       placeholder="3..64 位字母/数字/短横线" />
+                <button type="button" (click)="randomSubNameInput()">🎲 随机</button>
+              </span>
+            </label>
+            <label>模板
+              <span class="vps-inb-inline">
+                <select [value]="subTemplate().trim() ? 'custom' : 'builtin'" (change)="onSubTemplateSelect($any($event.target).value)">
+                  <option value="builtin">内置最小模板（只有 DIRECT/REJECT）</option>
+                  <option value="custom">自定义模板（下方粘贴或导入）</option>
+                </select>
+                <label class="mini sub-file">导入 JSON
+                  <input type="file" accept=".json,application/json" (change)="importSubTemplate($event)" hidden />
+                </label>
+              </span>
+            </label>
+          </div>
+          @if (subTemplate().trim()) {
+            <textarea class="mono sub-tpl" rows="6" spellcheck="false"
+                      [value]="subTemplate()"
+                      (input)="onSubTemplateInput($any($event.target).value)"
+                      placeholder="粘贴一份完整的 sing-box 客户端 config JSON；生成时会把其中的真实节点替换成上面选中的共享节点，selector/urltest 成员自动重写，其余 route/dns/inbounds 保持模板原样"></textarea>
+          }
+          <div class="sub-tplrow">
+            <button (click)="buildSubPreview()">① 生成预览</button>
+            <span class="dim small">
+              {{ subPreview() ? '已生成，可在下方图里核对 组→节点 连线' : '先选节点再生成预览' }}
+            </span>
+            <span class="spacer"></span>
+            <button class="acc" (click)="saveSubscription(false)" [disabled]="subSaving() || !subPreview()">
+              {{ subSaving() ? '保存中…' : '② 保存为订阅' }}
+            </button>
+            <button (click)="saveSubscription(true)" [disabled]="subSaving() || !subPreview()">覆盖同名</button>
+          </div>
+          @if (subWarnings().length) {
+            <div class="vps-msg sub-warn">
+              @for (w of subWarnings(); track w) { <div>⚠ {{ w }}</div> }
+            </div>
+          }
+          @if (subErr()) {
+            <div class="vps-msg bad">{{ subErr() }}</div>
+          }
+          @if (subUrl()) {
+            <div class="sub-url">
+              <span class="dim small">公开地址</span>
+              <input class="mono" [value]="subUrl()" readonly />
+              <button class="mini" (click)="copySubUrl(subUrl())">复制</button>
+              <a class="mini" [href]="subUrl()" target="_blank" rel="noopener">打开</a>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- 段 3：竖向三层图（共享规则 + 共享节点，图标/风格同「流向」） -->
+      <section class="sub-sec sub-sec-graph">
+        <app-subscribe-graph
+          [rules]="subGraphRules()"
+          [nodes]="subGraphNodes()"
+          [selectedIds]="subSelected()"
+          [config]="subPreviewObj()"
+        />
+        @if (subPreview()) {
+          <details class="sub-prev">
+            <summary>生成的配置 JSON（{{ subPreview().length }} 字节）</summary>
+            <pre class="mono">{{ subPreview() }}</pre>
+          </details>
+        }
+      </section>
+
+      <!-- 段 4：已有订阅 -->
+      <section class="sub-sec">
+        <div class="sub-sechd">
+          <b>已有订阅</b>
+          <span class="dim small">{{ subItems().length }} 个</span>
+          <span class="spacer"></span>
+          <button class="mini" (click)="loadSubscriptions()" [disabled]="subLoading()">
+            {{ subLoading() ? '读取中…' : '刷新' }}
+          </button>
+        </div>
+        <div class="sub-list">
+          @for (it of subItems(); track it.name) {
+            <div class="sub-item">
+              <span class="mono sub-item-name">{{ it.name }}</span>
+              <span class="dim small">{{ it.size }} B · {{ it.time }}</span>
+              <input class="mono sub-item-url" [value]="it.url" readonly />
+              <span class="spacer"></span>
+              <button class="mini" (click)="copySubUrl(it.url)">复制</button>
+              <a class="mini" [href]="it.url" target="_blank" rel="noopener">打开</a>
+              <button class="mini" (click)="reuseSubName(it.name)">填入名字</button>
+              <button class="mini" (click)="removeSubscription(it)">删除</button>
+            </div>
+          } @empty {
+            <div class="dim small sub-hint">
+              {{ subLoading() ? '读取中…' : '还没有订阅：选好节点、生成预览后点「保存为订阅」' }}
+            </div>
+          }
         </div>
       </section>
     </div>

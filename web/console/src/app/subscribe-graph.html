@@ -1,0 +1,98 @@
+<!-- 订阅制作 · 竖向三层图：①计算机 → ③共享规则（组卡 + 桶方块）→ ⑤共享节点；图标/配色与「流向」tab 同一套 -->
+<div class="sg">
+  <!-- 顶部统计：与流向同款 pill -->
+  <div class="flowbar sgbar">
+    <span class="fstat">共享规则 <b>{{ lay().stats.rules }}</b></span>
+    <span class="fstat">规则集 <b>{{ lay().stats.buckets }}</b></span>
+    <span class="fstat">共享节点 <b>{{ lay().stats.nodes }}</b></span>
+    <span class="fstat">已勾选 <b>{{ lay().stats.selected }}</b></span>
+    <span class="fstat">连通 <b>{{ lay().stats.linked }}</b></span>
+    <span class="fhint">
+      ① 计算机 → ③ 共享规则（一个桶一格 · 悬停看名字）→ ⑤ 共享节点（方格）·
+      {{ config() ? '亮 = 已写进订阅，灰 = 订阅里没有' : '亮 = 已勾选 · 点「生成预览」后画出 组→节点 连线' }}
+    </span>
+    @if (graph().extraBuckets.length) {
+      <span class="fhint">模板另带 {{ graph().extraBuckets.length }} 个池外规则集</span>
+    }
+  </div>
+
+  <div class="flowcanvas sgcanvas" (mouseleave)="clearTip()">
+    <svg class="flowsvg" [attr.viewBox]="'0 0 ' + lay().width + ' ' + lay().height" [style.height]="lay().height + 'px'"
+         [attr.width]="lay().width" preserveAspectRatio="xMidYMin meet">
+      <defs>
+        <symbol id="sg-ico-pc" viewBox="0 0 16 16">
+          <rect x="1.5" y="2.5" width="13" height="8.5" rx="1.4" />
+          <path d="M5 14h6M8 11v3" />
+        </symbol>
+        <symbol id="sg-ico-rule" viewBox="0 0 16 16">
+          <path d="M3.5 2.5h6l3 3v8a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" />
+          <path d="M9.5 2.5v3h3" />
+          <path d="M5.2 8.6h6M5.2 11h4" />
+        </symbol>
+        <symbol id="sg-ico-group" viewBox="0 0 16 16">
+          <circle cx="3.6" cy="8" r="1.7" />
+          <circle cx="12.4" cy="3.7" r="1.7" />
+          <circle cx="12.4" cy="12.3" r="1.7" />
+          <path d="M5.3 8c2.1 0 2.6-3.2 5.4-3.5M5.3 8c2.1 0 2.6 3.2 5.4 3.5" />
+        </symbol>
+        <symbol id="sg-ico-node" viewBox="0 0 16 16">
+          <rect x="2.5" y="2.5" width="11" height="4.4" rx="1" />
+          <rect x="2.5" y="9.1" width="11" height="4.4" rx="1" />
+          <path d="M5 4.7h.01M5 11.3h.01" />
+        </symbol>
+      </defs>
+
+      <!-- 三条横带：① 计算机 / ③ 共享规则 / ⑤ 共享节点（交替浅底，同流向） -->
+      <rect class="fband alt" x="0" y="4" [attr.width]="lay().width" [attr.height]="lay().yRail1 - 10" rx="6" />
+      <rect class="fband" x="0" [attr.y]="lay().yRail1 - 10" [attr.width]="lay().width" [attr.height]="lay().yRail2 - lay().yRail1 + 20" rx="6" />
+      <rect class="fband alt" x="0" [attr.y]="lay().yRail2 + 20" [attr.width]="lay().width" [attr.height]="lay().height - lay().yRail2 - 24" rx="6" />
+      <line class="fsep" x1="0" [attr.x2]="lay().width" y1="0" [attr.y1]="lay().yRail1 - 10" [attr.y2]="lay().yRail1 - 10" />
+      <line class="fsep" x1="0" [attr.x2]="lay().width" [attr.y1]="lay().yRail2 + 20" [attr.y2]="lay().yRail2 + 20" />
+
+      <!-- 连线：同流向 .fedge（结构边浅色） -->
+      @for (d of lay().edges; track $index) {
+        <path class="fedge fedge-proxy" [attr.d]="d" />
+      }
+
+      <!-- ① 计算机（订阅使用者） -->
+      <g class="fn m-tile dev-pc" (mouseenter)="showTip($event, lay().device.tip)" (mouseleave)="clearTip()">
+        <rect class="fnbox" [attr.x]="lay().device.x" [attr.y]="lay().device.y" [attr.width]="lay().device.w" [attr.height]="lay().device.h" rx="8" />
+        <use class="ficon col-pc" href="#sg-ico-pc" [attr.x]="lay().device.x + 10" [attr.y]="lay().device.y + 7" width="16" height="16" />
+        <text class="fnname" [attr.x]="lay().device.x + 32" [attr.y]="lay().device.y + 19">{{ lay().device.label }}</text>
+      </g>
+
+      <!-- ③ 共享规则：组卡（卡片 = 分组，同流向 ④）+ 卡内桶方块（一桶一格，同流向 ③） -->
+      @for (c of lay().ruleCards; track c.key) {
+        <g class="fn m-card" [class.proxy]="c.on" [class.dim]="c.dim" (mouseenter)="showTip($event, c.tip)" (mouseleave)="clearTip()">
+          <rect class="fnbox" [attr.x]="c.x" [attr.y]="c.y" [attr.width]="c.w" [attr.height]="c.h" rx="8" />
+          <use class="ficon col-group" href="#sg-ico-group" [attr.x]="c.x + 6" [attr.y]="c.y + 5" width="13" height="13" />
+          <text class="fnname" [attr.x]="c.x + 22" [attr.y]="c.y + 15">{{ c.label }}</text>
+          @if (c.badge) {
+            <text class="fnbadge" [attr.x]="c.x + c.w - 6" [attr.y]="c.y + 15" text-anchor="end">{{ c.badge }}</text>
+          }
+        </g>
+      }
+      @for (t of lay().ruleTiles; track t.key) {
+        <g class="fn m-tile" [class.cond]="t.tint === 'cond'" [class.dim]="t.dim" [class.live]="t.on"
+           (mouseenter)="showTip($event, t.tip)" (mouseleave)="clearTip()">
+          <rect class="fnbox" [attr.x]="t.x" [attr.y]="t.y" [attr.width]="t.w" [attr.height]="t.h" rx="6" />
+          <use class="ficon col-rule" href="#sg-ico-rule" [attr.x]="t.x + 4" [attr.y]="t.y + 3" width="14" height="14" />
+        </g>
+      }
+
+      <!-- ⑤ 共享节点方格：协议着色同流向；勾选/写进订阅 = 亮，否则压暗 -->
+      @for (t of lay().nodeTiles; track t.key) {
+        <g class="fn m-tile node-tile" [class.live]="t.on" [class.dim]="t.dim"
+           (mouseenter)="showTip($event, t.tip)" (mouseleave)="clearTip()">
+          <rect class="fnbox" [attr.x]="t.x" [attr.y]="t.y" [attr.width]="t.w" [attr.height]="t.h" rx="6" />
+          <use class="ficon" [attr.class]="'ficon ' + t.tint" href="#sg-ico-node" [attr.x]="t.x + 7" [attr.y]="t.y + 4" width="16" height="16" />
+          <text class="fnbadge" [attr.x]="t.x + t.w / 2" [attr.y]="t.y + t.h + 9" text-anchor="middle">{{ t.badge }}</text>
+        </g>
+      }
+    </svg>
+
+    @if (tip(); as t) {
+      <div class="flowtip" [style.left.px]="t.x" [style.top.px]="t.y">{{ t.text }}</div>
+    }
+  </div>
+</div>

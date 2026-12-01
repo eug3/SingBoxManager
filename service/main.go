@@ -19,6 +19,10 @@ package main
 //   POST /rule-set/rename            重命名桶（.json+.srs 一起搬） buckets.go
 //   GET  /rule-set/<桶>.{json,srs}   NAS 规则桶只读源（SMB/SFTP）files.go
 //   DELETE /rule-set/<桶>.json       删桶（.json+.srs，需密钥）files.go
+//   GET  /subscribe/list             订阅清单（名字/大小/时间/公开 URL）subscribe.go
+//   POST /subscribe/save             写订阅 <名字>.json（需密钥）  subscribe.go
+//   DELETE /subscribe/<名字>         删订阅 <名字>.json（需密钥）  subscribe.go
+//   GET  /subscribe/<名字>.json      公开只读订阅（免登录，CORS *）subscribe.go
 //   GET  /share/health               文件通道+公网 URL 体检     share_health.go
 //   GET|POST /share/config           存储配置读/写（热生效）    sharecfg.go
 //   POST /share/probe                候选配置试连（不落盘）     sharecfg.go
@@ -56,7 +60,7 @@ package main
 //   GET|POST /backends               后端列表与显示名持久化      backends.go
 //   GET|POST /pool                   共享节点与共享规则池持久化  pool.go
 //
-// 另有独立只读文件端口（默认 :9098，见 files_server.go）：只挂 /rule-set/ 与 /health。
+// 另有独立只读文件端口（默认 :9098，见 files_server.go）：只挂 /rule-set/、/subscribe/ 与 /health。
 //
 // 鉴权：
 //   /publish   认 VAULT_KEY 或管理台白名单同源 Origin/Referer；
@@ -146,6 +150,12 @@ func main() {
 	mux.HandleFunc("POST /rule-set/rename", handleRuleSetRename)
 	mux.HandleFunc("GET /rule-set/", serveRuleSet)
 	mux.HandleFunc("DELETE /rule-set/", handleRuleSetDelete)
+
+	// 订阅：客户端 sing-box 配置寄存在同一目录，<名字>.json 由 NAS 静态站点公开（见 subscribe.go）
+	mux.HandleFunc("GET /subscribe/list", handleSubscribeList)
+	mux.HandleFunc("POST /subscribe/save", handleSubscribeSave)
+	mux.HandleFunc("DELETE /subscribe/", handleSubscribeDelete)
+	mux.HandleFunc("GET /subscribe/", serveSubscribe) // 公开只读；登录门例外见 subscribePublicGate
 
 	// 存储（SMB/SFTP/本机目录）与公网读取通道体检：顶栏状态点用
 	mux.HandleFunc("GET /share/health", handleShareHealth)
@@ -259,9 +269,11 @@ func main() {
 	// 注意**不设 WriteTimeout**：/router/apply、/router/versions/deploy 是同步的长请求
 	// （备份→替换→重启→健康检查，实测几十秒到几分钟），一刀切的写超时会正当部署中途掐断。
 	// IdleTimeout 让空闲 keep-alive 连接及时回收。
+	// 登录门：全站登录，唯一例外是 GET|HEAD /subscribe/<名字>.json——订阅是给客户端匿名
+	// 拉取的公开只读资源（subscribePublicGate 只放行这一条路径，见 subscribe.go）。
 	srv := &http.Server{
 		Addr:              listen,
-		Handler:           loginGate(mux),
+		Handler:           subscribePublicGate(mux),
 		ReadHeaderTimeout: 15 * time.Second,
 		ReadTimeout:       2 * time.Minute, // 含请求体读取（apply 要收整份配置）
 		IdleTimeout:       120 * time.Second,

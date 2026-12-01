@@ -32,9 +32,18 @@ import {
   nodeFingerprint,
   replaceSameNameNode,
 } from './shared-pool.service';
-import { copyText, errMsg } from './util';
+import { copyText, errMsg, storageGet, storageSetJson } from './util';
 import { VpsItem, VpsService } from './vps.service';
 import { buildVpsReqFromPoolNode } from './vps-model';
+import {
+  EMPTY_TEMPLATE,
+  buildSubscribeConfig,
+  randomSubscribeName,
+  templateFromJson,
+  validateSubscribeName,
+} from './shared-subscribe-model';
+import { SubscribeItem, SubscribeService } from './subscribe.service';
+import { SubscribeGraph } from './subscribe-graph';
 import { ToastService } from './toast.service';
 
 /** 左栏「当前路由节点」行 */
@@ -49,7 +58,10 @@ interface SourceNode {
 }
 
 /** 页内两个互不相干的子页：共享节点 / 共享规则（各有自己的路由 tab 与数据） */
-type Section = 'nodes' | 'rules';
+type Section = 'nodes' | 'rules' | 'subscribe';
+
+/** 订阅制作里模板文本的本地暂存键 */
+const SUB_TEMPLATE_KEY = 'sbm-subscribe-template';
 
 /** 每台路由在树里的视图状态（节点清单 / 组名清单 / 加载 / 错误），按 api 键 */
 interface RouterView {
@@ -72,7 +84,7 @@ interface RouterView {
 @Component({
   selector: 'app-shared-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RuleApplyBatchDialog, BucketPicker],
+  imports: [RuleApplyBatchDialog, BucketPicker, SubscribeGraph],
   templateUrl: './shared-panel.html',
 })
 export class SharedPanel implements OnInit {
@@ -94,6 +106,7 @@ export class SharedPanel implements OnInit {
   /** 后端规则桶清单（NAS 目录实时列，/rule-set/index） */
   private readonly vault = inject(VaultService);
   readonly pool = inject(SharedPoolService);
+  private readonly subs = inject(SubscribeService);
 
   readonly backends = this.bsvc.backends;
   /** 当前子页签 */
@@ -587,10 +600,206 @@ export class SharedPanel implements OnInit {
       .replace(/\/$/, '');
   }
 
-  /** 切到规则子页时拉一次后端规则桶（选择器要用） */
-  onSectionChange(sec: 'nodes' | 'rules'): void {
+  /** 切到规则子页时拉一次后端规则桶（选择器要用）；订阅页拉一次已有订阅 */
+  onSectionChange(sec: Section): void {
     this.section.set(sec);
     if (sec === 'rules' && !this.buckets().length) void this.loadBuckets();
+    if (sec === 'subscribe' && !this.subItems().length) void this.loadSubscriptions();
+  }
+
+
+  /* ── 子页③：订阅制作（用共享节点生成一份远程配置，存到存储里给客户端当订阅） ── */
+
+  /** 勾选的池节点 id 集合 */
+  readonly subSelected = signal<Set<string>>(new Set());
+  readonly subName = signal('');
+  /** 模板文本（空 = 内置最小模板）；本地暂存，避免每次重贴 */
+  readonly subTemplate = signal(storageGet(SUB_TEMPLATE_KEY) ?? '');
+  readonly subPreview = signal('');
+  /** 预览对象的原始结构（给竖向三层图用） */
+  readonly subPreviewObj = signal<AnyObj | null>(null);
+  readonly subWarnings = signal<string[]>([]);
+  readonly subErr = signal('');
+  readonly subSaving = signal(false);
+  readonly subLoading = signal(false);
+  readonly subItems = signal<SubscribeItem[]>([]);
+  readonly subBase = signal('');
+  /** 最近一次保存得到的公开 URL */
+  readonly subUrl = signal('');
+
+  /** 竖向三层图的数据源：池里全部节点（含 endpoint，图标/连线在图组件里算）+ 共享规则池 */
+  readonly subGraphNodes = computed(() => this.pool.nodesList());
+  readonly subGraphRules = computed(() => this.pool.rules().map((r) => ({ group: r.group, refs: r.refs ?? [] })));
+
+  /** 能进 outbounds 的池节点（endpoint 类型如 masque-client 不能直接当 outbound，订阅暂不支持） */
+  readonly subCandidates = computed(() => this.poolNodes().filter((n) => n.kind === 'outbound'));
+  readonly subSkippedEndpoints = computed(() => this.poolNodes().filter((n) => n.kind !== 'outbound').length);
+  readonly subSelectedCount = computed(() => this.subSelected().size);
+
+  toggleSubNode(id: string, on: boolean): void {
+    this.subSelected.update((set) => {
+      const next = new Set(set);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+    this.subErr.set('');
+  }
+
+  toggleAllSubNodes(on: boolean): void {
+    this.subSelected.set(on ? new Set(this.subCandidates().map((n) => n.id)) : new Set());
+    this.subErr.set('');
+  }
+
+  randomSubNameInput(): void {
+    this.subName.set(randomSubscribeName(16));
+    this.subErr.set('');
+    this.subUrl.set('');
+  }
+
+  onSubTemplateInput(v: string): void {
+    this.subTemplate.set(v);
+    storageSetJson(SUB_TEMPLATE_KEY, v);
+    this.subPreview.set('');
+    this.subPreviewObj.set(null);
+    this.subErr.set('');
+  }
+
+  async importSubTemplate(ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const r = templateFromJson(text);
+      if (!r.ok || !r.template) {
+        this.subErr.set(`模板不可用：${r.reason ?? '解析失败'}`);
+        return;
+      }
+      this.onSubTemplateInput(text);
+      this.subErr.set('');
+      this.toast.ok(`已导入模板（${file.name}）`);
+    } catch (e) {
+      this.subErr.set(`读取模板失败：${errMsg(e)}`);
+    }
+  }
+
+  resetSubTemplate(): void {
+    this.onSubTemplateInput('');
+    this.toast.ok('已恢复内置最小模板');
+  }
+
+  /** 模板下拉：builtin=清空自定义模板；custom=有则保留、没有则聚焦到粘贴框 */
+  onSubTemplateSelect(v: string): void {
+    if (v === 'builtin') {
+      if (this.subTemplate().trim()) this.resetSubTemplate();
+      return;
+    }
+    if (!this.subTemplate().trim()) {
+      this.subErr.set('已切到自定义模板：请在下方粘贴一份完整的 sing-box 客户端 config JSON，或点「导入 JSON」');
+    }
+  }
+
+  /** 当前模板对象：空文本用内置最小模板，否则解析用户模板 */
+  private subTemplateObj(): { ok: boolean; template?: Record<string, unknown>; reason?: string } {
+    const text = this.subTemplate().trim();
+    if (!text) return { ok: true, template: structuredClone(EMPTY_TEMPLATE) };
+    return templateFromJson(text);
+  }
+
+  /** 生成订阅配置（预览/保存共用） */
+  private buildSubConfig(): { ok: boolean; config?: Record<string, unknown>; warnings: string[]; reason?: string } {
+    const tpl = this.subTemplateObj();
+    if (!tpl.ok || !tpl.template) return { ok: false, warnings: [], reason: tpl.reason ?? '模板不可用' };
+    const rows = this.poolNodes().filter((n) => n.kind === 'outbound' && this.subSelected().has(n.id));
+    const r = buildSubscribeConfig(tpl.template, rows.map((n) => ({ tag: n.tag, node: n.node })));
+    this.subPreviewObj.set(r.ok && r.config ? (r.config as AnyObj) : null);
+    if (r.ok && r.config) this.subPreview.set(JSON.stringify(r.config, null, 2));
+    this.subWarnings.set(r.warnings ?? []);
+    return { ok: r.ok, config: r.config, warnings: r.warnings ?? [], reason: r.reason };
+  }
+
+  buildSubPreview(): void {
+    this.subErr.set('');
+    this.subUrl.set('');
+    const r = this.buildSubConfig();
+    if (!r.ok) this.subErr.set(r.reason ?? '生成失败');
+  }
+
+  async saveSubscription(overwrite: boolean): Promise<void> {
+    if (this.subSaving()) return;
+    this.subErr.set('');
+    const name = this.subName().trim();
+    const nameCheck = validateSubscribeName(name);
+    if (!nameCheck.ok) {
+      this.subErr.set(nameCheck.reason ?? '名字不合法');
+      return;
+    }
+    const built = this.buildSubConfig();
+    if (!built.ok || !built.config) {
+      this.subErr.set(built.reason ?? '生成失败');
+      return;
+    }
+    this.subSaving.set(true);
+    try {
+      const res = await this.subs.save({ name, config: built.config, overwrite });
+      this.subUrl.set(res.url);
+      this.toast.ok(overwrite ? `已覆盖订阅「${res.name}」` : `已创建订阅「${res.name}」`);
+      await this.loadSubscriptions();
+    } catch (e) {
+      this.subErr.set(`保存失败：${errMsg(e)}`);
+    } finally {
+      this.subSaving.set(false);
+    }
+  }
+
+  async loadSubscriptions(): Promise<void> {
+    if (this.subLoading()) return;
+    this.subLoading.set(true);
+    try {
+      const res = await this.subs.list();
+      this.subItems.set(res.items ?? []);
+      this.subBase.set(res.base ?? '');
+    } catch (e) {
+      this.subErr.set(`读取订阅列表失败：${errMsg(e)}`);
+    } finally {
+      this.subLoading.set(false);
+    }
+  }
+
+  async removeSubscription(item: SubscribeItem): Promise<void> {
+    const ok = await this.ui.ask({
+      title: `删除订阅「${item.name}」？`,
+      body: '会从存储里删掉这份远程配置；已经用这个 URL 的客户端会拉取失败。',
+      okText: '删除',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await this.subs.remove(item.name);
+      this.toast.ok(`已删除订阅「${item.name}」`);
+      if (this.subUrl() === item.url) this.subUrl.set('');
+      await this.loadSubscriptions();
+    } catch (e) {
+      this.subErr.set(`删除失败：${errMsg(e)}`);
+    }
+  }
+
+  async copySubUrl(url: string): Promise<void> {
+    const ok = await copyText(url);
+    if (!ok) {
+      this.toast.error('无法写入剪贴板，请手动复制地址');
+      return;
+    }
+    this.toast.ok('已复制订阅地址');
+  }
+
+  /** 把已有订阅的名字填进「名称」框，便于覆盖重存 */
+  reuseSubName(name: string): void {
+    this.subName.set(name);
+    this.subErr.set('');
+    this.subUrl.set('');
   }
 
   /* ── 拉配置（带缓存 / 超时 / 防串台） ── */

@@ -3,16 +3,17 @@ package main
 // files_server.go — 单独的「规则桶只读文件服务」监听端口。
 //
 // 为什么要单独一个端口：文件是要对外/对内提供读取的，而管理台（/edit、/router/*、
-// /publish）绝不能跟着暴露。所以这里只挂三样东西：
+// /publish）绝不能跟着暴露。所以这里只挂这几样东西：
 //
 //   GET/HEAD /rule-set/<桶>.{json,srs}   只读桶文件
+//   GET/HEAD /subscribe/<名字>.json      只读订阅文件（手机/路由上的客户端直接拉取）
 //   GET      /health                     极简健康（ok + files 数）
 //   其它                                一律 404
 //
 // 端口来自存储配置（share.json 的 filesListen，默认环境变量 FILES_LISTEN=:9098），
 // 保存配置时会热重启这个监听，不需要重启整个服务。
 //
-// 安全性：无写接口、无鉴权面、无目录浏览（桶名走正则白名单），CORS 放开只读 GET。
+// 安全性：无写接口、无鉴权面、无目录浏览（桶名/订阅名都走白名单正则），CORS 放开只读 GET。
 
 import (
 	"context"
@@ -60,6 +61,35 @@ func handleFilesRuleSet(w http.ResponseWriter, r *http.Request) {
 	writeRuleSetData(w, r, name, data, info)
 }
 
+// handleFilesSubscribe 只读订阅文件（与主服务 /subscribe/<名字>.json 同口径，但只允许 GET/HEAD）。
+// 路径前缀 /subscribe/，去掉前缀后必须精确是 <合法订阅名>.json（多一段、少后缀都 404）；
+// 错误一律纯文本 404（不暴露底层错误），CORS 放开任意来源（订阅就是给客户端匿名拉取的）。
+func handleFilesSubscribe(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	rest := strings.TrimPrefix(r.URL.Path, "/subscribe/")
+	if !strings.HasSuffix(rest, ".json") {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	name := strings.TrimSuffix(rest, ".json")
+	if validSubscribeName(name) != nil {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	file := subscribeFileName(name)
+	data, info, err := currentShareFS().ReadFile(file)
+	if err != nil {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Access-Control-Allow-Origin", "*") // 只读订阅，允许任意来源拉取
+	writeRuleSetData(w, r, file, data, info)
+}
+
 // filesMux 文件服务专用路由（刻意极简）
 func filesMux() *http.ServeMux {
 	mux := http.NewServeMux()
@@ -72,6 +102,7 @@ func filesMux() *http.ServeMux {
 		writeJSON(w, 200, resp)
 	})
 	mux.HandleFunc("GET /rule-set/", handleFilesRuleSet)
+	mux.HandleFunc("GET /subscribe/", handleFilesSubscribe) // 订阅只读（前缀与主服务一致）
 	// 其余路径一律 404，绝不暴露 /edit /router /publish
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
