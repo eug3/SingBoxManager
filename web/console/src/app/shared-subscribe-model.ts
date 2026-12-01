@@ -20,15 +20,67 @@ const NAME_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 /** 不是「真节点」的出站类型：分组与特殊出口 */
 const NON_NODE_TYPES = new Set(['selector', 'urltest', 'direct', 'block', 'dns']);
 
-/** 内置最小可用客户端配置模板（用户没贴模板时用它） */
+/**
+ * 内置默认客户端配置模板（用户没贴模板时用它）。
+ *
+ * 不是「空壳」：把一套能直接跑的默认件都带上，避免用户以为内置模板什么都没有——
+ *   · TUN 入站（auto_route + strict_route），并把内网/回环网段从 TUN 路由里排除（route_exclude_address），
+ *     再配一条 ip_is_private → DIRECT 兜底；
+ *   · mixed 入站（127.0.0.1:7890），方便不支持 TUN 的客户端直接用；
+ *   · DNS：本地解析默认直连，不依赖任何节点；
+ *   · 出站：🚀 节点选择（selector，默认 DIRECT）+ DIRECT + REJECT —— DIRECT/REJECT 始终存在；
+ *   · route：sniff → dns 劫持 → 内网直连；experimental.cache_file 开缓存。
+ * 合成订阅时会保留这些默认件，只替换出站与 rule_set 路由。
+ */
 export const EMPTY_TEMPLATE: AnyObj = {
-  log: { level: 'warn' },
-  inbounds: [{ type: 'mixed', tag: 'mixed-in', listen: '127.0.0.1', listen_port: 7890 }],
+  log: { level: 'warn', timestamp: true },
+  dns: {
+    servers: [
+      { type: 'udp', tag: 'dns-local', server: '223.5.5.5' },
+      { type: 'udp', tag: 'dns-backup', server: '119.29.29.29' },
+    ],
+    rules: [{ query_type: ['AAAA'], action: 'reject' }],
+    final: 'dns-local',
+  },
+  inbounds: [
+    {
+      type: 'tun',
+      tag: 'tun-in',
+      address: ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'],
+      auto_route: true,
+      strict_route: true,
+      stack: 'mixed',
+      // TUN 排除：内网 / 回环 / 链路本地 / CGNAT 等不进 TUN，避免把本机与局域网流量也劫走
+      route_exclude_address: [
+        '127.0.0.0/8',
+        '10.0.0.0/8',
+        '172.16.0.0/12',
+        '192.168.0.0/16',
+        '169.254.0.0/16',
+        '100.64.0.0/10',
+        '224.0.0.0/4',
+        'fc00::/7',
+        'fe80::/10',
+        '::1/128',
+      ],
+    },
+    { type: 'mixed', tag: 'mixed-in', listen: '127.0.0.1', listen_port: 7890 },
+  ],
   outbounds: [
+    { type: 'selector', tag: '🚀 节点选择', outbounds: ['DIRECT'] },
     { type: 'direct', tag: 'DIRECT' },
     { type: 'block', tag: 'REJECT' },
   ],
-  route: { final: 'DIRECT' },
+  route: {
+    rules: [
+      { action: 'sniff', sniffer: ['http', 'tls', 'quic', 'dns'], timeout: '500ms' },
+      { protocol: 'dns', action: 'hijack-dns' },
+      { ip_is_private: true, outbound: 'DIRECT' },
+    ],
+    final: '🚀 节点选择',
+    auto_detect_interface: true,
+  },
+  experimental: { cache_file: { enabled: true } },
 };
 
 /** JSON 对象判定（数组、null 都不算） */

@@ -704,6 +704,8 @@ export class SharedPanel implements OnInit {
     if (sec === 'rules' && !this.buckets().length) void this.loadBuckets();
     if (sec === 'subscribe' && !this.subItems().length) void this.loadSubscriptions();
     if (sec === 'subscribe' && !this.buckets().length) void this.loadBuckets();
+    // 第一次进订阅页：画布为空时按当前模板（没贴就是内置默认模板）把分组铺出来
+    if (sec === 'subscribe' && !this.subDraft().groups.length) this.applyTemplateGroups(true);
   }
 
 
@@ -1034,14 +1036,9 @@ export class SharedPanel implements OnInit {
   private readonly bucketNames = computed(() => new Set(this.buckets().map((b) => b.name)));
   /** 模板里 rule_set 定义的 tag → type（local 的不需要存储文件） */
   private readonly templateRuleSetDefs = computed<Map<string, string>>(() => {
-    const text = this.subTemplate().trim();
-    if (!text) return new Map();
-    let cfg: AnyObj;
-    try {
-      cfg = JSON.parse(text) as AnyObj;
-    } catch {
-      return new Map();
-    }
+    const tpl = this.subTemplateObj();
+    if (!tpl.ok || !tpl.template) return new Map();
+    const cfg = tpl.template as AnyObj;
     const route = (cfg['route'] as AnyObj | undefined) ?? {};
     const defs = Array.isArray(route['rule_set']) ? (route['rule_set'] as AnyObj[]) : [];
     return new Map(defs.map((d) => [String(d['tag'] ?? ''), String(d['type'] ?? 'remote')]));
@@ -1049,14 +1046,9 @@ export class SharedPanel implements OnInit {
 
   /** 模板里的内建出站 tag（DIRECT / REJECT / dns 等）：它们本来就合法，不算缺节点 */
   readonly templateBuiltinTags = computed<Set<string>>(() => {
-    const text = this.subTemplate().trim();
-    if (!text) return new Set();
-    let cfg: AnyObj;
-    try {
-      cfg = JSON.parse(text) as AnyObj;
-    } catch {
-      return new Set();
-    }
+    const tpl = this.subTemplateObj();
+    if (!tpl.ok || !tpl.template) return new Set();
+    const cfg = tpl.template as AnyObj;
     const obs = Array.isArray(cfg['outbounds']) ? (cfg['outbounds'] as AnyObj[]) : [];
     return new Set(
       obs
@@ -1106,22 +1098,23 @@ export class SharedPanel implements OnInit {
    * 按当前模板把缺的分组补进画布（模板 route 里用到的出口不会再被丢弃）。
    * 组员能对上共享节点的自动落成节点定义；对不上的保留并标红，等用户拖节点替换。
    */
-  applyTemplateGroups(): void {
+  applyTemplateGroups(quiet = false): void {
     const tpl = this.subTemplateObj();
     if (!tpl.ok || !tpl.template) {
-      this.subErr.set(tpl.reason ?? '模板不可用');
+      if (!quiet) this.subErr.set(tpl.reason ?? '模板不可用');
       return;
     }
     const r = mergeTemplateGroups(this.subDraft(), tpl.template as AnyObj, this.poolNodes());
     if (!r.addedGroups.length) {
-      this.toast.ok('模板里的分组都已经在画布上了');
+      if (!quiet) this.toast.ok('模板里的分组都已经在画布上了');
       return;
     }
     this.subDraft.set(r.draft);
     this.subErr.set('');
     this.refreshSubPreview();
-    const miss = r.addedGroups.length;
-    this.toast.ok(`已按模板补上 ${miss} 个分组${r.addedNodes.length ? `（含 ${r.addedNodes.length} 个共享节点）` : ''}`);
+    if (!quiet) {
+      this.toast.ok(`已按模板补上 ${r.addedGroups.length} 个分组${r.addedNodes.length ? `（含 ${r.addedNodes.length} 个共享节点）` : ''}`);
+    }
   }
 
   /** 把一份已保存的订阅读回画布（模板 = 它本身，节点/分组/规则集按配置反推） */

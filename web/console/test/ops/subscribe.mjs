@@ -191,11 +191,32 @@ ok(
   ok(
     'build：EMPTY_TEMPLATE 可被接受，tagSuffix 生效且不改内置模板',
     r.ok &&
-      JSON.stringify(tags(r.config)) === JSON.stringify(['DIRECT', 'REJECT', 'HK-v2']) &&
-      r.config.route.final === 'DIRECT' &&
+      JSON.stringify(tags(r.config)) === JSON.stringify(['🚀 节点选择', 'DIRECT', 'REJECT', 'HK-v2']) &&
+      r.config.route.final === '🚀 节点选择' &&
       JSON.stringify(m.EMPTY_TEMPLATE) === before,
     JSON.stringify(tags(r.config)),
   );
+
+  // 内置默认模板不再空：TUN 排除、DNS、DIRECT/REJECT、常用 route 规则都在
+  const tpl = m.EMPTY_TEMPLATE;
+  const tun = tpl.inbounds.find((i) => i.type === 'tun');
+  ok('内置模板：有 TUN 入站与排除网段',
+    !!tun && tun.auto_route === true && tun.strict_route === true
+    && Array.isArray(tun.route_exclude_address) && tun.route_exclude_address.includes('192.168.0.0/16')
+    && tun.route_exclude_address.includes('127.0.0.0/8'), JSON.stringify(tun && tun.route_exclude_address));
+  ok('内置模板：有 mixed 入站', tpl.inbounds.some((i) => i.type === 'mixed'));
+  ok('内置模板：DNS 有服务器与 final', Array.isArray(tpl.dns?.servers) && tpl.dns.servers.length > 0 && !!tpl.dns.final);
+  ok('内置模板：DIRECT / REJECT 默认存在',
+    tpl.outbounds.some((o) => o.type === 'direct' && o.tag === 'DIRECT')
+    && tpl.outbounds.some((o) => o.type === 'block' && o.tag === 'REJECT'));
+  ok('内置模板：默认 selector 分组存在且指向 DIRECT',
+    tpl.outbounds.some((o) => o.type === 'selector' && o.tag === '🚀 节点选择' && o.outbounds.includes('DIRECT')));
+  ok('内置模板：route 有 sniff / hijack-dns / 内网直连',
+    tpl.route.rules.some((r) => r.action === 'sniff')
+    && tpl.route.rules.some((r) => r.action === 'hijack-dns')
+    && tpl.route.rules.some((r) => r.ip_is_private === true && r.outbound === 'DIRECT'));
+  ok('内置模板：开了 cache_file 与 auto_detect_interface',
+    tpl.experimental?.cache_file?.enabled === true && tpl.route.auto_detect_interface === true);
 }
 
 export const results = out;

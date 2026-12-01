@@ -631,7 +631,7 @@
             <label>模板
               <span class="vps-inb-inline">
                 <select [value]="subTemplate().trim() ? 'custom' : 'builtin'" (change)="onSubTemplateSelect($any($event.target).value)">
-                  <option value="builtin">内置最小模板</option>
+                  <option value="builtin">内置默认模板（TUN / DNS / DIRECT）</option>
                   <option value="custom">自定义模板</option>
                 </select>
                 <label class="mini sub-file">导入 JSON
@@ -646,7 +646,7 @@
               @if (subTemplate().trim()) {
                 模板 JSON（已载入 {{ subTemplate().length }} 字符）· 点开查看或替换
               } @else {
-                没有模板（用内置最小模板）· 点开可粘贴模板 JSON
+                用内置默认模板（含 TUN / DNS / DIRECT）· 点开可粘贴自己的模板
               }
             </summary>
             <textarea class="mono sub-tpl" rows="6" spellcheck="false"
@@ -656,7 +656,7 @@
             @if (subTemplate().trim()) {
               <div class="sub-tplmeta">
                 <span class="spacer"></span>
-                <button class="mini" (click)="resetSubTemplate()">恢复内置最小模板</button>
+                <button class="mini" (click)="resetSubTemplate()">恢复内置默认模板</button>
               </div>
             }
           </details>
