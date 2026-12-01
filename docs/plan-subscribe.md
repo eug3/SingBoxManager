@@ -14,6 +14,16 @@
 模板直接复用这份配置（route/dns/inbounds/非 rule_set 规则原样保留）。之后正常拖拽修改，
 主按钮变成「保存修改（覆盖）」，保存即覆盖同名；点「改为新建」退出编辑态。
 
+## 生成结果自检
+
+`validateSubscribeConfig(config)` 把「能生成」和「能启动」分开：生成后立刻检查
+rule_set 被引用但无定义、dns server / final / detour 断链、route 出口与分组成员不存在，
+有致命项就在页面预览下方红色列出（保存前应修掉）。
+
+rule_set 定义保留口径：**分组引用的 ∪ dns 等非 route 区域引用的**，其余才剪掉——
+以前只按分组剪，模板 `dns.rules` 引用的 `geosite-cn` 会被误剪，
+客户端报 `initialize dns router: dns rule[2]: rule-set not found: geosite-cn`。
+
 ## 存储与公开 URL
 
 - 落盘位置：**规则桶目录的同级独立目录** `WebEdit/subscribe/`（不与 rule-set 混放），文件名 `<名字>.json`；

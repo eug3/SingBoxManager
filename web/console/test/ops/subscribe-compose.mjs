@@ -300,4 +300,57 @@ const tpl = () => ({
   ok('DIRECT 作为出口：分组仍引用它', r.config.outbounds.find((o) => o.tag === '直接组').outbounds.join(',') === 'DIRECT');
 }
 
+// dns.rules 引用的 rule_set 必须保留定义（真实事故：geosite-cn 被剪掉 → 客户端 DNS 初始化失败）
+{
+  const cfg = {
+    dns: {
+      servers: [{ type: 'udp', tag: 'ali', server: '223.5.5.5' }],
+      rules: [{ query_type: 'AAAA', action: 'reject' }, { rule_set: 'geosite-cn', server: 'ali' }],
+      final: 'ali',
+    },
+    outbounds: [
+      { type: 'selector', tag: 'G', outbounds: ['n1'] },
+      { type: 'vless', tag: 'n1', server: 'a.example.com' },
+      { type: 'direct', tag: 'DIRECT' },
+    ],
+    route: {
+      rule_set: [
+        { type: 'remote', tag: 'rs-a', format: 'binary', url: 'https://r.example.com/rule-set/rs-a.srs' },
+        { type: 'remote', tag: 'geosite-cn', format: 'binary', url: 'https://r.example.com/rule-set/geosite-cn.srs' },
+        { type: 'remote', tag: 'unused-x', format: 'binary', url: 'https://r.example.com/rule-set/unused-x.srs' },
+      ],
+      rules: [{ rule_set: ['rs-a'], outbound: 'G' }],
+      final: 'G',
+    },
+  };
+  const draft = {
+    nodes: [{ id: 'n1', tag: 'n1', kind: 'outbound', node: { type: 'vless', tag: 'n1', server: 'a.example.com' } }],
+    groups: [{ tag: 'G', type: 'selector', members: ['n1'], ruleSets: ['rs-a'] }],
+  };
+  const r = m.composeSubscribeConfig(cfg, draft, 'https://r.example.com/rule-set/');
+  ok('dns 引用的 rule_set 定义被保留', r.ok && r.config.route.rule_set.some((d) => d.tag === 'geosite-cn'),
+    JSON.stringify(r.ok ? r.config.route.rule_set.map((d) => d.tag) : r.reason));
+  ok('真正没人用的 rule_set 定义仍被剪掉', r.ok && !r.config.route.rule_set.some((d) => d.tag === 'unused-x'));
+  const v = m.validateSubscribeConfig(r.config);
+  ok('自检：修好后无致命错误', v.ok, JSON.stringify(v.errors));
+
+  // 反向：定义被剪掉时自检必须报出来
+  const broken = JSON.parse(JSON.stringify(r.config));
+  broken.route.rule_set = broken.route.rule_set.filter((d) => d.tag !== 'geosite-cn');
+  const vb = m.validateSubscribeConfig(broken);
+  ok('自检：rule_set 缺定义会报致命错误', !vb.ok && vb.errors.some((e) => e.includes('geosite-cn')), JSON.stringify(vb.errors));
+  ok('自检：错误文案指出是客户端启动会失败', vb.errors.some((e) => e.includes('rule-set not found')));
+
+  // 其它断链
+  const bad2 = JSON.parse(JSON.stringify(r.config));
+  bad2.dns.rules.push({ rule_set: ['rs-a'], server: '不存在的DNS' });
+  bad2.route.rules.push({ domain: ['x.example.com'], outbound: '不存在的组' });
+  bad2.dns.servers[0].detour = '缺失出站';
+  const v2 = m.validateSubscribeConfig(bad2);
+  ok('自检：dns server / route outbound / detour 断链都能抓到',
+    v2.errors.some((e) => e.includes('不存在的DNS')) &&
+    v2.errors.some((e) => e.includes('缺失出站')),
+    JSON.stringify(v2.errors));
+}
+
 export const results = out;

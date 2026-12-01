@@ -763,6 +763,12 @@
               <app-monaco-editor [value]="subJson()" [fill]="true" (valueChange)="onSubJsonChange($event)" />
             </div>
           }
+          @if (subErrors().length) {
+            <div class="sub-fatal">
+              <div class="sub-fatal-hd">✗ 生成结果有 {{ subErrors().length }} 处会导致客户端启动失败（保存前请先修）</div>
+              @for (e of subErrors(); track e) { <div class="sub-fatal-line">{{ e }}</div> }
+            </div>
+          }
           <div class="shp-io-actions sub-tplrow">
             <button class="acc" (click)="saveSubscription(subEditing() === subName().trim() && !!subEditing())"
                     [disabled]="subSaving() || !subJson()">

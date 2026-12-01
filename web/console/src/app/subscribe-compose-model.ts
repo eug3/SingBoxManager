@@ -43,6 +43,29 @@ function ruleSetOf(r: AnyObj): string[] {
   return out;
 }
 
+/**
+ * 深度收集任意配置片段里对 rule_set 的引用（rule_set 定义本身有 tag，不会被误收）。
+ * 用途：dns.rules / dns 以外的区域也可能引用 route.rule_set 里的定义，
+ * 组合时这些定义同样必须保留，否则客户端会报「rule-set not found」起不来。
+ */
+export function collectRuleSetRefs(node: unknown, out: Set<string> = new Set()): Set<string> {
+  if (Array.isArray(node)) {
+    for (const v of node) collectRuleSetRefs(v, out);
+    return out;
+  }
+  if (node && typeof node === 'object') {
+    for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+      if (k === 'rule_set') {
+        if (typeof v === 'string' && v.trim()) out.add(v.trim());
+        else if (Array.isArray(v)) for (const t of v) if (typeof t === 'string' && t.trim()) out.add(t.trim());
+        continue;
+      }
+      collectRuleSetRefs(v, out);
+    }
+  }
+  return out;
+}
+
 /** 拖入 / 点＋ 一个共享节点：按 tag 去重 */
 export function addNode(draft: ComposeDraft, n: ComposeNode): { draft: ComposeDraft; added: boolean; reason?: string } {
   const tag = str(n.tag).trim();
@@ -157,7 +180,90 @@ export function removeRuleSet(draft: ComposeDraft, groupTag: string, bucket: str
 }
 
 /**
- * 把模板里的分组并进现有草稿：只补草稿里没有的分组（同名分组保留用户在画布上的改动）。
+ * 生成后的「能不能启动」自检：把 sing-box 会当场报错的引用断链提前找出来。
+ *
+ * 目前覆盖（都是真实踩过的坑）：
+ *   · rule_set 被引用但 route.rule_set 里没有定义 → initialize router/dns: rule-set not found: X
+ *   · dns.rules[].server / dns.final 指向不存在的 dns server tag
+ *   · route.final / route.rules[].outbound / 分组成员 指向不存在的出站 tag
+ *   · dns.server.detour 指向不存在的出站
+ * 返回结构：errors 是「启动必失败」，warnings 是「能用但可能有副作用」。
+ */
+export function validateSubscribeConfig(cfg: AnyObj): { ok: boolean; errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const outbounds = asArray(cfg['outbounds']).map(asObj).filter((o): o is AnyObj => !!o);
+  const outTags = new Set(outbounds.map((o) => str(o['tag'])).filter(Boolean));
+  const route = asObj(cfg['route']) ?? {};
+  const defs = asArray(route['rule_set']).map(asObj).filter((d): d is AnyObj => !!d);
+  const defTags = new Set(defs.map((d) => str(d['tag'])).filter(Boolean));
+
+  // ① 任何位置引用到的 rule_set 都要有定义
+  const missingSets = new Set<string>();
+  const walk = (node: unknown, where: string): void => {
+    if (Array.isArray(node)) {
+      node.forEach((v, i) => walk(v, `${where}[${i}]`));
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+    for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+      if (k === 'rule_set') {
+        const refs = typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+        for (const t of refs) if (!defTags.has(t)) missingSets.add(`${t}（${where}）`);
+        continue;
+      }
+      walk(v, `${where}.${k}`);
+    }
+  };
+  walk(route['rules'] ?? [], 'route.rules');
+  walk(cfg['dns'] ?? {}, 'dns');
+  if (missingSets.size) {
+    for (const m of missingSets) errors.push(`rule_set 没有定义却被引用：${m} → 客户端启动会报 rule-set not found`);
+  }
+
+  // ② dns 的 server / final / detour 引用
+  const dns = asObj(cfg['dns']) ?? {};
+  const dnsTags = new Set(asArray(dns['servers']).map(asObj).filter(Boolean).map((d) => str(d!['tag'])).filter(Boolean));
+  for (const [i, sv] of asArray(dns['servers']).entries()) {
+    const o = asObj(sv);
+    if (!o) continue;
+    const detour = str(o['detour']);
+    if (detour && !outTags.has(detour)) errors.push(`dns.servers[${i}] 的 detour 出站不存在：${detour}`);
+  }
+  for (const [i, r] of asArray(dns['rules']).entries()) {
+    const o = asObj(r);
+    if (!o) continue;
+    const srv = str(o['server']);
+    if (srv && !dnsTags.has(srv)) errors.push(`dns.rules[${i}] 指向不存在的 DNS 服务器：${srv}`);
+  }
+  const dnsFinal = str(dns['final']);
+  if (dnsFinal && !dnsTags.has(dnsFinal)) errors.push(`dns.final 指向不存在的 DNS 服务器：${dnsFinal}`);
+
+  // ③ route 的出口引用
+  const finalTag = str(route['final']);
+  if (finalTag && !outTags.has(finalTag)) errors.push(`route.final 指向不存在的出站：${finalTag}`);
+  const walkOut = (node: unknown, where: string): void => {
+    if (Array.isArray(node)) { node.forEach((v, i) => walkOut(v, `${where}[${i}]`)); return; }
+    if (!node || typeof node !== 'object') return;
+    const o = node as AnyObj;
+    const ob = str(o['outbound']);
+    if (ob && !outTags.has(ob)) errors.push(`${where} 的 outbound 不存在：${ob}`);
+    if (Array.isArray(o['rules'])) walkOut(o['rules'], `${where}.rules`);
+  };
+  walkOut(route['rules'] ?? [], 'route.rules');
+
+  // ④ 分组成员
+  for (const o of outbounds) {
+    const members = asArray(o['outbounds']).map(str).filter(Boolean);
+    for (const m of members) if (!outTags.has(m)) errors.push(`分组 ${str(o['tag']) || '(无 tag)'} 的成员不存在：${m}`);
+  }
+
+  // ⑤ 轻量提醒
+  if (!defs.length) warnings.push('模板里没有任何 rule_set 定义');
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+/** 把模板里的分组并进现有草稿：只补草稿里没有的分组（同名分组保留用户在画布上的改动）。
  * 用于「换了模板 → 按模板把缺的分组建出来」，避免模板 route 里的出口因为画布没有同名分组而被丢弃。
  * poolNodes 给了的话，组员里能对上共享节点的，顺手把节点定义也加进草稿（画布上就是可用节点）。
  */
@@ -326,8 +432,12 @@ export function composeSubscribeConfig(template: AnyObj, draft: ComposeDraft, fa
     if (!usedTags.has(n.tag)) warnings.push(`节点 ${n.tag} 未被任何分组引用，已忽略`);
   }
 
-  // rule_set 定义：补齐分组引用的桶，清理未引用的（未引用的远程定义启动时会 404 致命）
-  const referenced = [...new Set(draft.groups.flatMap((g) => g.ruleSets))];
+  // rule_set 定义：补齐分组引用的桶，清理未引用的（未引用的远程定义启动时会 404 致命）。
+  // 注意：不只分组会引用定义——模板 dns.rules 里也可能引用（如 geosite-cn），这些定义必须留住，
+  // 否则客户端启动就报「initialize dns router: rule-set not found」。
+  const groupRuleSets = draft.groups.flatMap((g) => g.ruleSets);
+  const outsideRefs = collectRuleSetRefs(base['dns'] ?? {});
+  const referenced = [...new Set([...groupRuleSets, ...outsideRefs])];
   const route = (base['route'] as AnyObj) ?? {};
   base['route'] = route;
   const doc = { root: base } as ConfigDoc;

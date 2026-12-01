@@ -3159,6 +3159,10 @@ a.mini { display: inline-block; text-decoration: none; line-height: normal; }
 /* 缺失（模板里有、池/存储里没有）：红色标记 */
 .sub-member.miss, .sub-bucket.miss { color: #b3261e; background: #fdecea; border-color: #f3c2bd; }
 .sub-missbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 0 2px; }
+/* 生成结果自检失败（客户端启动必报错）：红底清单 */
+.sub-fatal { border: 1px solid #f3c2bd; background: #fdecea; border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
+.sub-fatal-hd { color: #b3261e; font-weight: 600; font-size: 11.5px; }
+.sub-fatal-line { color: #8f2a22; font-size: 11px; font-family: var(--mono); }
 .sub-io.orphan { color: #9a6a0b; background: #fdf3e2; border-color: #f0dcc0; }
 .sub-bucket { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: #4b5aa8; background: #eef1fb; border: 1px solid #d8ddf3; border-radius: 3px; padding: 1px 5px; font-family: var(--mono); }
 .sub-member { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; color: #1f3b5b; background: #f0f7ff; border: 1px solid #cfe0f4; border-radius: 3px; padding: 1px 6px; font-family: var(--mono); }

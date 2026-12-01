@@ -50,7 +50,7 @@ import { SubscribeGraph } from './subscribe-graph';
 import { MonacoEditorComponent } from './monaco-editor';
 import {
   ComposeDraft, addGroup, addNodeToGroup, addRule, addRuleSet, composeSubscribeConfig, draftFromConfig, emptyDraft,
-  mergeTemplateGroups,
+  mergeTemplateGroups, validateSubscribeConfig,
   removeGroup, removeMember, removeRuleSet, setGroupType,
 } from './subscribe-compose-model';
 import { ToastService } from './toast.service';
@@ -717,6 +717,8 @@ export class SharedPanel implements OnInit {
   readonly subView = signal<'graph' | 'json'>('graph');
   /** Monaco 里的 JSON 文本（保存时的最终产物） */
   readonly subJson = signal('');
+  /** 生成结果自检：启动必失败的引用断链（红色，保存前必须修） */
+  readonly subErrors = signal<string[]>([]);
   readonly subNewGroup = signal('');
   /** 左栏「＋ / 全部加入」的目标分组（点分组卡标题选中） */
   readonly subActiveGroup = signal('');
@@ -989,6 +991,7 @@ export class SharedPanel implements OnInit {
     if (!tpl.ok || !tpl.template) {
       this.subPreviewObj.set(null);
       this.subWarnings.set([]);
+      this.subErrors.set([]);
       return;
     }
     const r = composeSubscribeConfig(tpl.template as AnyObj, this.subDraft(), this.subRuleBase() || undefined);
@@ -998,6 +1001,12 @@ export class SharedPanel implements OnInit {
       const text = JSON.stringify(r.config, null, 2);
       this.subJson.set(text);
       this.subPreview.set(text);
+      // 能生成 ≠ 能启动：把 rule_set / 出站 / dns 的引用断链提前查出来显示
+      const v = validateSubscribeConfig(r.config);
+      this.subErrors.set(v.errors);
+      if (v.warnings.length) this.subWarnings.update((w) => [...w, ...v.warnings]);
+    } else {
+      this.subErrors.set([]);
     }
   }
 
