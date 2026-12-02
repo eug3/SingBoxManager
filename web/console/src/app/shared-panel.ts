@@ -50,7 +50,7 @@ import { SubscribeGraph } from './subscribe-graph';
 import { MonacoEditorComponent } from './monaco-editor';
 import {
   ComposeDraft, addGroup, addNodeToGroup, addRule, addRuleSet, composeSubscribeConfig, draftFromConfig, emptyDraft,
-  mergeTemplateGroups, validateSubscribeConfig,
+  applyPoolToDraft, mergeTemplateGroups, validateSubscribeConfig,
   removeGroup, removeMember, removeRuleSet, setGroupType,
 } from './subscribe-compose-model';
 import { ToastService } from './toast.service';
@@ -1156,7 +1156,10 @@ export class SharedPanel implements OnInit {
         return;
       }
       const text = JSON.stringify(cfg, null, 2);
-      const r = draftFromConfig(cfg);
+      // 同源：文件里的节点定义是当时的快照，池里有的同名节点以池为准（避免把旧值再写回去）
+      const base = draftFromConfig(cfg);
+      const applied = applyPoolToDraft(base.draft, this.poolNodes());
+      const r = { draft: applied.draft, warnings: base.warnings };
       // 模板就用这份配置：route/dns/inbounds/非 rule_set 规则都原样保留，画布只接管出站与 rule_set 路由
       this.subTemplate.set(text);
       storageSetJson(SUB_TEMPLATE_KEY, text);
@@ -1167,7 +1170,9 @@ export class SharedPanel implements OnInit {
       this.subView.set('graph');
       this.subWarnings.set(r.warnings);
       this.refreshSubPreview();
-      this.toast.ok(`已载入订阅「${item.name}」，改完点「保存修改」覆盖它`);
+      const note = applied.refreshed ? `，节点定义已按共享池刷新 ${applied.refreshed} 个` : '';
+      const miss = applied.missing.length ? `；池里没有：${applied.missing.join('、')}` : '';
+      this.toast.ok(`已载入订阅「${item.name}」${note}${miss}，改完点「保存修改」覆盖它`);
     } catch (e) {
       this.subErr.set(`载入订阅失败：${errMsg(e)}`);
     }

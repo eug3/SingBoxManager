@@ -295,6 +295,11 @@ export class SharedPoolService {
     return { ok: true, dup: !!same };
   }
 
+  /** 该条目是否来自「远程 VPS 台账」的投影（只读：改台账就会同步，页面不给编辑/删除） */
+  isVpsProjected(id: string): boolean {
+    return String(id ?? '').startsWith('vps:');
+  }
+
   /** 内置出站条目（池里常驻，供拖到分组当出口用）：id 固定，删了下次同步会补回来 */
   readonly builtinNodeIds = new Set(['builtin:direct']);
 
@@ -330,53 +335,25 @@ export class SharedPoolService {
     return this.nodes().find((n) => n.vpsHost === h || (!n.vpsHost && n.sourceApi === 'vps:' + h));
   }
 
-  /** 将远程 VPS 推导出的 client 节点写入或更新到共享节点池，并绑定 vpsHost */
+  /**
+   * 远程 VPS 的 client 节点「同步进池」。
+   *
+   * 同源改造后受管节点不再由前端写一份进池：后端把台账记录投影成 id 前缀 `vps:` 的只读条目，
+   * 台账一变池就跟着变。这里只触发一次同步，让页面立刻看到最新值。
+   */
   upsertVpsClient(
     host: string,
     node: AnyObj,
-    kind: PoolKind = 'endpoint',
+    _kind: PoolKind = 'endpoint',
   ): { ok: boolean; id?: string; tag?: string; renamed?: boolean; updated?: boolean; reason?: string } {
     const h = String(host ?? '').trim();
     if (!h) return { ok: false, reason: '缺少 VPS 主机名' };
     if (!node || typeof node !== 'object') return { ok: false, reason: '节点配置为空' };
-    const type = String(node['type'] ?? '').trim();
-    if (!type || type === 'selector' || type === 'urltest' || type === 'direct' || type === 'block') {
-      return { ok: false, reason: `不支持的节点类型「${type || '空'}」` };
-    }
     const rawTag = String(node['tag'] ?? '').trim();
     if (!rawTag) return { ok: false, reason: '节点缺少 tag' };
-    const server = String(node['server'] ?? '').trim();
-    if (!server) return { ok: false, reason: '节点缺少 server' };
-
-    const list = this.nodes();
-    const fp = nodeFingerprint(node, kind);
-    const existing = this.findByVpsHost(h) ?? list.find((n) => !n.vpsHost && nodeFingerprint(n.node, n.kind) === fp);
-    const taken = new Set(list.filter((n) => n.id !== existing?.id).map((n) => n.tag));
-    let finalTag = rawTag;
-    if (taken.has(finalTag)) {
-      let picked = '';
-      for (let i = 2; i <= 20; i++) {
-        const cand = `${rawTag}-${i}`;
-        if (!taken.has(cand)) {
-          picked = cand;
-          break;
-        }
-      }
-      finalTag = picked || `${rawTag}-${Date.now().toString(36).slice(-4)}`;
-    }
-    const cloned = { ...structuredClone(node), tag: finalTag } as AnyObj;
-    const entry: PoolNode = {
-      id: existing?.id ?? newPoolId(),
-      sourceApi: existing?.sourceApi || 'vps:' + h,
-      sourceName: existing?.sourceName || '',
-      vpsHost: h,
-      tag: finalTag,
-      kind,
-      node: cloned,
-      addedAt: existing?.addedAt ?? Date.now(),
-    };
-    this.save({ nodes: existing ? list.map((n) => (n.id === existing.id ? entry : n)) : [entry, ...list] });
-    return { ok: true, id: entry.id, tag: finalTag, renamed: finalTag !== rawTag, updated: !!existing };
+    void this.syncFromServer();
+    const existing = this.findByVpsHost(h);
+    return { ok: true, id: existing?.id ?? 'vps:' + h, tag: rawTag, updated: !!existing };
   }
 
   /** 将共享池里的节点绑定到远程 VPS 主机（同 host 之前的旧绑定自动解绑） */
