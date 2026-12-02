@@ -353,4 +353,26 @@ const tpl = () => ({
     JSON.stringify(v2.errors));
 }
 
+// 编辑已有订阅：节点定义以共享池为准，池里没有的保留并标出
+{
+  const cfg = {
+    outbounds: [
+      { type: 'selector', tag: 'G', outbounds: ['n1', 'n2'] },
+      { type: 'vless', tag: 'n1', server: 'old.example.com', server_port: 8443 },
+      { type: 'anytls', tag: 'n2', server: 'ghost.example.com', server_port: 443 },
+      { type: 'direct', tag: 'DIRECT' },
+    ],
+    route: { rules: [], final: 'G' },
+  };
+  const { draft } = m.draftFromConfig(cfg);
+  const pool = [{ id: 'p1', tag: 'n1', kind: 'outbound', node: { type: 'vless', tag: 'n1', server: 'new.example.com', server_port: 443 } }];
+  const r = m.applyPoolToDraft(draft, pool);
+  ok('按池刷新：池里有的节点用池的定义',
+    r.refreshed === 1 && r.draft.nodes.find((n) => n.tag === 'n1').node.server === 'new.example.com'
+    && r.draft.nodes.find((n) => n.tag === 'n1').node.server_port === 443,
+    JSON.stringify(r.draft.nodes));
+  ok('按池刷新：池里没有的节点保留并报告', r.missing.join(',') === 'n2', JSON.stringify(r.missing));
+  ok('按池刷新：分组不受影响', r.draft.groups[0].members.join(',') === 'n1,n2');
+}
+
 export const results = out;
