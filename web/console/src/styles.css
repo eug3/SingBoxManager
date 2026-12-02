@@ -2508,6 +2508,9 @@ app-shared-panel { display: flex; flex-direction: column; height: 100%; min-heig
 .shp-sg-protos { color: #8a99ab; font-size: 9.5px; }
 .shp-sg .spacer { flex: 1 1 auto; }
 .shp-sg .shp-type { font-size: 9px; padding: 0 4px; }
+/* 节点来源徽标：台账（唯一数据源）/ 手工（没有服务器台账） */
+.shp-kind.tag-vps { color: #0d5c8f; background: #eaf4fb; border-color: #bcd9ee; }
+.shp-kind.tag-manual { color: #8a6a11; background: #fdf6e3; border-color: #ecd9a6; }
 .shp-sg .mini { font-size: 10px; padding: 0 5px; }
 /* 行内测速：延时徽标（<200 绿 / <500 黄 / 其它红 / 不可测 ×） */
 .shp-ping { border: 1px solid var(--line); background: #fff; border-radius: 3px; padding: 0 5px; font-size: 10px; line-height: 16px; cursor: pointer; font-family: var(--mono); min-width: 38px; }

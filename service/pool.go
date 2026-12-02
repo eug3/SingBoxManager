@@ -205,13 +205,20 @@ func handlePoolGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rec, saved := loadSharedPool()
+	// 同源：受管节点的权威值在 VPS 台账，这里投影成只读池条目（id = "vps:<host>"），池 KV 不再存副本
+	vpsList, err := loadVpsList()
+	if err != nil {
+		log.Printf("共享池投影 VPS 台账失败（按池内数据返回）：%v", err)
+	}
+	nodes, projected := mergeVpsProjection(rec.Nodes, vpsList)
 	writeJSON(w, 200, map[string]any{
 		"ok":        true,
 		"saved":     saved,
 		"version":   rec.Version,
-		"nodes":     rec.Nodes,
+		"nodes":     nodes,
 		"rules":     rec.Rules,
 		"updatedAt": rec.UpdatedAt,
+		"projected": projected,
 	})
 }
 
@@ -231,7 +238,8 @@ func handlePoolSave(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	cleanNodes, cleanRules, err := normalizeSharedPool(req.Nodes, req.Rules)
+	// 投影条目（id 前缀 vps:）由台账派生，不写回 KV，避免又变成第二份副本
+	cleanNodes, cleanRules, err := normalizeSharedPool(stripVpsProjection(req.Nodes), req.Rules)
 	if err != nil {
 		fail(w, 400, err.Error())
 		return

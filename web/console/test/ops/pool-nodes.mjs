@@ -97,27 +97,27 @@ ok('初始为空', svc.nodes().length === 0);
 {
   const s = new SharedPoolService();
   s.clear();
+  // 同源改造：受管节点由后端从 VPS 台账投影（id 前缀 vps:），前端不再写一份进池
   const r1 = s.upsertVpsClient('1.2.3.4', {
     type: 'masque-client', tag: 'hk-edge', server: 'hk.example.com', server_port: 443, password: 'p1',
   }, 'endpoint');
-  ok('VPS client 首次入池', r1.ok && !r1.updated && s.nodes().length === 1 && s.findByVpsHost('1.2.3.4')?.tag === 'hk-edge', JSON.stringify(r1));
-
+  ok('VPS 客户端不再写进池（由台账投影）', r1.ok && s.nodes().length === 0 && r1.id === 'vps:1.2.3.4', JSON.stringify(r1));
   const r2 = s.upsertVpsClient('1.2.3.4', {
     type: 'masque-client', tag: 'hk-edge', server: 'hk.example.com', server_port: 8443, password: 'p2',
   }, 'endpoint');
-  ok('同一 VPS 重复同步原地更新不重条', r2.ok && r2.updated === true && s.nodes().length === 1 && s.findByVpsHost('1.2.3.4')?.node?.server_port === 8443, JSON.stringify(r2));
+  ok('重复同步也不会重复建条目', r2.ok && s.nodes().length === 0 && r2.id === 'vps:1.2.3.4', JSON.stringify(r2));
 
-  // 普通节点绑定到 VPS & 解绑
+  // 手工节点照旧可入池、可绑定 VPS
   s.addNode({ api: '', name: '' }, { type: 'vless', tag: 'alpha-node', server: '9.9.9.9', server_port: 443, uuid: 'u1' }, 'outbound');
   const alpha = s.nodes().find((n) => n.tag === 'alpha-node');
-  ok('扁平列表按 tag 排序', s.nodesList().map((n) => n.tag).join(',') === 'alpha-node,hk-edge', JSON.stringify(s.nodesList().map((n) => n.tag)));
+  ok('扁平列表按 tag 排序', s.nodesList().map((n) => n.tag).join(',') === 'alpha-node', JSON.stringify(s.nodesList().map((n) => n.tag)));
   const lk = s.linkNodeToVps(alpha.id, '9.9.9.9');
   ok('普通共享节点绑定 VPS', lk.ok && s.findByVpsHost('9.9.9.9')?.id === alpha.id);
   const jsonRound = s.exportJson();
   const s2 = new SharedPoolService();
   s2.clear();
   const imp = s2.importJson(jsonRound);
-  ok('导出/导入保留 vpsHost', imp.ok && s2.findByVpsHost('9.9.9.9')?.tag === 'alpha-node' && s2.findByVpsHost('1.2.3.4')?.tag === 'hk-edge', JSON.stringify(imp));
+  ok('导出/导入保留 vpsHost', imp.ok && s2.findByVpsHost('9.9.9.9')?.tag === 'alpha-node', JSON.stringify(imp));
   s2.unlinkVpsHost('9.9.9.9');
   ok('解绑 VPS 保留共享节点本身', !s2.findByVpsHost('9.9.9.9') && s2.nodes().some((n) => n.tag === 'alpha-node'));
 }

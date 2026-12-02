@@ -232,6 +232,11 @@
               @if (pool.isBuiltinNode(n.id)) {
                 <span class="shp-kind" title="内置出站：不需要服务器，任何分组都能直接用它当出口">内建</span>
               }
+              @if (pool.isVpsProjected(n.id)) {
+                <span class="shp-kind tag-vps" title="来自「远程 VPS」台账：改台账就会同步到这里，本页只读（唯一数据源）">台账</span>
+              } @else if (!pool.isBuiltinNode(n.id)) {
+                <span class="shp-kind tag-manual" title="手工维护的池内节点：没有对应的服务器台账，改动只影响订阅，请自行确认端口/域名">手工</span>
+              }
               @if (n.kind === 'endpoint') {
                 <span class="shp-kind">endpoint</span>
               }
@@ -280,10 +285,12 @@
                   title="添加到「🛰 远程 VPS」进行管理；未配置 SSH 凭据时将标记为「未验证」"
                 >{{ vpsBusyId() === n.id ? '添加中…' : '＋ 远程 VPS' }}</button>
               }
-              <button class="shp-edit-btn" (click)="startEdit(n)" title="编辑这条共享节点（完整 JSON）">
-                {{ editingId() === n.id ? '编辑中' : '编辑' }}
-              </button>
-              @if (!pool.isBuiltinNode(n.id)) {
+              @if (!pool.isVpsProjected(n.id)) {
+                <button class="shp-edit-btn" (click)="startEdit(n)" title="编辑这条共享节点（完整 JSON）">
+                  {{ editingId() === n.id ? '编辑中' : '编辑' }}
+                </button>
+              }
+              @if (!pool.isBuiltinNode(n.id) && !pool.isVpsProjected(n.id)) {
                 <button class="shp-del" (click)="remove(n.id)" title="从共享池移除">✕</button>
               }
             </div>
