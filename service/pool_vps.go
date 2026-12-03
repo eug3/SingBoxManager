@@ -46,8 +46,18 @@ func vpsRecordToPoolNode(rec vpsRec) (sharedPoolNode, bool) {
 	if tag == "" || server == "" {
 		return sharedPoolNode{}, false
 	}
+	typ := jsonString(node["type"])
+	if strings.HasPrefix(typ, "masque") {
+		if fixed := normalizeMasquePrimaryTag(rec, tag); fixed != tag {
+			tag = fixed
+			node["tag"] = tag
+			if b, err := json.Marshal(node); err == nil {
+				raw = string(b)
+			}
+		}
+	}
 	kind := "outbound"
-	if t := jsonString(node["type"]); strings.HasPrefix(t, "masque") {
+	if strings.HasPrefix(typ, "masque") {
 		kind = "endpoint"
 	}
 	host := strings.TrimSpace(rec.Host)

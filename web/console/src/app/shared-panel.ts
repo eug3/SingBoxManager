@@ -1156,8 +1156,9 @@ export class SharedPanel implements OnInit {
         return;
       }
       const text = JSON.stringify(cfg, null, 2);
-      // 同源：文件里的节点定义是当时的快照，池里有的同名节点以池为准（避免把旧值再写回去）
-      const base = draftFromConfig(cfg);
+      // 同源：文件里的节点定义是当时的快照，池里有的同名节点以池为准（避免把旧值再写回去）；
+      // 池里没有的节点只保留在分组成员里，画布按「缺失」标红，生成时也不会被写进订阅。
+      const base = draftFromConfig(cfg, { poolNodeTags: this.subPoolNodeTags() });
       const applied = applyPoolToDraft(base.draft, this.poolNodes());
       const r = { draft: applied.draft, warnings: base.warnings };
       // 模板就用这份配置：route/dns/inbounds/非 rule_set 规则都原样保留，画布只接管出站与 rule_set 路由

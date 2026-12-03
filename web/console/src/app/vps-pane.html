@@ -783,7 +783,7 @@
                           </label>
                         }
 
-                        @if (ed.protocol === 'shadowsocks' || ed.protocol === 'trojan' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic' || ed.protocol === 'masque-server') {
+                        @if (ed.protocol === 'shadowsocks' || ed.protocol === 'trojan' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic' || ed.protocol === 'anytls' || ed.protocol === 'masque-server') {
                           <label>认证密码
                             <div class="vps-inb-inputbtn">
                               <input type="text" [value]="ed.password" (input)="patchInbound({ password: $any($event.target).value })"
@@ -835,8 +835,8 @@
                         @if (!ed.realityEnabled) {
                           <label class="vps-autochk">
                             <input type="checkbox"
-                                   [checked]="ed.tlsEnabled || ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic'"
-                                   [disabled]="ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic'"
+                                   [checked]="ed.tlsEnabled || ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic' || ed.protocol === 'anytls'"
+                                   [disabled]="ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic' || ed.protocol === 'anytls'"
                                    (change)="patchInbound({ tlsEnabled: $any($event.target).checked })" />
                             <span>启用服务端直连 TLS（若由 Nginx / Caddy 反代 TLS 请保持关闭）</span>
                           </label>
@@ -886,7 +886,7 @@
                             REALITY 不需要证书：未通过认证的连接会被原样回落到 handshake 目标，建议指向本机真站（如 127.0.0.1:443 的 Caddy）；
                             保存后「Client JSON」里会带 public_key / short_id，可直接复制给客户端。
                           </div>
-                        } @else if (ed.tlsEnabled || ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic') {
+                        } @else if (ed.tlsEnabled || ed.protocol === 'masque-server' || ed.protocol === 'hysteria2' || ed.protocol === 'tuic' || ed.protocol === 'anytls') {
                           <div class="vps-grid" style="margin-top:6px">
                             <label>TLS SNI (server_name)
                               <input type="text" [value]="ed.tlsServerName"

@@ -353,7 +353,7 @@ const tpl = () => ({
     JSON.stringify(v2.errors));
 }
 
-// 编辑已有订阅：节点定义以共享池为准，池里没有的保留并标出
+// 编辑已有订阅：节点定义以共享池为准，池里没有的只留在分组成员里（画布标红）
 {
   const cfg = {
     outbounds: [
@@ -371,8 +371,17 @@ const tpl = () => ({
     r.refreshed === 1 && r.draft.nodes.find((n) => n.tag === 'n1').node.server === 'new.example.com'
     && r.draft.nodes.find((n) => n.tag === 'n1').node.server_port === 443,
     JSON.stringify(r.draft.nodes));
-  ok('按池刷新：池里没有的节点保留并报告', r.missing.join(',') === 'n2', JSON.stringify(r.missing));
+  ok('按池刷新：池里没有的节点从画布节点定义移除并报告',
+    r.missing.join(',') === 'n2' && !r.draft.nodes.some((n) => n.tag === 'n2'),
+    JSON.stringify({ missing: r.missing, nodes: r.draft.nodes.map((n) => n.tag) }));
   ok('按池刷新：分组不受影响', r.draft.groups[0].members.join(',') === 'n1,n2');
+
+  // 载入已保存订阅时，draftFromConfig 指定 poolNodeTags：池外节点不落成节点定义，
+  // 只保留在成员里，供画布按「缺失」标红。
+  const withPool = m.draftFromConfig(cfg, { poolNodeTags: new Set(['n1']) });
+  ok('载入订阅时池外节点不落画布节点', withPool.draft.nodes.map((n) => n.tag).join(',') === 'n1');
+  ok('载入订阅时池外节点保留为分组成员', withPool.draft.groups[0].members.join(',') === 'n1,n2');
+  ok('载入订阅时对池外节点给出标红告警', withPool.warnings.some((w) => w.includes('n2') && w.includes('标红')), JSON.stringify(withPool.warnings));
 }
 
 export const results = out;

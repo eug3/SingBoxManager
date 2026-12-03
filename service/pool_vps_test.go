@@ -24,6 +24,17 @@ func TestVpsRecordToPoolNode(t *testing.T) {
 	if !isVpsProjection(p) {
 		t.Error("投影条目应被识别为 vps 投影（只读）")
 	}
+	// 历史脏数据：masque-client 主节点被写成 ali-anytls，投影时要归一成 ali-masque，
+	// 否则池里真实 anytls 会被挤成 ali-anytls-2。
+	badTag := vpsRec{Host: "ali.onino.xyz", Name: "ali", NodeJSON: `{"type":"masque-client","tag":"ali-anytls","server":"ali.onino.xyz","server_port":443}`}
+	p2, ok := vpsRecordToPoolNode(badTag)
+	if !ok || p2.Tag != "ali-masque" {
+		t.Fatalf("masque 主节点 tag 应归一为 ali-masque：%+v ok=%v", p2, ok)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(p2.Node, &payload); err != nil || jsonString(payload["tag"]) != "ali-masque" {
+		t.Fatalf("投影的 node JSON 里 tag 也应同步为 ali-masque：%s", string(p2.Node))
+	}
 	// 没部署过 / JSON 坏 / 缺 tag：不投影
 	for _, bad := range []vpsRec{
 		{Host: "a", NodeJSON: ""},
@@ -46,7 +57,7 @@ func TestMergeVpsProjection(t *testing.T) {
 		mkPoolNode("old-alias", "ali", "ali.onino.xyz", "masque-client", "ali.onino.xyz"), // 与台账重复的旧副本：丢掉
 		mkPoolNode("manual-anytls", "ali-anytls", "", "anytls", "ali.onino.xyz"),          // 同服务器其它协议：保留
 		mkPoolNode("vps:stale", "x", "x.onino.xyz", "vless", "x.onino.xyz"),               // 历史遗留投影：丢掉
-		mkPoolNode("dup-lost-host", "g.t", "", "masque-client", "g.onino.xyz"),             // 丢了 vpsHost 的同名同服务器副本：丢掉
+		mkPoolNode("dup-lost-host", "g.t", "", "masque-client", "g.onino.xyz"),            // 丢了 vpsHost 的同名同服务器副本：丢掉
 	}
 	merged, projected := mergeVpsProjection(kv, vpsList)
 	if projected != 2 {

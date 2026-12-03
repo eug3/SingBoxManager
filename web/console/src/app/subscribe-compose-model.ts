@@ -184,7 +184,8 @@ export function removeRuleSet(draft: ComposeDraft, groupTag: string, bucket: str
  *
  * 用途：编辑一份已保存的订阅时，文件里的节点定义是当时的快照；
  * 若池里已有同名节点，应以池为准，否则「改了池 → 编辑订阅再保存」会把旧值又写回去。
- * 池里没有的 tag 原样保留（画布上会当缺失成员标红，等用户拖节点替换）。
+ * 池里没有的 tag 必须从画布节点定义里移除（只保留在分组成员里），这样画布/预览图才会按
+ * 「缺失成员」标红；否则节点定义还留在草稿里，会被误认为可用节点，且生成时还会写进订阅。
  */
 export function applyPoolToDraft(
   draft: ComposeDraft,
@@ -193,15 +194,16 @@ export function applyPoolToDraft(
   const byTag = new Map(poolNodes.map((n) => [n.tag, n]));
   let refreshed = 0;
   const missing: string[] = [];
-  const nodes = draft.nodes.map((n) => {
+  const nodes: ComposeNode[] = [];
+  for (const n of draft.nodes) {
     const p = byTag.get(n.tag);
     if (!p) {
       missing.push(n.tag);
-      return n;
+      continue;
     }
     refreshed++;
-    return { id: p.id, tag: n.tag, kind: p.kind, node: { ...clone(p.node), tag: n.tag } };
-  });
+    nodes.push({ id: p.id, tag: n.tag, kind: p.kind, node: { ...clone(p.node), tag: n.tag } });
+  }
   return { draft: { nodes, groups: draft.groups }, refreshed, missing };
 }
 

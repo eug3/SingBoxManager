@@ -102,6 +102,30 @@ func clientTagForProtocol(baseTag, typ string) string {
 	return baseTag + "-" + suffix
 }
 
+// normalizeMasquePrimaryTag 修正历史遗留的 masque-client 主节点 tag。
+// 主节点 tag 本该是 `ali`（或 `ali-masque`），但如果曾被手工改成别的协议名（例如 `ali-anytls`），
+// 列表里真正的 AnyTLS 就会被挤成 `ali-anytls-2`。这里统一把这种「协议后缀被 masque 占用」的
+// 主节点 tag 归一到 `<base>-masque`，保证真实协议节点能用回原名。
+func normalizeMasquePrimaryTag(rec vpsRec, tag string) string {
+	t := strings.TrimSpace(tag)
+	if t == "" {
+		return t
+	}
+	base := defaultVpsTag(rec.Name, rec.Host)
+	for _, suffix := range []string{"anytls", "ss", "hy2", "hysteria2", "tuic", "trojan", "vless", "vmess", "socks"} {
+		want := base + "-" + suffix
+		if strings.EqualFold(t, want) {
+			return base + "-masque"
+		}
+		if strings.HasPrefix(strings.ToLower(t), strings.ToLower(want)+"-") {
+			if _, err := strconv.Atoi(t[len(want)+1:]); err == nil {
+				return base + "-masque"
+			}
+		}
+	}
+	return t
+}
+
 func extractMasqueClientFromEndpoint(m map[string]any, rec vpsRec, tag string, prevInsecure *bool) (map[string]any, *adoptedVpsCfg) {
 	port := jsonInt(m["listen_port"])
 	if port <= 0 {
@@ -181,7 +205,7 @@ func isLoopbackListen(listen string) bool {
 	return l == "127.0.0.1" || l == "::1" || l == "localhost"
 }
 
-func matchProxyHint(hints []reverseProxyHint, targetPort int, trPath string) (reverseProxyHint, bool) {
+func matchProxyHint(hints []reverseProxyHint, targetPort int, trPath, wantSNI string) (reverseProxyHint, bool) {
 	if targetPort <= 0 || len(hints) == 0 {
 		return reverseProxyHint{}, false
 	}
@@ -200,6 +224,11 @@ func matchProxyHint(hints []reverseProxyHint, targetPort int, trPath string) (re
 		}
 		if h.ServerName != "" {
 			score += 10
+			// 同一个后端可能被多个 SNI 复用；优先选与客户端 SNI 对得上的那条，
+			// 这样界面上的「反代」提示才是实际命中的域名。
+			if wantSNI != "" && strings.EqualFold(h.ServerName, wantSNI) {
+				score += 50
+			}
 		}
 		if trPath != "" && h.Path != "" {
 			if trPath == h.Path {
@@ -217,6 +246,24 @@ func matchProxyHint(hints []reverseProxyHint, targetPort int, trPath string) (re
 		return reverseProxyHint{}, false
 	}
 	return hints[bestIdx], true
+}
+
+// tlsCertLikelySelfSigned 判断服务端证书路径是否大概率是自签证书。
+// 面板部署脚本默认用 `sing-box generate tls-keypair` 生成 /etc/sing-box-masque/cert.pem，
+// 这类证书不在系统信任链里，客户端必须带 insecure:true；ACME / Let's Encrypt 签发的则不用。
+func tlsCertLikelySelfSigned(certPath string) bool {
+	p := strings.ToLower(strings.TrimSpace(certPath))
+	if p == "" {
+		return false
+	}
+	for _, marker := range []string{"acme", "letsencrypt", "lets-encrypt", "certbot", "fullchain"} {
+		if strings.Contains(p, marker) {
+			return false
+		}
+	}
+	// 常见的自签落点：sing-box-masque / xray / 任何 *cert.pem。
+	return strings.Contains(p, "self") || strings.Contains(p, "sing-box-masque") ||
+		strings.Contains(p, "/xray/") || strings.HasSuffix(p, "/cert.pem")
 }
 
 func extractInboundClient(m map[string]any, rec vpsRec, tag string, prevInsecure *bool, proxyHints []reverseProxyHint) (inboundExtractResult, bool) {
@@ -260,12 +307,50 @@ func extractInboundClient(m map[string]any, rec vpsRec, tag string, prevInsecure
 	}
 
 	listenAddr := jsonString(m["listen"])
+	loopback := isLoopbackListen(listenAddr)
 	srv := rec.Host
 	sni := ""
 	clientPort := port
 	tlsActive := false
 	viaProxy := ""
 	warning := ""
+
+	applyProxyHint := func(h reverseProxyHint) {
+		clientPort = h.ListenPort
+		if clientPort <= 0 {
+			if h.TLS {
+				clientPort = 443
+			} else {
+				clientPort = 80
+			}
+		}
+		if !tlsActive {
+			tlsActive = h.TLS
+		}
+		if sni == "" {
+			sni = strings.TrimSpace(h.ServerName)
+			if sni == "" {
+				sni = strings.TrimSpace(rec.SNI)
+			}
+			if sni == "" && !isIPHost(rec.Host) {
+				sni = rec.Host
+			}
+		}
+		if sni != "" {
+			srv = sni
+		}
+		if trPath == "" && h.Path != "" {
+			trPath = h.Path
+			if tr == nil {
+				tr = map[string]any{}
+			}
+			tr["path"] = trPath
+		}
+		viaProxy = fmt.Sprintf("%s :%d → :%d", h.Proxy, clientPort, port)
+		if !h.Active && warning == "" {
+			warning = fmt.Sprintf("反代服务 %s 当前未运行（:%d → :%d）", h.Proxy, clientPort, port)
+		}
+	}
 
 	if directTLS {
 		tlsActive = true
@@ -279,39 +364,19 @@ func extractInboundClient(m map[string]any, rec vpsRec, tag string, prevInsecure
 		if sni != "" {
 			srv = sni
 		}
-	} else if typ != "shadowsocks" && (trType == "ws" || trType == "http" || trType == "grpc" || trType == "httpupgrade" || isLoopbackListen(listenAddr)) {
-		if h, ok := matchProxyHint(proxyHints, port, trPath); ok {
-			clientPort = h.ListenPort
-			if clientPort <= 0 {
-				if h.TLS {
-					clientPort = 443
-				} else {
-					clientPort = 80
-				}
+		// 直连 TLS 也可能只监听回环地址，由 Nginx stream（ssl_preread + SNI 分流）
+		// 或 TCP 四层反代暴露到公网。此时客户端必须连公网端口，而不是回环端口。
+		if loopback {
+			if h, ok := matchProxyHint(proxyHints, port, trPath, sni); ok {
+				applyProxyHint(h)
+			} else {
+				warning = fmt.Sprintf("仅监听回环地址 %s:%d 且未检测到 Nginx/Caddy 反代指向此端口", listenAddr, port)
 			}
-			tlsActive = h.TLS
-			sni = strings.TrimSpace(h.ServerName)
-			if sni == "" {
-				sni = strings.TrimSpace(rec.SNI)
-			}
-			if sni == "" && !isIPHost(rec.Host) {
-				sni = rec.Host
-			}
-			if sni != "" {
-				srv = sni
-			}
-			if trPath == "" && h.Path != "" {
-				trPath = h.Path
-				if tr == nil {
-					tr = map[string]any{}
-				}
-				tr["path"] = trPath
-			}
-			viaProxy = fmt.Sprintf("%s :%d → :%d", h.Proxy, clientPort, port)
-			if !h.Active {
-				warning = fmt.Sprintf("反代服务 %s 当前未运行（:%d → :%d）", h.Proxy, clientPort, port)
-			}
-		} else if isLoopbackListen(listenAddr) {
+		}
+	} else if typ != "shadowsocks" && (trType == "ws" || trType == "http" || trType == "grpc" || trType == "httpupgrade" || loopback) {
+		if h, ok := matchProxyHint(proxyHints, port, trPath, ""); ok {
+			applyProxyHint(h)
+		} else if loopback {
 			warning = fmt.Sprintf("仅监听回环地址 %s:%d 且未检测到 Nginx/Caddy 反代指向此端口", listenAddr, port)
 		} else if trType != "" {
 			warning = fmt.Sprintf("明文 %s 监听 :%d，未检测到 443 反代指向此端口", strings.ToUpper(trType), port)
@@ -392,8 +457,14 @@ func extractInboundClient(m map[string]any, rec vpsRec, tag string, prevInsecure
 		if sni != "" {
 			outTLS["server_name"] = sni
 		}
-		if directTLS && prevInsecure != nil {
-			outTLS["insecure"] = *prevInsecure
+		if directTLS {
+			if tlsCertLikelySelfSigned(jsonString(tlsCfg["certificate_path"])) {
+				// VPS 面板默认生成的是自签证书（/etc/sing-box-masque/cert.pem 等）；
+				// 客户端不跳过校验会直接 TLS 握手失败，表现为「参数连不到服务器」。
+				outTLS["insecure"] = true
+			} else if prevInsecure != nil {
+				outTLS["insecure"] = *prevInsecure
+			}
 		}
 		// REALITY：服务端只有私钥，客户端要的是 public_key / short_id（这里从私钥推导）
 		if realityCfg, ok := tlsCfg["reality"].(map[string]any); ok {
@@ -475,7 +546,7 @@ func extractClientNodeFromConfig(raw string, rec vpsRec) (map[string]any, string
 			if !ok || jsonString(m["type"]) != "masque-server" {
 				continue
 			}
-			node, meta := extractMasqueClientFromEndpoint(m, rec, tag, prevInsecure)
+			node, meta := extractMasqueClientFromEndpoint(m, rec, normalizeMasquePrimaryTag(rec, tag), prevInsecure)
 			return node, "endpoint", meta, nil
 		}
 	}
@@ -1264,7 +1335,206 @@ func parseNginxProxyHints(raw string, active bool) []reverseProxyHint {
 			}
 		}
 	}
+	return append(hints, parseNginxStreamProxyHints(raw, active)...)
+}
+
+// parseNginxStreamProxyHints 解析 Nginx `stream {}` 四层反代（AnyTLS 常用这种姿势挂在 443）：
+//
+//	stream {
+//	    map $ssl_preread_server_name $sni_backend {
+//	        ali.onino.xyz 127.0.0.1:15443;
+//	        default       127.0.0.1:10443;
+//	    }
+//	    server {
+//	        listen 443;
+//	        ssl_preread on;
+//	        proxy_pass $sni_backend;
+//	    }
+//	}
+//
+// 产出 targetPort=15443、listenPort=443、serverName=ali.onino.xyz 的提示，
+// 让只监听 127.0.0.1 的 TLS 入站能拿到正确的公网端口与 SNI。
+func parseNginxStreamProxyHints(raw string, active bool) []reverseProxyHint {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	type mapEntry struct {
+		name string
+		port int
+	}
+	type streamServer struct {
+		ports      []int
+		proxyVar   string
+		targetPort int
+		sslPreread bool
+	}
+	type block struct {
+		kind   string // stream | map | server | other
+		mapVar string
+		srv    *streamServer
+	}
+
+	var hints []reverseProxyHint
+	var stack []block
+	sniMaps := map[string][]mapEntry{}
+
+	top := func() block {
+		if len(stack) == 0 {
+			return block{}
+		}
+		return stack[len(stack)-1]
+	}
+
+	for _, stmt := range splitNginxStatements(raw) {
+		stmt = strings.TrimSpace(stmt)
+		if stmt == "" {
+			continue
+		}
+		if stmt == "}" {
+			if len(stack) == 0 {
+				continue
+			}
+			closed := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			if closed.kind != "server" || closed.srv == nil {
+				continue
+			}
+			srv := closed.srv
+			seenPorts := map[int]bool{}
+			seenHints := map[string]bool{}
+			for _, lp := range srv.ports {
+				if lp <= 0 || seenPorts[lp] {
+					continue
+				}
+				seenPorts[lp] = true
+				tls := srv.sslPreread || lp == 443
+				addHint := func(name string, target int) {
+					if target <= 0 {
+						return
+					}
+					key := fmt.Sprintf("%d|%s|%d", lp, name, target)
+					if seenHints[key] {
+						return
+					}
+					seenHints[key] = true
+					hints = append(hints, reverseProxyHint{
+						Proxy: "nginx-stream", Active: active, ListenPort: lp, TLS: tls,
+						ServerName: name, TargetPort: target,
+					})
+				}
+				addHint("", srv.targetPort)
+				for _, e := range sniMaps[srv.proxyVar] {
+					addHint(normalizeStreamSNIName(e.name), e.port)
+				}
+			}
+			continue
+		}
+
+		if strings.HasSuffix(stmt, "{") {
+			hdr := strings.TrimSpace(strings.TrimSuffix(stmt, "{"))
+			fields := strings.Fields(hdr)
+			t := top()
+			switch {
+			case len(fields) == 1 && fields[0] == "stream":
+				stack = append(stack, block{kind: "stream"})
+			case t.kind == "stream" && len(fields) >= 1 && fields[0] == "map":
+				v := ""
+				if len(fields) >= 3 {
+					v = strings.TrimPrefix(strings.Trim(fields[2], `"'`), "$")
+					v = strings.TrimSpace(v)
+				}
+				stack = append(stack, block{kind: "map", mapVar: v})
+			case t.kind == "stream" && len(fields) == 1 && fields[0] == "server":
+				stack = append(stack, block{kind: "server", srv: &streamServer{}})
+			default:
+				stack = append(stack, block{kind: "other"})
+			}
+			continue
+		}
+
+		t := top()
+		fields := strings.Fields(stmt)
+		switch t.kind {
+		case "map":
+			if t.mapVar == "" || len(fields) < 2 {
+				continue
+			}
+			name := strings.Trim(fields[0], `"'`)
+			if strings.HasPrefix(name, "$") {
+				continue
+			}
+			if p, ok := parseNginxUpstreamPort(fields[1]); ok {
+				sniMaps[t.mapVar] = append(sniMaps[t.mapVar], mapEntry{name: name, port: p})
+			}
+		case "server":
+			if t.srv == nil || len(fields) == 0 {
+				continue
+			}
+			switch strings.ToLower(fields[0]) {
+			case "listen":
+				if p, _, ok := parseNginxListenDirective(fields); ok {
+					t.srv.ports = append(t.srv.ports, p)
+				}
+			case "ssl_preread":
+				if len(fields) >= 2 && strings.EqualFold(fields[1], "on") {
+					t.srv.sslPreread = true
+				}
+			case "proxy_pass":
+				if len(fields) < 2 {
+					continue
+				}
+				v := strings.Trim(fields[1], `"'`)
+				if strings.HasPrefix(v, "$") {
+					t.srv.proxyVar = strings.TrimPrefix(v, "$")
+				} else if p, ok := parseNginxUpstreamPort(v); ok {
+					t.srv.targetPort = p
+				}
+			}
+		}
+	}
 	return hints
+}
+
+// parseNginxUpstreamPort 从 upstream 地址里取端口（支持 127.0.0.1:15443 / [::1]:15443 / http://host:port）。
+func parseNginxUpstreamPort(raw string) (int, bool) {
+	s := strings.Trim(strings.TrimSpace(raw), `"'`)
+	if s == "" || strings.HasPrefix(strings.ToLower(s), "unix:") {
+		return 0, false
+	}
+	if i := strings.Index(s, "://"); i >= 0 {
+		s = s[i+3:]
+	}
+	if i := strings.IndexAny(s, "/?#"); i >= 0 {
+		s = s[:i]
+	}
+	portStr := ""
+	if strings.HasPrefix(s, "[") {
+		end := strings.Index(s, "]")
+		if end < 0 || len(s) <= end+1 || s[end+1] != ':' {
+			return 0, false
+		}
+		portStr = s[end+2:]
+	} else {
+		i := strings.LastIndex(s, ":")
+		if i < 0 {
+			return 0, false
+		}
+		portStr = s[i+1:]
+	}
+	p, err := strconv.Atoi(portStr)
+	if err != nil || p <= 0 || p > 65535 {
+		return 0, false
+	}
+	return p, true
+}
+
+// normalizeStreamSNIName 把 nginx map 的 default 键视作「没有具体 SNI」。
+func normalizeStreamSNIName(name string) string {
+	n := strings.Trim(strings.TrimSpace(name), `"'`)
+	if n == "" || n == "_" || strings.EqualFold(n, "default") {
+		return ""
+	}
+	return n
 }
 
 func parseCaddySiteHeader(hdr string) (serverName string, listenPort int, tls bool) {
@@ -1595,6 +1865,7 @@ func extractClientsFromConfig(raw string, rec vpsRec, svc remoteSingboxCfg, prox
 			if tag == "" {
 				tag = baseTag
 			}
+			tag = normalizeMasquePrimaryTag(rec, tag)
 			node, meta := extractMasqueClientFromEndpoint(m, rec, tag, prevInsecure)
 			srv := jsonString(node["server"])
 			cPort := jsonInt(node["server_port"])
@@ -1889,6 +2160,11 @@ func ledgerClientEntry(rec vpsRec) (vpsClientEntry, bool) {
 	if tag == "" {
 		tag = defaultVpsTag(rec.Name, rec.Host)
 		node["tag"] = tag
+	} else if strings.HasPrefix(typ, "masque") {
+		if fixed := normalizeMasquePrimaryTag(rec, tag); fixed != tag {
+			tag = fixed
+			node["tag"] = tag
+		}
 	}
 	port := jsonInt(node["server_port"])
 	if port <= 0 {

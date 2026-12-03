@@ -334,9 +334,134 @@ func TestExtractAnyTlsClient(t *testing.T) {
 	if tlsObj == nil || tlsObj["enabled"] != true || tlsObj["server_name"] != "arm.onino.xyz" {
 		t.Fatalf("anytls 客户端节点 tls 异常：%+v", it.Node["tls"])
 	}
+	if tlsObj["insecure"] != true {
+		t.Fatalf("自签证书（/etc/sing-box-masque/cert.pem）的 anytls 客户端必须 insecure=true：%+v", tlsObj)
+	}
 	for _, forbidden := range []string{"users", "listen", "listen_port"} {
 		if _, ok := it.Node[forbidden]; ok {
 			t.Fatalf("anytls client 不应包含服务端字段 %q", forbidden)
 		}
+	}
+}
+
+// AnyTLS 挂在 Nginx stream（ssl_preread + SNI 分流）后面时，客户端必须连公网 443，
+// 而不是后端回环端口。2026-12-03 现网 ali 就是这种拓扑：anytls 监听 127.0.0.1:15443，
+// stream 把 ali.onino.xyz:443 转发过去；旧解析只给 15443，客户端连不上。
+func TestExtractAnyTlsClientBehindNginxStream(t *testing.T) {
+	proxyCfg := `{
+	  "inbounds": [
+	    {"type":"anytls","tag":"anytls-15443","listen":"127.0.0.1","listen_port":15443,
+	     "users":[{"name":"u0","password":"at-stream-pw"}],
+	     "tls":{"enabled":true,"server_name":"ali.onino.xyz",
+	            "certificate_path":"/root/.acme.sh/ali.onino.xyz_ecc/fullchain.cer",
+	            "key_path":"/root/.acme.sh/ali.onino.xyz_ecc/ali.onino.xyz.key"}}
+	  ]
+	}`
+	nginxCfg := `stream {
+    map $ssl_preread_server_name $sni_backend {
+        ali.onino.xyz 127.0.0.1:15443;
+        default       127.0.0.1:10443;
+    }
+    server {
+        listen 443;
+        listen [::]:443;
+        ssl_preread on;
+        proxy_pass $sni_backend;
+    }
+}`
+	hints := parseNginxProxyHints(nginxCfg, true)
+	if len(hints) != 2 {
+		t.Fatalf("期望解析出 2 条 nginx stream 反代，实际 %d：%+v", len(hints), hints)
+	}
+	hit := false
+	for _, h := range hints {
+		if h.TargetPort == 15443 {
+			hit = true
+			if h.ListenPort != 443 || !h.TLS || h.ServerName != "ali.onino.xyz" || h.Proxy != "nginx-stream" {
+				t.Fatalf("ali stream 反代字段异常：%+v", h)
+			}
+		}
+	}
+	if !hit {
+		t.Fatalf("没有解析到目标端口 15443 的 stream 反代：%+v", hints)
+	}
+
+	rec := vpsRec{Host: "ali.onino.xyz", Name: "ali"}
+	items, _ := buildVpsClientsList(rec, remoteClientsSnapshot{
+		Configs:    []remoteSingboxCfg{{Service: "sing-box-proxy", ConfigPath: "/etc/sing-box-proxy/config.json", State: "active", Active: true, Raw: proxyCfg}},
+		ProxyHints: hints,
+	})
+	if len(items) != 1 {
+		t.Fatalf("期望 1 条 anytls client，实际 %d", len(items))
+	}
+	it := items[0]
+	if it.ClientPort != 443 || it.ListenPort != 15443 {
+		t.Fatalf("anytls 客户端端口异常（应连 443 / 监听 15443）：%+v", it)
+	}
+	if it.Server != "ali.onino.xyz" || it.SNI != "ali.onino.xyz" || it.ViaProxy != "nginx-stream :443 → :15443" {
+		t.Fatalf("anytls 反代字段异常：%+v", it)
+	}
+	if it.Node["server_port"] != 443 {
+		t.Fatalf("客户端节点 server_port 应为 443：%+v", it.Node)
+	}
+	tlsObj, _ := it.Node["tls"].(map[string]any)
+	if tlsObj == nil || tlsObj["server_name"] != "ali.onino.xyz" {
+		t.Fatalf("客户端 TLS SNI 异常：%+v", it.Node["tls"])
+	}
+	if _, hasInsecure := tlsObj["insecure"]; hasInsecure {
+		t.Fatalf("ACME 证书不应默认 insecure：%+v", tlsObj)
+	}
+}
+
+func TestTlsCertLikelySelfSigned(t *testing.T) {
+	cases := []struct {
+		path string
+		want bool
+	}{
+		{"/etc/sing-box-masque/cert.pem", true},
+		{"/usr/local/etc/xray/cert.pem", true},
+		{"/root/.acme.sh/ali.onino.xyz_ecc/fullchain.cer", false},
+		{"/etc/letsencrypt/live/a.example/fullchain.pem", false},
+		{"", false},
+	}
+	for _, c := range cases {
+		if got := tlsCertLikelySelfSigned(c.path); got != c.want {
+			t.Fatalf("tlsCertLikelySelfSigned(%q) = %v，期望 %v", c.path, got, c.want)
+		}
+	}
+}
+
+// 主 masque-client 的 tag 被历史数据写成了 ali-anytls 时，真实 AnyTLS 不能被迫叫 ali-anytls-2。
+func TestNormalizeMasquePrimaryTagCollision(t *testing.T) {
+	rec := vpsRec{Host: "ali.onino.xyz", Name: "ali", NodeJSON: `{"type":"masque-client","tag":"ali-anytls","server":"ali.onino.xyz","server_port":443}`}
+	cases := map[string]string{
+		"ali-anytls":   "ali-masque",
+		"ali-anytls-2": "ali-masque",
+		"ali-masque":   "ali-masque",
+		"alt-anytls":   "alt-anytls", // 不是本机 base tag，别乱改
+		"ali":          "ali",
+	}
+	for in, want := range cases {
+		if got := normalizeMasquePrimaryTag(rec, in); got != want {
+			t.Errorf("normalizeMasquePrimaryTag(%q) = %q，期望 %q", in, got, want)
+		}
+	}
+
+	masqueCfg := `{"endpoints":[{"type":"masque-server","tag":"masque-server","listen_port":443,
+	  "users":[{"password":"mpw"}],"tls":{"enabled":true,"server_name":"ali.onino.xyz"}}]}`
+	proxyCfg := `{"inbounds":[{"type":"anytls","tag":"anytls-15443","listen":"::","listen_port":15443,
+	  "users":[{"password":"apw"}],"tls":{"enabled":true,"server_name":"ali.onino.xyz"}}]}`
+	items, _ := buildVpsClientsList(rec, remoteClientsSnapshot{Configs: []remoteSingboxCfg{
+		{Service: "sing-box-masque", ConfigPath: "/etc/sing-box-masque/config.json", State: "active", Active: true, Raw: masqueCfg},
+		{Service: "sing-box-proxy", ConfigPath: "/etc/sing-box-proxy/config.json", State: "active", Active: true, Raw: proxyCfg},
+	}})
+	if len(items) != 2 {
+		t.Fatalf("期望 2 条，实际 %d", len(items))
+	}
+	if items[0].Protocol != "masque-client" || items[0].Tag != "ali-masque" {
+		t.Fatalf("主 masque-client 应归一为 ali-masque：%+v", items[0])
+	}
+	if items[1].Protocol != "anytls" || items[1].Tag != "ali-anytls" {
+		t.Fatalf("真实 anytls 应叫 ali-anytls：%+v", items[1])
 	}
 }
