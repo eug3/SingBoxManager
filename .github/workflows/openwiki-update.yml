@@ -13,6 +13,10 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    # GitHub's hard ceiling is 360 minutes; stopping just before it turns an
+    # overrun into a normal failure (with partial pages committed) instead of a
+    # cancelled run that yields no diagnostics.
+    timeout-minutes: 350
     steps:
       - name: Check out repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -45,6 +49,11 @@ jobs:
           OPENAI_COMPATIBLE_API_KEY: ${{ secrets.OPENAI_COMPATIBLE_API_KEY }}
           OPENAI_COMPATIBLE_BASE_URL: ${{ vars.OPENAI_COMPATIBLE_BASE_URL }}
           OPENWIKI_MODEL_ID: "magpie/glm-5.3-flash"
+          # Page workers run one at a time by default. A rebuild that has to
+          # re-verify most pages (interrupted first run, many pages without
+          # recorded claims) cannot finish 350 minutes serially; 4 keeps the
+          # gateway's rate limit in view while cutting wall time roughly 4x.
+          OPENWIKI_PAGE_CONCURRENCY: "4"
           # Required for the LangSmith connector's code-mode pull to authenticate.
           # For extra workspaces, add OPENWIKI_LANGSMITH_API_KEY_2, _3, ... as repo
           # secrets and env entries here.
