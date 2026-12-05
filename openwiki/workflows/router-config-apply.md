@@ -1,8 +1,43 @@
 ---
 type: workflow
 title: Router Config Apply Flow
-description: The router configuration write channels — draft staging in the console, /router/check, /router/apply SSH orchestration (backup → sing-box check → atomic replace → restart → health → failure rollback) with expectSha optimistic locking, the no-restart /router/config/write variant, and the companion endpoints.
+description: The router configuration write channels — draft staging in the console, /router/check, /router/apply SSH orchestration (sing-box check → backup → atomic replace → restart → health → failure rollback) with expectSha optimistic locking, the no-restart /router/config/write variant, and the companion endpoints.
 tags: [router-apply, ssh, optimistic-lock, rollback, orchestration]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-05T12:18:36.035Z
+sources:
+  - id: openwiki-source-280d1535baf5a50d91c3ff2c
+    resource: repo://service/db.go
+  - id: openwiki-source-8c8093b640e93334846d5abf
+    resource: repo://service/main.go
+  - id: openwiki-source-a475c77c0ae00ec13d0bb669
+    resource: repo://service/public_rules.go
+  - id: openwiki-source-fb9d4ad04e455743f1d9290e
+    resource: repo://service/router_apistatus.go
+  - id: openwiki-source-2c165278eeb3d2f159ad83ff
+    resource: repo://service/router_config_write_test.go
+  - id: openwiki-source-d80f1bd5562c8ddfd95e2987
+    resource: repo://service/router_config_write.go
+  - id: openwiki-source-3a22aed83a34fe48a2dc6c34
+    resource: repo://service/router_dns_test.go
+  - id: openwiki-source-7294fcfed33658b64ef7deae
+    resource: repo://service/router_dns.go
+  - id: openwiki-source-9fdbfb5c6e6a7f1ea8b56a3c
+    resource: repo://service/router_http.go
+  - id: openwiki-source-1958cc4607980cb2670b60e4
+    resource: repo://service/router_ssh.go
+  - id: openwiki-source-2a6b128a7f3a4b9fc052cecb
+    resource: repo://service/version.go
+  - id: openwiki-source-661204de31f49a448950d3d0
+    resource: repo://web/console/src/app/config-draft.service.ts
+  - id: openwiki-source-9d88e2c3a70e4fb126e6ddff
+    resource: repo://web/console/src/app/dns-inbound.ts
+  - id: openwiki-source-428d375333727799a23380fe
+    resource: repo://web/console/src/app/flow-anim.ts
+  - id: openwiki-source-5124bd96361aa99b1c10fb78
+    resource: repo://web/console/src/app/group-default.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-05T12:18:36.035Z" }
 ---
 
 # Router Config Apply Flow
@@ -22,6 +57,8 @@ sequenceDiagram
     RS-->>SR: applyResult
     SR-->>BR: 200 or 409 or 422 or 502
 ```
+
+*Browser → HTTP handler → SSH orchestration → router for /router/apply, with the status codes returned to the console.*
 
 *Optimistic lock on sha mismatch (409 STALE); output-marker words
 decide the outcome (checked before APPLIED — CHECK_FAILED/

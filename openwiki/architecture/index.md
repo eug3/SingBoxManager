@@ -1,0 +1,5 @@
+# Files
+
+- [Angular Console Architecture](console-frontend.md) - How the Angular 22 management console (web/console) is structured — a layered shell/per-router panel/root-provided services/pure-function modules/dialog family, five main tabs, the shared panel's three sub-tabs including the ③ subscribe composer, the config-ops and flow-model barrel refactor, dedup conventions, build/deploy facts and focused tests.
+- [System Overview & Topology](overview.md) - Whole-system orientation — the three release units, the admin host's 9099 management and 9098 read-only listeners, NAS rule buckets and subscribe dir, router clash_api, and the write channels plus the public read surface for rules and subscriptions.
+- [Go Service (vault-edit) Module Map](service-modules.md) - Module map of the single-package Go service — the full HTTP route table with implementing file per endpoint, shared httpx helpers, env/runtime config, startup order and warn-not-exit degradation, the three persistence-backed UI stores, and the subscribe, geoip-refresh, pool/ping, vps reality and auto-update endpoint families.

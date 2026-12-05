@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:50abcfe39540c066be3cadca81b24d0305136fc763d6797a129161daa1edfd67",
+  "claims": [
+    {
+      "id": "claim_c45ced5971ec485f8be6d20456bde41e",
+      "statement": "The shared pool is persisted as one JSON blob (sharedPoolRecord: version 2, nodes, rules, updatedAt) in SQLite kv under shared_pool_v2; node configs are stored as json.RawMessage so all nested fields are preserved verbatim, and loadSharedPool supplies defaults for a missing/corrupt row.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go#L150-L198",
+          "version": "repo-lines-v1:sha256:327004dd44bb38f51bf16e35011bda789cf61d24a255bb9978903a903570fec9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmYWQ1NmIyYjdmNDkwMmVmNjEwMTYwMmI4NzQxNmViNTk5YTI4M2YyYjZmYTY0MDljMjFlY2VkNDhiY2NmMTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMWZjMTg5NTJkMjAzZDRkZTllOWIwNjVkZmE2YWJmNTZlZDJmOTI3N2UyODc1MGM5YmViZGY5YzJiY2Q3NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3MjViOTg0ZWY4YzU3MGE1OTI2ODY3Y2QzMDA2OTQzYmMyM2E5MzcyYTk2MDJlMGJiOWIxYWM4M2U3NDMxNjUifQ"
+        },
+        {
+          "resource": "repo://service/pool.go#L19-L56",
+          "version": "repo-lines-v1:sha256:2be37a99df2f1253e60893d39738b4643105b2bb048fcf900f330104a71ae165:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwYzRhZjkzZjNiYWY0NTAxZWUwZWI1NDIyOTM5Yjg2YmY5YjEzOTM0Yjk2MzRhYjBkOTdkYjgxNWU2NTJjOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwN2RhOWY5MmIxYTA0NDJlMjk4ODg2NGM4NmNkZDVhNzZmOWZlYjNhZDQ3ZjlmOGNlMzNkZWU0ODAwOTdlOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5ZWRkNzJiYTZiNDAwODNjZTk1MjY5ZmE1NmZjZjNhYzFiZDk4MjIxYWE2NjIxYTY4M2Y3ZDU2MzJiYjIxZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4M2UxNTk3OTBiYzllMjNhNTY1Njg0YzMxZGE5NDFjNjE2ZmZiNmE2MWVjZDQ2ZDU3OGE3OGYyMDBiZDM5ZGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f76c94786d7f4201a01218c54319ef08",
+      "statement": "GET /pool is authoritative-read only for managed nodes: it loads the VPS ledger via loadVpsList and calls mergeVpsProjection, which projects each ledger record with a parseable node_json (tag + server) into a read-only pool node with id and sourceApi 'vps:<host>', vpsHost set, and kind=endpoint for masque types, returning the projection count; entries without a deployed node are skipped. POST /pool calls stripVpsProjection before normalizeSharedPool so projections are never written back to KV.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go#L200-L261",
+          "version": "repo-lines-v1:sha256:4fd8576e3f90ad07a73fb6a965257198bd2b27b00509682734349d12b6219b00:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYjAzZjA4OTFiMDQ4OTEzZmM1ZTQ1OTQ1MTJlNWZiZWE0NzZhMGQ3NjFkZWI4NGFiMTVmNzNlNzY2NjFhOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2NjE5MThmNmEyZWY1MjRkYjFhYjEwNDRmZjI4OGJiMTQ2YTNiNzgyMTkzOWExYzFiM2QzMTcxYWZmYzQ1NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/pool_vps.go#L122-L131",
+          "version": "repo-lines-v1:sha256:5203cef24786675d5b20df3d8329d1cde13033f6e0a6439753ae1d0a0161b5a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1Nzc3MDc3YjZjZjQxNGFkZTQ4NDViZWNiZjlmODY2ZDE2MWY4YTVlYTcwYWIyMDhhMWI4OWRjYmU3MjNlZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjODE1ZDFmYjdlNzI5YTBkMjA2Mjk3ZWIxZDJhMjIwNmRmMjU1NmJkYTRiZWQ0YzJlOTFhYTcxMzBmYzU5NTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/pool_vps.go#L23-L77",
+          "version": "repo-lines-v1:sha256:202451c66fa476167ead284208f070bebdde3abe74c65e5976baa33852e04e29:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NGJjZWY1NTA1YzUxYmIwYTQyMjIyOTI2NjQ5MGY5OTY3Nzg5NzViZjc2YTE5MGI1ZDE4OTk2ODhkZDc0ZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5YTI5ODYyM2FkZGJkZTFiMzgxNTBmOGYyNjRmNTM3NmMxZDEzMzgzZDg4Y2FiNGFkN2M5MTkxMWYxN2RkZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2YTY0ZTRiMjQwOGM2MDQ3OTgxNDZjNWVhN2NhYTVkN2E2ZWZlNzA2ZGI0YzA4Njc3NGRjOTYxMTgyNGM1MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwZTRiOGQ4NmRjNjZiZjRkYmZjY2Q4MTU5ZjFkMDk0YmZhNmQ0Yjk4ZWNmYWM1Njk0NTA0M2UzOTAxY2U0ZDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ad284b82b867463e9a8046f89cbfb478",
+      "statement": "mergeVpsProjection drops legacy/duplicate KV copies in favour of the ledger: entries with a vps: id, same lowercased vpsHost+tag, or same tag+server (even with vpsHost lost) are discarded, while same-host different-tag manual variants are kept; a ledger port/SNI change immediately changes the /pool result.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool_vps.go#L79-L120",
+          "version": "repo-lines-v1:sha256:2441bd40c1d554cf7a39e7696057e63cf3812cddb6687560ee869617fb80f8f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1YmZlYjUyZDNiNzBkYjM1YzlmNjVhYTFjNjgxMzk3YzlhZjc3OTBjM2MyNzVkMGM2MmEwZGIwMGUzMGY4MWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5OGYyODFjM2I2YWZkYmZkMTQ0MmEwNmIzOTVlMzIwZTYxYWJiY2MwMWU3M2U0ZDk4YzRmMTY2NDNmOTZkY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlOTk2ZmIwYWY1MjJlMThhZWE2MzBmM2ZmMzFkMGMzYmIyOGFkY2NiOGY1ZDI3YTIwY2ZjMTNhMGE1NjgyZDUifQ"
+        },
+        {
+          "resource": "repo://service/pool_vps_test.go#L87-L110",
+          "version": "repo-lines-v1:sha256:34f9c403b7b40ec79a4c948723d2929f9575499932719a1e2d1dac1a58c09eb8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2YzdkYmZiODExNGNhNjI1OWUzYTRhOGI1OTFiODQ4MDQ2ZDBlZjFhODU4Zjk0NGQ0OTc4MTVjNWQxOWEzZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlNDI5ZTE0YmJmMjY1MTJhMGQ3OGE0OTI2MjJiYWQyNGNjMjBkZDc1ZmMzZTY3NTIwMjc5OTZlMjc3M2Y1MWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_854bf2255c214a06a7bfc2a0defd01d6",
+      "statement": "vpsRecordToPoolNode normalizes a historic masque primary tag (e.g. ali-anytls to ali-masque) via normalizeMasquePrimaryTag in both the tag and the node JSON, so a real anytls node is not renamed to ali-anytls-2.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool_vps.go#L35-L77",
+          "version": "repo-lines-v1:sha256:9d7ab33cea3471cd8baac394ac4797dc1a5cd75634035b87304d015c688fdb1d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkNTc3NmU2NzU2MWUwMjNkMWY0MjEzYmYwYzIzZTg3MzFiYmQzZDliNDU1NjhhMTRlNzUxN2E2ZGQxMTNlOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5YTI5ODYyM2FkZGJkZTFiMzgxNTBmOGYyNjRmNTM3NmMxZDEzMzgzZDg4Y2FiNGFkN2M5MTkxMWYxN2RkZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0MzcyM2M3NzdlZGFlZDlhNmRlNGFjNTNhZWE3NTQ5N2M2MWI0ZjJmNDM5NzZiZTI3NzYxYTkwMmY2ZmUwYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwZTRiOGQ4NmRjNjZiZjRkYmZjY2Q4MTU5ZjFkMDk0YmZhNmQ0Yjk4ZWNmYWM1Njk0NTA0M2UzOTAxY2U0ZDMifQ"
+        },
+        {
+          "resource": "repo://service/pool_vps_test.go#L23-L40",
+          "version": "repo-lines-v1:sha256:907020c3af70d302485ecb7c4b762484c2a688139cb3516c79b282dc63369908:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiMmIxYjFkMzhjMzJiYTdlNmM1ZDY3OTk0ODBkYjEwZDM2MWIyYTRkNjhjMDg4ZmQwY2MzZWVhMzI4ZjQ3N2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhMGJjZTU2OTY2OGU4NTU3M2FlNzY5Njg1NWU3YWRlMDJkZTI1NDRmM2FmYmYxMjczZDQ0ODEyNDIwNjA3ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlYjdlZTZiYTQ5MTg5MTM1NjdjMWVhOWYzZGUzZDhjOWI2ZjRiZTc2YmFlZjVkYmEyYmQ0ZjU5ZjM0Yjg2MGUifQ"
+        },
+        {
+          "resource": "repo://service/vps_client.go#L104-L127",
+          "version": "repo-lines-v1:sha256:3efc1be73e4e5324b12fb011694f8af59ed373a6054349e4fb6040f0b9271a64:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3MTQwYTYzYjUyYWQ3YTVmMmFmZGQ4MmVlOGIwNmJhZWJjMDE3ZDMwMzFlYTM5YTFkMzU4ZjY4MjA4NmJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyYzM5MGRlZjAzMTY3MDkyMDllN2Y3ODdiNjJiMjA3YWNjMDM2ZGM0ZTI1OTAyYTk1NDE1ZDc1ZWQ3MzMwNzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_38ce883501454f218ff2ad6f4eba7a2f",
+      "statement": "normalizeSharedPool gates every save: nodes require a tag and a JSON-object node with kind defaulting to outbound (endpoint only when explicit); rules require a group and at least one deduped ref; missing/duplicate ids are regenerated and later rules with the same group replace earlier ones so a group has one pool entry. Invalid input returns 400.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go#L226-L261",
+          "version": "repo-lines-v1:sha256:2b84edc46a1871b180eb5ee34d5441f50808eff23bcdf9925f9b36f11d642654:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmMWZlYzgwZWZmYTQ1MGJkNmNmNmUwZDRmMDc5OTI5YzE3M2Y4NGExMmRjNGI4YWNmZmNjMmI1MTdkMjhjYzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3ZWZhNTZkMDEyNmM0ZGUyNjI4OWFmY2MwY2YwMWYxYzFjYjljMzcwZTYxOTMzNDUyNzE4OWEzZGI0MjU3ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/pool.go#L57-L148",
+          "version": "repo-lines-v1:sha256:2fdd4e85e9107cbb21b8b94554bd6779bd43137f3c4fdbdfa8bf2d1fbab48b23:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYTcxMDIxYTgyOWJlZWUxNzFjYTViZTFlOGIxN2E4ZTU5ZjRmMzJkMGY4NjhkNjJiZDZhMjNhNGI3YTBkY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzYWI5MjViNDgyYzgwNjQ2ZGVjNzU3MzNjYWY4YWI0ZDg1NThiNTA2NjI0ZWM5MjRjZTg2YjNhM2MzYTdlMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4NWQwNDI0NzBkYmIyMjE5ZjgyNzBiZDEwYmY3YzJiODI0M2NhMjQyM2FmNWU0N2FmN2Q1OTEzZDBkMWEzMmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_395fee3b5d4346c4bdaade7fbb3c92fd",
+      "statement": "POST /pool/ping measures one TCP handshake from the 99 host to each target server, keyed by id, with a 2.5s timeout (poolPingTimeout), 12 concurrent dials via a channel semaphore, and a 200-target cap; ports are parsed from number/string/json.Number and invalid ports or empty servers return errors, timeouts are reported as 'timeout', and successful sub-millisecond durations are clamped to 1ms. It is read-only and uses injected poolPingDial so tests avoid the network.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool_ping.go#L31-L50",
+          "version": "repo-lines-v1:sha256:44d0028ed3a3ad4d5c97c750f227bed0769efe7134eecd5381eeab57b821fe35:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNjAwN2FmMDNmNDRkMzM1NmQzNzhjZGZiOTllMDZiMTc5NTllM2RkMTBlNWUyOWVhM2Q3MDhmOGRmZmJmMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyOTZkMmNkMzY5Mzk4YmJiNThiNThkNjM4MTM0ZWY1YjhlMDllMjZkOGMwOTIwNzk0YmZiYTBkNzgwZjUwNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhODlhNWNhODlkNTBkYzcwMTcwN2Y5MWExN2M4ZGUxZDc3Yjg0MDdhMTE2MDNlMDJjZmZiNjdiN2M2OGE2NDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkNmZjYjQ4ZGJkNmZhMTg4NzkzNGMzM2Q4OGE5MjFiOWRlNDExNzVkYTU5NzcyZjgyZmZmOTVhMGYwNDA5ZTkifQ"
+        },
+        {
+          "resource": "repo://service/pool_ping.go#L65-L95",
+          "version": "repo-lines-v1:sha256:222c81c4108135f3970026ed352a0eeaa0ed8093fa95c88bb8daa705b4b0ce1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1MDFlYWZjM2Q3MDA0M2ExYzQ2YjYyMTYyYWJmN2Y4NzlmZjhjNTZkNzgwYjAwMWFkMWMxODUzOGFjNWE2M2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0ZTc1YTM2MzBhZjZkZWZjODViNjdlNDk0MmU5MGQ2ZGIxZmE0NjcxYzk5ZjkyMGNjZDVhZWU2YWFjMzYzZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1ZTgxZjRiY2FkYTAwOGYzYmQ0ZjMyODgwZGRmZWMxOWFjODdiOTVjZGQwZGU2YWViNjE4ZGIwM2EyMjY1ODAifQ"
+        },
+        {
+          "resource": "repo://service/pool_ping.go#L97-L157",
+          "version": "repo-lines-v1:sha256:c1897c9974aa413e96de989371e827b5a4aa8a934f6c6ecd6980f4cfadfad17b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1ZDk1ZWM4NzA5NGM1MzFmNjNlMThhMmI5NTQyODgwNDIxOWRhYmRiYmRhNjk4N2Y5Mjk0OGFiNjg3ZTgxOGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMGIzNmFhNzRhNTliY2Y0YTg4MTg1ODM3ZjY1OGFmYWYzNjQ2ZWZmMmJiMTZjMzkyOGQwZTkzMzVlOTQ1ZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5NzlmYjU5NjQwYTkzZDI5NmFkNmUyNjZhYTUxMDQ1YjhhMTRhZjljYjI2YTNjMzE4OGNiNjU1YjVlMzc5NjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_113e860f97f643a28a4e3c4b485fb92f",
+      "statement": "The console's SharedPoolService starts from localStorage and, once PoolApiService attaches GET/POST /pool at app startup, treats the server as authoritative: syncFromServer replaces state on saved=true (clearing legacy localStorage) and one-time pushes local legacy data on saved=false, while mutations bump mutationEpoch to discard stale fetches and queuePush posts dirty snapshots with a localStorage fallback on failure. Apps attach the transport via attachRemote in app.ts.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/app.ts#L156-L161",
+          "version": "repo-lines-v1:sha256:8b4e02cb529b7fb97a282af845ec44f4bd2cc30cceb93e840576d7e7a07e9a81:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmY2NzE1YjllMzIwNzZkNGY0NWYyMjZhMTc1NTYwZDViMGRkMjI2N2RmZDE1MGUzNmZjMGZlY2VhZDg4ZDAxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2UxNjdjZWE2OTNhMGRhOWYxYWE4YTc2MmIyOTcwOTk4M2RkYjY4MmI4YzNmNjVkMDJkOWFhNzZiYzgxMzUyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDA3NmY4NTlkZjQwMGRhZGMzM2IzYzEyZDg0YTA5ZGIwNzNlMjg4NTlhNzZiNzJlYjRjZDA0ZjYxYWRjMWM5OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjNlZDBlNjk5M2VlMGY1MDg1NGE5MDkzOGEyZDg2YmFmYWJjYTk1ZjJjZjMyZmE3ZWM5MzUxZmE5ODdhMDUyYiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/pool-api.service.ts#L12-L33",
+          "version": "repo-lines-v1:sha256:0798307d734febdc95a868f2239de659a03d99919f308f04471983cf64c7345e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViYzFjNDEzOGFlYjhjNTc0N2ZlMjMxOWZjZjNiNGI1ZDdjY2ZlYjljMzZjNzFkNzZkOWU3NDhhNDg2OWU4M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiZDQ5YzU1NjA0ODcwNDJhNzdmMzk1NmFkNDEyZWVhOTViODRlYjM4NWY0MWQwYTQ2NDczNmNjZjc5ZmVhODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts#L60-L260",
+          "version": "repo-lines-v1:sha256:d761433e0f1b8076c11f38a8050bf5ecf62b807a3e1a9449300d3b8a45f43e3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhY2U1NDI5MWJkZWNiNjllNTM2MGQyYjVjMWEyYjQ1YTdhMWUwYmU1OTQ0MmU1ZGRmNTdjM2ViNzNjM2M4ZDM3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhYjQxNWI0M2I2NTcyMzVkYWVjOTA5ZGJlODcxNjFiNjQwN2NjMGIxNzE2MDg3MTBjZjM0MWM5OGIyMzgwMTBlIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxOGE2MTA4MjJlODRmODFjYjllZDY5MmM5YWI3MDI1MzY5MTJhMmQ2OTMyNzhlZmQxMjVhNzU1YWNlODMwZWM2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjMjJhNzg3NGViZjAzZDU4OWUxNTVjNTMyNzFhMjlkZmY4NTNhMDE4ZTY4Nzg2YmZkOGY5ZjA0YmZkZjZhNmRhIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_5852819f641645daaf70b6b3984b8cf8",
+      "statement": "DIRECT is seeded separately because addNode rejects direct/block: builtinNodeIds contains 'builtin:direct' and ensureBuiltinNodes inserts a fixed {type:direct,tag:DIRECT} entry if absent; the shared panel calls syncFromServer().then(ensureBuiltinNodes) on init so it is restored after deletion and the UI does not offer to delete it.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L500-L510",
+          "version": "repo-lines-v1:sha256:712b6ef2f39ef12d1f9969c2321ce2e60940bfc81ac4fbc0c199e67aceccb26d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViMjk1NGZhNzRjZGVmOWMxZDhmMWQwNzMxZTVkNTVjYmE3ZTJkZTU2MWRkOTQ4MTM0NWU2ODVhMTIzNTU2NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3Zjg3OTcyNTU4YWVmNzk0MWEzZmNjODlmYjgwNDk3ZmI2M2YyZmYyZDA5YTA5MGY5NWZhYzViYzAxZTk3MDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2M2M2YTVmNDU1MGMwZDhlMDIyYjQ4MWMwMDBlNjdiYWUzMTJmZDY4OWQxM2IxMTM1MmVjYTM2ZTRlNGQ3OGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5NWE0MzY3ZTA0ZDEzM2JlY2Y2NTIxNDJmNGYyOGRjZmMyYWUyZTQyYTRjYzhlMmE2ZGNhZjE5MTQyMmZlZjUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts#L298-L333",
+          "version": "repo-lines-v1:sha256:568aff6a256bd37e685708cc3d2912c3be362fab8215c49cbb2a85f703d415ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYTBmN2NiYzMwMWMyZDNjNTZkN2EwOWJmZTM3OGNkNTE4NzdhZGM4M2E1YThlMWYwNTgwYzUxNWNkZWQ2ZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMGY2N2Y3NTdiMmMxZjVjZTVmYzA5NzBmMDQ3YTUwYmUxOTZhMWZmZjkzZDhlNTY2MGJmYTk2YTFhODI3NGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlZDlkNzEwMDAxNWZmMzgwZDgzNDJjNTA1ZDk1NzRiZDg0MThmNGMzNWZhZGI2YjU2ODhlNDVkYmEwNzFiODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1MTk5YjMxODhhMDQ4MGQxOTU3NmMzY2QzYzFlZTg3OWUyNGZkMTk0ZTk3YTUxNWU0YjY4YmJmYWY0MWNiYmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3b873041f01a4acabc4dd38c6b812e34",
+      "statement": "Node fingerprinting uses nodeFingerprint (kind plus stable JSON of the node with tag stripped) to mark already-shared nodes and block re-adding; nodeIdentity/looksLikeSameNode (kind+type+server+server_port, all non-empty) recognize a renamed-but-same node for confirm-before-overwrite, and replaceSameNameNode replaces a same-tag node in a draft while preserving its tag and position.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L1450-L1470",
+          "version": "repo-lines-v1:sha256:99395e37a674ed4aba0f05e8bee48f84c81e25129637f89a69a9e62d1e64bfb2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5OGE4NWU3ZjAyMzgzNjY2OWQxODgxNGQ2NThjNzkyNzc3NjBmMWNhYjFiODJmZjYxODY3MmJhMDRiMDMxMmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MjJkMjNhOWE2YWMxZmI1OWIxMmE1M2EzOGM5Mjg4ZTc0Y2EzN2JmMWZhMzBmNzc4ZTI1NGM4YzY4Y2JkZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3YTdjNzg5ZDkwMzQ4M2VmMzE3ZDI3NWNkNzY4ZjZiOTM5YmRkZTc0NjFjOWYyMjUzOTIyZGIxMzQ5ZWJiYmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZjk1ZDUwMzgyZGYzMmZmNzc0Yjk0MDI3NGFjYzY3N2FiNGM1ODQ3OWYwYTlkMDE5ODdhOTZkMDMwY2EzMjcifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool-model.ts#L127-L205",
+          "version": "repo-lines-v1:sha256:676a3b2f4f4cc69e52587fca0dec258a27727ac3f700fb547ca6b0ef1113f0f6:eyJzZWxlY3RlZExpbmVDb3VudCI6NzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmM2U2YzVhMjFlMjFmZWRiNGFlZmRjYjFjYmZhOWViZjQ3MDZjNWUyYjJiODM1YTdlYzZjNTI1YWZlYmE5M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MzIwZTRkYzBjNTFmNTI5MWNkNmI5OTEwZjY4MGEyMjdhMGEzN2RjZDYzYTkzOTdhZDkxZThkODkxZmY0ODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2Yjk1NDMwZWIxNDM0MTEwNWEwM2MyMjk2M2VlNzA4MmU5NjIxMTBmNzdhYTRiMTIzZTY0MTgzMDk4MmQzYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyNzdlYjFlNTFjMzk3MzU1OTUyNzBhYjU2NjViMjZlZjJmZDEwYmFjODkxMTIxYjFlZjk4ZWU1ZDc3YThhMzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b99d3c47a2334311a217b4195b3428b4",
+      "statement": "Whether a shared rule is applied is computed per router: routerGroupRefs unions rule_set refs for rules whose outbound matches the group, groupStatus compares them to the pool refs as order-insensitive sets for each router, routers without the group are not counted as pending, and routers whose config cannot be read are unknown (driftedRouters vs unknownRouters) rather than drifted; isAppliedEverywhere is true only when all relevant routers are consistent.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L212-L230",
+          "version": "repo-lines-v1:sha256:65d1c030221448fbd0ffef97b9ea249124bc5ffb7b4c903cd4d9be66dcf0ae29:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzYTIxODIwZDNiMDk3NWI5NzE3NjU3YTkzODk0ZjNkZjQ1YmE3YzM5MGFkMjlhYmQxZTM5NjY4ODA2YmU4YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzZDY5YjFmYjAzNDlkN2ViMWE1NDg5MThmYzJjMjBiMDA2M2ZmMmQxOGQ4YmQ3OTliZmI1OGMxMDdiMGFiYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmMzhmMGRmZTgyMWY5NTU1YWIyM2I3ZTIyZDlmNGRjY2Q3OWU4NDJiZjkyMzU1YzI3MzA4ZWE2N2M2NjRjMDkifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool-model.ts#L218-L300",
+          "version": "repo-lines-v1:sha256:6cfd284880920a28c4b659578c32905e4beab99121b94c23e5063563ea1fd7d7:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0OTdjZTYxZTIzMDE2ZmEyMTkzNzAyZmZmYWQzZDI5N2VlOWNmYzZjY2ZiMzI4MmJkYjZlYmQ2NWVjODkxODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1NjM4MjEzYTQ0OThkMmVlMjIzZGUyOWY5Njg0ODk4NDk3ZjJlM2NiOTUzN2ViZmUxYmZmMzI3NzkzMGY3NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2YWNlYzQ3ZWUzODYzYzc2ZGUyYmI5NjgxNzNmZjcxYmVhOGFiNDA5ZDU5OTNmN2EyMTIyN2VjYTZiMGQ2YjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6aa065109ba941678906ff35cd80f5b5",
+      "statement": "addRuleGroup/updateRuleRefs create or change a rule in '未应用' state, leaving routers untouched until the user runs RuleApplyBatchService, which plans then executes each router independently (read config, applyGroupRefs, sync rule_set definitions, sing-box check, apply with backup/replace/restart/health/rollback); already-consistent routers are skipped and a successful detach clears the pool's applied flag in onBatchFinished.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/rule-apply-batch.service.ts#L41-L55",
+          "version": "repo-lines-v1:sha256:3a5e7ae18c85236e1e382e4336dba005af3099713fae50a233cee47297a5f4df:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYTdiZjg4MjI4MGU1YmFhYWRjODYxZTUzMDFhNWRlNDIzNmVmNjMyZTNiMGExYzEwMGJlZGEwZDU1NjdiZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwYWQ4MTI0NDUzNWQ2MWU2NDk5MGM2NmM0YzA4OTE0OGQzMGI5NmE3NWYyYTBkZmYwMzM0MzljMmUzMWI5MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmOTUxYTZhMGYzZTdkOGMwNzY3OTQzNDVhZDAwYjhmM2Y1MDYxYmYwOTVhOTVkMGI0M2I2ODYzOTI4MjQzM2EifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L535-L548",
+          "version": "repo-lines-v1:sha256:610ec10da3db74035d44347d984e6655f96b2ccba65a51c5856e83a2f82e9bff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkNTVjMzM3YjNmYjE3OTUzNDY2NTBhNDkzZDY5MmYzMGZiZmJlOGExM2U5ZTk0YWY3ZjJiODk1M2I0Y2U4ZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZDA4MTU1OWMxYmYzODIxM2JmZTkyMjYzODQxYzc3ZWM1MDQxOWY5ZTI4ZTVhNTFjZjQ5MjFmOTVlYzYwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiYTdlZWMyMzI2MjU3ODEzMjA0MjE1NWM3NmYzMTIwZmU1ZGI5NjIyYmMyYzQyM2I2NDgyMDhhOGRmMDZiZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwZGI5NGEzNDhiZDlmYTg0MzVjNDUzMTEzYmRkNTZhMTY0YmI3MTJiNWU4ODU3ZWFiOTY4NjFkNWViYTVlM2EifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts#L430-L470",
+          "version": "repo-lines-v1:sha256:66dc890647275f956f75779d5c96abb2b4b075684db1c9b9f9e1eaa495835829:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZWQwYjJkN2IxOGY1OGM0Y2NiN2U3MzA5ZmI0OWM5ZWE4ZTNhOGY3ZmFiN2U0M2MwM2IyYjdkMjE3NzhiZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MDdmNzQxZDU0ZmM5OGVmNTc4MjAyYmIzZDJjYmZjZGJlMmQ5NjM0MmE5MmQ3NDU2MDU0NjQzYmUwNDlhM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2NmNkMmU5NTVmZmM3YzFjZDdhYjZjYjkzMGU2ZDQ5NTZjZGI4MjFjNzkzMGYyMDhlM2M2NmI0MTU3ZDE4MGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzODFhODg0ZDkzMTk5N2QwMTE3ZmEwNzZkNjA5MGE2MGE4ZTJlYTE3MDA3NGNkMTVmNTE0ZDI2NWIwMWZkZjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1104c7d6854d4a929f4d0b65a163741f",
+      "statement": "The shared panel has three independent sections (nodes, rules, subscribe); importJson/normalizePoolImport accept the pool export format, a router config.json, a bare node object, or a mixed array, de-duplicating by kind+tag, and the subscribe section composes subscription configs from pool nodes and rules via a ComposeDraft canvas saved through SubscribeService.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L1010-L1045",
+          "version": "repo-lines-v1:sha256:f078a582ad28b840b7507f151b1079c26a9792838171ceadf6ac844fe90c5189:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzZjViODdhOTkwNzZkNjU4YTY4ZDgxNDU4NjFjY2I2MmRlMWNmMDQ2ZjNjOTRjNDI1YzQxNDM1MTE1MjkzYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwM2YwM2MwYTU4YzQ5NTI1OThkZmIzMGEyYTczYTJkZWY1MTU3YzU4N2NhOTBmZmM5Mzk1NmUxZGQyNjg3YjcifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L73-L76",
+          "version": "repo-lines-v1:sha256:5f47e49ca365c1d8877f7adca9bd29eb4a9a909e7d46c333b2811270802ecfef:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmE4MmY5NmRlYTcwYjc5YjcwMGFlZDExYWJhNGUxOGY0OWJhNjNkYzY4NjIyYjkxNzE2MDNkMjdmNGZhYWY4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjcyMzI4ZWMwMTc3YmViNjllNWExZGI1MDE2NzBiMWRjMTRkYjRhMTA0OTg1YTM4MDJmNDZmMjAxMTc2M2M5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGE1OTYwOTQ2ZWIxNWRmOTE4OWVkMGYzODYxZDczNzU4NDg5YjM2MGFiZjkzNzZhMmY2YzYyMWY2Y2I4M2FiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmJkNTgzYWJmMDdhYTBjN2Y3MzA5MTVlMmQ0ODNjMzJiNTlhNzJmMTNkY2Y3ZjljOWE0NTQwMTI4ZDgzMWM3NiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool-model.ts#L393-L426",
+          "version": "repo-lines-v1:sha256:70afd644f0a1836a28755e430f33fc6d5829816d9f378ee7fef50dea4e39f5f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZDY4YzlhN2I1MTNlZjVlODQ4YjJmNWQ0MGU4ZjY5ZDVmODUxM2JlYWM3MGNkNzVlZjYzMTgzNjY3MDY5ODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzODk1OWVjYWM0NDQyMzQwMGQ3NDI1NWEzYzI2MzVhMTY2NWMwYTg3YTgyNzRlMzA0YWMwYTRlMWEyMjIyNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T12:18:36.035Z"
+  }
+}

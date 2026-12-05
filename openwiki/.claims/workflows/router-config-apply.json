@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:78c89513cfb6a31bced1222491e336fc08d165f97e48b12b9395a481cb82492e",
+  "claims": [
+    {
+      "id": "claim_269b4ba974d44f65b0759627e0a3d890",
+      "statement": "sing-box has no reload/write-config API, so a config change is necessarily a file replace plus restart; the service orchestrates the whole sequence over SSH from the admin host by uploading the candidate to /tmp and executing an inline `sh -s` script, so routers need no pre-installed scripts and only rely on stock paths/binaries that are overridable via ROUTER_CONFIG/ROUTER_SINGBOX/ROUTER_INIT.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L1-L10",
+          "version": "repo-lines-v1:sha256:fd1579b3be28c51f64019d27cc78c22b7d526ba42b87b1767b0c1a478893f267:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWQwMzZjYmJmM2RmNDZlMjA0NTA3MWUwODIyNDVlY2UyMDRjN2Y1M2VjZjBhNGUwMjJiZmY5YmIyMjhmNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkYWU3NzI5YTY5NzkxN2Q3N2RmOWViYzc3NjVlNTczNTYwMWRjZWVmMjE3YWU0MmFkZTg3ZWNiZDM5NDFmYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmNjgyZmY1Mjg0MzVhYzZmODAwNGY4ZGM3MjYwNzI2YjdjYWIzZTUzMzNiMjQ0OGEzNWIwZjRkODNhNDAzZGMifQ"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L26-L45",
+          "version": "repo-lines-v1:sha256:c2984234a56cf754a1571e85dd79803d9286ec75f8bdf5ef12d4e13712d0ce7c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3YzMyYmUwYTk4MTQzMTAzMDk3NDM1YjgwYjkwN2ZkY2Q5YTE5MjM3MjIzZDU1NDY2MGY4OWJiODhmYzM1YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4M2NiMmZhOTg4NDMxZGU0NDU2ZTg4OGI5OTQ2NDVjYTkxMWEyMzI1YzI1NGM5Zjk1YjgxMzM1ZDc4Zjk0NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjNjcwMWMwMmQ4YTRlMTg5OWEwOWJmZmNhMmQ0MjdlYjY2NjY3NzlhZTI1MWU1NDZmOGE0Y2E0Yjg5NGI5YTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhOTU4MTMwZjRlZmUzYWVjMzE5OWRlZGY5NmNjOWFlOGRmYTU3MTBlZjdmNmZhNTRmZmE0Y2JmZGI2MTM0NTQifQ"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L273-L315",
+          "version": "repo-lines-v1:sha256:7e5a9c9fd3812de744150029295b9e8195338f926b783838d82deb0022574664:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2ZmQxMGY5N2MxMDU0NGUzZGVkODE4OGFjYjYxZGVjYzViNGU0NGU3OGVjYjJmNWM1YWI0M2NmODU2NTAwNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NzFjYTY0Y2M2YTg5ZGIxOWFjMjdiNTk1ZTBlMWZlMDcwYWRjZDhjNzg4YWQ4OWQzOThhMTAxNmE0ZjNlMTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA2ZmUyYmZhMmRmYTg5ZmFhNDM0ZmRhODc3NWU3NzdjMTc3ZmNkNjI3ZWU2YjE4NTJhMDIyMjNhMjRmM2JiYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyZjViOWQwYzUwMGFhYzhhYmVjY2ZlMzY0ODRjODcwNGQ5MWVkYTUyYTE4NzllODVhZWYzZmFmYWI5Nzk3OTUifQ"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L333-L335",
+          "version": "repo-lines-v1:sha256:f48de56f240e40d465d26df7c93b8449a185d99036aa68cb564c1bfcdd49ed94:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTRhMDcwYWU5MjRhNGJmYjI4YTI5MjUwZjcwM2JkYmU3OWVhNDViZTM5ZmIwMjBiMTdhZDBlMjA0Nzc2YjViOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGZjOTMwYjc1ZTc5ZGNhMzQwMmQ2MjhhNGIxYWRhYzc0Y2JmZTM3MjQxYjYyZDBhMjU0NjBkYmVkNTdkZTYyOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODllMmNlYTFlODQ0NjYyNTgyZTg1NTJkZDQwYzg1YWI4Nzk2MWYwNjgzOTEyNzU3Mzc5YWJkNWI4YWM1MWI1MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjY2MTYyMjk0NTI5NDQ4N2U0NDBhZjk1N2RiODdkN2Q0ZGQzODRlNGE3NzM4MmFhN2NjOTgwNzcwYTdlMDU5ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb067698ca4a454b878cde62e5789fee",
+      "statement": "The /router/apply inline script runs sing-box check → backup to config.json.bak-<ts>-before-apply → atomic replace (cp -p + chmod 644 + mv) → init restart → health check, and auto-restores the backup and restarts again if health fails; it signals results with output markers (CHECK_FAILED, BACKUP_FAILED, INSTALL_FAILED, BACKUP=, APPLIED, UNHEALTHY_ROLLBACK, ROLLBACK_OK, ROLLBACK_FAILED) and distinct exit codes 13–16.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L273-L315",
+          "version": "repo-lines-v1:sha256:7e5a9c9fd3812de744150029295b9e8195338f926b783838d82deb0022574664:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2ZmQxMGY5N2MxMDU0NGUzZGVkODE4OGFjYjYxZGVjYzViNGU0NGU3OGVjYjJmNWM1YWI0M2NmODU2NTAwNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NzFjYTY0Y2M2YTg5ZGIxOWFjMjdiNTk1ZTBlMWZlMDcwYWRjZDhjNzg4YWQ4OWQzOThhMTAxNmE0ZjNlMTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA2ZmUyYmZhMmRmYTg5ZmFhNDM0ZmRhODc3NWU3NzdjMTc3ZmNkNjI3ZWU2YjE4NTJhMDIyMjNhMjRmM2JiYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyZjViOWQwYzUwMGFhYzhhYmVjY2ZlMzY0ODRjODcwNGQ5MWVkYTUyYTE4NzllODVhZWYzZmFmYWI5Nzk3OTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6885c339aa3946128075c274126d51a7",
+      "statement": "remoteApplyConfig implements an optimistic lock: if a non-empty expectSha differs from the router's current sha256 it refuses the write with STALE, and if the candidate sha already equals the current sha it returns Changed=false with NO_CHANGE without restarting.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L317-L332",
+          "version": "repo-lines-v1:sha256:7d0137fa47aedf8adaeda0005916e2e5b32b68fd4ba4041abcb6593bc2c97d69:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ODA2NzdjY2QwYTUxNjE0NjMwOTgwNjExMjIyMWU2NDg1ZmZjNjkyMThmZmZjZDJkYWU0YTAzMzdlMDQxOTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzMDljN2NjYjE0N2NiYTIxNDFmNDE2OWJhMTNjOGExMDAwMTZmOTc1YWM0NzgxNzdjN2Q0ZjA0ZTM5MTQ2YTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0OGRlNTZmMjQwZTQwZDQ2NWQyNmRmN2M5M2I4NDQ5YTE4NWQ5OTAzNmFhNjhjYjU2NGMxYmZjZGQ0OWVkOTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_44d58ce6b50c41e280a2c2a923a50771",
+      "statement": "remoteApplyConfig decides success from output-marker words rather than the script exit code, and the order is significant: CHECK_FAILED and ROLLBACK_OK are treated as failures and checked before APPLIED.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L337-L352",
+          "version": "repo-lines-v1:sha256:4b4e62d9ba9128b9fd39becd1351b7917c7ce9b51d1dc9d96f85f9714e9c35dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNzhlMWZhZmRhYjRkOGQyZDY4ZjZmNTRlMjFmZDhkZGU3Mjg1NzQ0MmMwMDdmZWU5Y2ZjM2IzYTI1MjMzNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmY2NlNWU0NGM5NGIxNDU4YzY2NmY3MGYyMGE3ZTkyYTE0Y2ZkMDAzNDdmMWQyYmU4Mjg2ZjlhN2Y3YjBhYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3e50406f18f44aa293d9424ea2a8c3ea",
+      "statement": "handleRouterApply maps error text to HTTP status — STALE→409, check failure→422, other SSH/restart/rollback failures→502 — and returns 200 with a changed flag and log on success; logApplyWrap records the operation in the apply_log table.",
+      "evidence": [
+        {
+          "resource": "repo://service/db.go#L573-L595",
+          "version": "repo-lines-v1:sha256:2b564785a203f9bc9ce80cebe0907e9c27b0dea19d7c9367ff4171b5fad0579c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ZTk4MmU2NWUyMzRhOWY4MjIwOGY4ZDQ0ODY1MGI0ZDM1OGY1MGVmYmVkYmQyNmUwMjEyZTVkMmNhMTk2N2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlN2E2NDc5YTRmNWI4OGMzYjhmNWU1ZmIwYmM0NGRiODc2ZDM0OTEwNWFmOWRlZTMwNmJiMzczM2ExY2E0YzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyYmYzYWU1YTZkNDUwNTRjNTU5ZDgwMGE5OWI5YWIxM2Y4NTIyMjkxNDhjYmUwM2RlMmRiMzI5NTA4MDE3OTgifQ"
+        },
+        {
+          "resource": "repo://service/router_http.go#L176-L211",
+          "version": "repo-lines-v1:sha256:42e75d2feed262567dd7fc5ba0b46a29eed19c1da6ca31c248fdbf534d98a90b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0ZjZjMDQ1MGFlMGMzNjM2YjY4OWI3ZWZiOWFhNDhhZjFhNTM0NjY1Nzg4NjE3MzNlMDg1YzJlZGM0ODRlZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YTliNWU5MDE5YzhkYjg3ODNlYzljM2ZlYmIwYTJjOTg2MmY2MWEwNWMzMDhmZTg5NWU0YTliZWQwM2VkYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmODJkMWMxNGMxZTVhMzU5NGYwOTJjMzc0ZjE3MTM5NTIzMjg0NjIxZmE0Y2ZhZDBhMmJlNzA0YTNjYTcwYzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6daa53b4380f4fbd90e0f7b36bd08674",
+      "statement": "/router/check validates a candidate with the target router's own sing-box binary without writing it to disk, and always returns HTTP 200 with an ok flag and output so the caller judges pass/fail from the body rather than the status code.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_http.go#L152-L170",
+          "version": "repo-lines-v1:sha256:aea14f195cdba23c2de86a0d7a46f1845150931f983ded34b3d60e6769bcc935:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhYjVmNmEzYThkMGY2N2VkMDQ2OWJjOWEzZDIyNThhZGE4NDQ3YjI2Y2FiMDNiMzM2OWI4ZjMxODlhOWE1NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0ODIxZjRhOWIwNDM1ODMwMjFhNTJiMTJkNDVhMjU0YmJhOWQzMmQzMTAwNDBiNjM0MjViMWU1NWQ3OGI4Y2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkMjQ1ZDgyODg1NzJjYzI4YWUwZjZkMzJjYzRkNTczZGE1Y2ZjOTUwZTVlYTkzMTM3OWRlYmY4Y2Q3OTZhMDYifQ"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L251-L259",
+          "version": "repo-lines-v1:sha256:70abe86f871811884a53a16a199ec98fb99577bb138f575281cc02cee7af7bee:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQ5ZDE1M2U0MTllY2RjYzEwYmI4MDhlMTBkZjkyMzgyMDMxOTA5MTcxN2NhZmE1Y2YyNjhmYzZjNzYwY2Q3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDJjZTc4ZGM0OGZjMTM1ZDA3ZTJkMzA4NmIyZGE0N2Q1NDZjNGFhNWQ2MzFlOTg1MDZmN2I0MGM4MmZmMmQzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2RkNGYzYjVkYzRiNDU1ZjgwZDczZWU4MzRlOWVlNmRkNmRmYWMzNzIxYTg2YjExYjBmOTQwZjc1NzIwMGI3ZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_382d72dfd7464ab4b60c298e05e3d259",
+      "statement": "/router/* endpoints accept either the admin VAULT_KEY or a secret the target router's clash_api accepts (probed with GET /version returning 200), and requireRouter deliberately calls pickRouter before auth so the \"未配置路由凭据\" 400 wording that drives the console connection gate is preserved.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_http.go#L1-L10",
+          "version": "repo-lines-v1:sha256:16d2d147d314493dff8c319c6dbe688985e7ce5b9d2977f316e1457aac252e16:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWQwMzZjYmJmM2RmNDZlMjA0NTA3MWUwODIyNDVlY2UyMDRjN2Y1M2VjZjBhNGUwMjJiZmY5YmIyMjhmNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlMzM3MDk1MDY2ZjAzZDNlNTA2N2JjNWI2MTI5ZjcyOTU3ZDI1Y2VlNGEwOTljODE4ZTEwYjcyOWNkMjBjODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZTNiZWY5Y2QzZDhhODM5ZTExODZlZDU4Y2I0NWFmOGMyY2JlYTg3ZDJhMjI5YTk5OGY0MzBhZmUzYzUzYTMifQ"
+        },
+        {
+          "resource": "repo://service/router_http.go#L42-L69",
+          "version": "repo-lines-v1:sha256:f93b9573cd61f5b0f021370ccb6f6aa6aae5c3d4e6829e64b948ea3d79fc60e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNmY5OWE5ZmU3ZGY3YTMyNDUwNDZjMmFmMmVhYmMzMmI5NzFjNGFhM2I0OWY1MTUxMjBmZTRlZTAxMWNiNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMzJiZTA4MzBkMTRlMjM5NmU4ZGFjMThjNDhjNzNjYjA4YjAxMDBkNWViNTU4M2U0NGNlYjRlZTQwMTI5YzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1M2FkYTU1MzZiNzNhN2RhZDMwOTIxMzM1MWQ0ZjJjNDRmNzk3YzUxODA5MjEwODhmNjZkZDA1NDEwMmE4ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiYmNiYzVmODNhYTQxNDhkNzNhMTkyMzg2N2QyMmFlYzk2NDA0MDM5YWFhZmJjOGY0OWNmOWQ3NDI4MWFjYTQifQ"
+        },
+        {
+          "resource": "repo://service/router_http.go#L89-L96",
+          "version": "repo-lines-v1:sha256:205e040fa63d22304a63fa30aca4d9a47e45d0034c0adf66ea9fc41e726d5f47:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZjZDU5YzdmOTM2ZDFjZDMzOWM4ZDgxYWQ2ZDI5MDE5YzYwZGZiZTIzYjUzZDY3ZjE0OTNkZWJmNjQ3Y2U1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGRjYjc0Yzg2NWRjNGUxYWJmZGE5YWQ2YzliNzlkNWYyYzg4MjQ2ZTNkNzlhNWI4NGUyOTc0MTQ3MjI0MWY2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWE0YjA5YTg5YWNmNzZkMDQ1MTA0M2ViZjAyY2Y2ZjFmYjNmNDdkMjRlMDYyYWJkN2EwZDgzYTc1YzU4OGFkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzkzNDQyODAwM2EzZTg4NmEzMmVhODZjMGI1YTZhZTMwZjEyZWJjOWFhNzNkODgwYWE1YWIzMWVlNDUwZmRmZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c849cd2f67aa495ba8d83f315e0d0418",
+      "statement": "The health gate in both apply and restart scripts requires a NEW sing-box pid AND the clash port (:9090 by default, ROUTER_CLASH_PORT-overridable) listening, polling up to 60 seconds; checking only the port is unreliable because lingering sockets from the old process can fool it.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L211-L227",
+          "version": "repo-lines-v1:sha256:7ee18c25df60e6d478921680e0e3b830c911546643d8f910eb67f6abcb41f8e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4NTU4MmE3YmExM2RhZTUxYjQ2YTJkMmVmN2U2Yjc0MmYzZGI4YTJjZTViNWJjMmM1MzQ5ZGI1ZjQ4YTVjYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5YzZkNzkxZDg5MmFmNzVhZmU3MjYyODFiNWFlODJhMDMzZmYzYzJiODJiOGQ5OTQ4NGE3MjE0YmU5MDBlNWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5MGI1YmQzNWM0ZTIwMjVkZjM4NjJjZTg0NDA0NDUyZTRhMDAxOTg2ODIwNmE0YTJkZDdmOWFiMWQ4OWNmNjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwZTc3MTE5OTEzOGJhN2VlMGZjMzQxNWQ5NDBjYmJkYmNlNGEyNjQwOTU2YTlhYjk3OTdhMTFiMDYyNGNiZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0ca7b3cc689646439a50836165c58bf6",
+      "statement": "x/crypto/ssh silently drops output if stdout and stderr share one writer, so sshExecStreamHooks gives each its own mutex-protected syncBuffer and merges them afterward; the command runs in a goroutine under an overall timeout that sends SIGKILL and returns whatever output arrived.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L111-L148",
+          "version": "repo-lines-v1:sha256:eded7dd47bca98451f02a55e69861c2b7240a857bbb71b661aa64c9f992c47dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4MWNhZDcxYmIwNmYzZGJhY2M4NzJiYzZiY2VlYjE3ZDc5NGRhNmVkZjNiNGM4MThiZWY4MGIwZWEzZjk2YWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZWZjNDk0MThkMjZkY2YxMjliMjJhNmFhMjExMDhjZWVjMzc2NzdhMzJkMDhlOWQ1ZmVlMzVkZGE2NmJiOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjZTczNjJiYWM4ZTJmZjkyMzdkZjdkMGQ0NzRjZWY1MWNjM2ZjNzM0M2UxZTI0MGJmOTg2ZTJiOWI1OTI1NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjYWIwOWVhYTA5NzdhZDRiOTVhNmYxOWIyMTA1ODQ0NzI3OTM0YTY0YmY3Y2IyMTdhNzVlY2U0MDhlNTM1NGIifQ"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L157-L188",
+          "version": "repo-lines-v1:sha256:c8bad720d4a360132740f334a985311018e64b3fb95d065c2c3b45abbf21a609:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiYTA5YzEwZTkwYmIzODBlYTRjOWJiOTU2MThhMWRkZTAwYzAyMjgwNzhkODk4ZTBkZWRiNjBkYzhjZmE2YmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmODc4MWI3OWYzMDFmYzQ3ZTEzZjkzOWQzYmU3MjhhMmU0OWJhYzViZmJlMTUxMzYwZWJmYzU3M2ViNDJlMGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMTZjMmI0YzI1YzA4ZGVkYjdjMjQyOWNlNzMzNDM0NmNhMmE2MWQ2YTM2YTg1MGRmMWI5NTY0ZDJmZWIwMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjODc4NjM1YmZmMzQyZjE2NjIwZjM0ZjJkNjY1NmU3MTBkMzI5OTdmODhlN2Q5YmIyMGI5N2NhOWEzZGNkMzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2285a9885b5641f690ec78a9bcb7f577",
+      "statement": "sshDial retries only connection/session setup up to 3 times with backoff for dropbear handshake flakiness and fails immediately on Permission denied, while sshExec never retries commands because non-zero exit codes carry meaning and the remote scripts delete temp files or replace binaries and are not safely re-runnable.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L52-L70",
+          "version": "repo-lines-v1:sha256:cc517571a01591f1f438d86dc06ae8dea6e4d73892a145210d2e3cfb4b19e922:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMWExMjQwYTQxMzhjMzc4MTdlZWE4OGJlYWMyNGZjMDIxZDRjZjFkYjYxMzg4OTI2YTZlNTkyNDJiNGJjODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4MzFjNWFhOWNlMTA4Y2Q2NDgxODg5ZjI1YzRhZjQyMmRlMGRiNjQwOWIzZjk1NGE3ZmMzYmYyZmQ2NTUyMjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlMzc5MGRhMzMyMjg1ZDZiMWE3NzFkNWMxMTliYjlhNDFhZjQzMDI0NTU3NGE1MzFiYTQ2MDM1MWEyNTI1NTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlZDUwMGU5OGI3YWE4OGZmYzQ3ZjJmZGRiNWI0MmU4YzFkNzdlODY5NDgyNTBhNTAxNzE1OTQzNjUyODQzZDYifQ"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L72-L90",
+          "version": "repo-lines-v1:sha256:5a6890d5f9fe841cccbf6cf952625c0fffe5316c4c30f9d6602c1721f965bde3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZWZjNDk0MThkMjZkY2YxMjliMjJhNmFhMjExMDhjZWVjMzc2NzdhMzJkMDhlOWQ1ZmVlMzVkZGE2NmJiOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyMGNkMDE4MjZjZjZlYjY1YzVhZjMwOWNkNDk0YWQwNTQyNTE4Y2VmMWZiZGYyOTg2OTY0YjZmMDY3M2ZhNWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwZDQ2NmRiYzE5MWNmY2FlNTY4MjEzZjIyMmNkNjI1ZDgxNzYxZTI3ZmZhNDgyYzc2Njk2MDQyYzM4NWMxYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0MDVlZmZhZjNlODQ4NTcxNjEwOTNhMjM3NmU0NTUyOTJkMGE0YmRhOWEwOGQ3MWE0MjBjMzNmZGUxNzRkOTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0fd91a23ff7442fd89da19ca1410f1fb",
+      "statement": "POST /router/config/write is a no-restart channel for fields that only take effect at next boot (notably a selector group's default): it reuses the expectSha/NO_CHANGE sha compare, runs remote sing-box check, backs up to config.json.bak-<ts>-before-write, atomically replaces the file, re-verifies the written sha, and returns a note that runtime must be switched separately — never restarting or health-gating.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_config_write.go#L1-L9",
+          "version": "repo-lines-v1:sha256:ebcfde2edffca2cea6d0ba52b988b0ec7c159788379ccd2699217b5a6380edcf:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGYxZDAzNmNiYmYzZGY0NmUyMDQ1MDcxZTA4MjI0NWVjZTIwNGM3ZjUzZWNmMGE0ZTAyMmJmZjliYjIyOGY0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzYwNDI0NzdjYWNlYmNlMzUyZGY3MjJiNjIwMGI5Mjc4OTU4MjI5NjU0YTMyNTI4NWFmMmIwZmJiMmI2MzJhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGIyMTI3Y2M3M2NhYTM1NjBkZjE2MDg1ODBkYTY4NjkyMTgxNDNjZTIxNWYxNTM0ODcyNGZlNWQ2NDVlOGQ3YiJ9"
+        },
+        {
+          "resource": "repo://service/router_config_write.go#L48-L87",
+          "version": "repo-lines-v1:sha256:4d321487f4b45a5889af24a41cf5034a9057e62644424dc838f0bd0a45b4b2b9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyZTlkNzBjM2Y2NDQyN2NhNjFjN2M2NWJmOTBlNDQxNjcxYWMxMDQxZDI1NmJmNDI0MmNlZmMxNTQ5N2VmMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyMWI3MzYyNGEwNjIyMGZmZDEzYmEyOGQ0NmFmZTVkMDhkNGNkZjg3NTIxNzc1NzgxMTUwMmQzYTFjNDJlMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhN2EzZjhiNzYwY2I0YWI3YjY3ODIwMWU1YjhmMGZkZDZjM2Q4MWUwNWJhYzRiNDZkMTk2OWEyZWUwYzExYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3Y2IzNGNjMTViYTgyNjU3MTcxMzhjNDZlNDMyOTZiMWYzODU3Mzg3ZDU1MWE3MDI3MzAxNjY5OTJmMjNkM2QifQ"
+        },
+        {
+          "resource": "repo://service/router_config_write.go#L89-L125",
+          "version": "repo-lines-v1:sha256:3b85ed936fbc375d4712e633c995ff6a9765b6f58e36ad487105c6dd5a414477:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNzZjNmI5NjU1MGE3MGQ1NWZhM2UzMDJlZmY4YmE0NjQ4ZmNkZDY0ZmVjZDY3NTViZTgwOWUxYzZlYWUxYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3YzA5NzU0MTFhYWIyZjUyMWNlZGY3NGU3NjVkYTZiODgxYTVlZTQxYzNlMGMwYjg1YjE0MjRhZGMzYmRkZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2b60ae596e054752811255760e738230",
+      "statement": "Both the apply and config/write scripts avoid `install` (absent on OpenWrt/GL.iNet busybox), installing candidates with cp -p + chmod 644 + mv; the write script backs up before installing and aborts on SHA_MISMATCH, verified by router_config_write_test.go which also asserts the script contains no restart.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_config_write.go#L28-L46",
+          "version": "repo-lines-v1:sha256:3276a305294156aec7927ea926ead1081d99d2b10dda11504e987a243f13464f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYTNiMmYyYzU4YzY2ZDExMDUzM2MyMWM0MmQ5MWFiMTA3NzBlZWYxMGVjMWI4YjIyOWUwNGM5ZDY4NmEzMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyNzczMDYxYzFkMTBjN2I4OTcwNTU0YmQ3NzJiMGU2NWFiYmUwNDIxNDlkYTE3ZmZjYmQ5NWFiY2IzMGI0MzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmMDBkYWEyOGE2NTM2YzI2N2Q0YWU5MzEwMmFiYzExMmFmYmMzMTc5ZjI4YWFkMTlmMjgwMDVmYjgwZDJiOTIifQ"
+        },
+        {
+          "resource": "repo://service/router_config_write_test.go#L10-L45",
+          "version": "repo-lines-v1:sha256:b2562d3ce0faf156f0df47b8a3fae44f35e1b95cb5f3cec39bf7940e4cbb8396:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjYWZkOWIzZmU4YjM0NWI5YmNjY2NkYjc2Mjc5Yjc2YjlmMWYzYmZjNjQ3MzQwYjJmYmNjOGRiMGYzZDllNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZTljYzQ5MGMxMDE3OTYwOGZiMGI1MmViMjZkMDM2NGRiYjM3Zjg0YzMxYjQ1MDhmMzZlNjg3Zjk4YjhiZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L289-L289",
+          "version": "repo-lines-v1:sha256:7dc1af54f71cae391473ef20eecce2421fe3b5393854fe8b455887b665050034:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RjMWFmNTRmNzFjYWUzOTE0NzNlZjIwZWVjY2UyNDIxZmUzYjUzOTM4NTRmZThiNDU1ODg3YjY2NTA1MDAzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RjMWFmNTRmNzFjYWUzOTE0NzNlZjIwZWVjY2UyNDIxZmUzYjUzOTM4NTRmZThiNDU1ODg3YjY2NTA1MDAzNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWQ3MWZlMDFjMjk4NDM0ODE4YTgxOTA4OGRmYmFhM2M3Y2YyNDdmMjYxNTM3ODgzYTA2M2VkZjZhYmYyNGI1YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzQwYTVkMDBhYzA2MzllYTUxOTQ0NGFkNmI1M2MxNzhmODZhNTZkMTljYmJkYzQxYzQxYWQ4YzYwMDc5YWRhMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b5ad2f7b0b164420addd3aa54e11fc7a",
+      "statement": "The console distinguishes \"activate\" (clash PUT /proxies/<group> changing only runtime state) from \"set default\" (writing outbounds[tag].default, which survives restart); setGroupDefault applies only to selector groups, preserves key order via JSON.parse/stringify, and the flow page's defaultPick writes via /router/config/write and then calls clash select so runtime matches immediately — a failed runtime switch leaves the written default intact.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts#L1169-L1220",
+          "version": "repo-lines-v1:sha256:0135a2b57bfab1f48f0f6041404567671aab4d711e8c9d76a6dbcaf776c6d6f2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExOGQ0NDY4MzUyOWY5ODVhNjgwZmYwMTk0ZDYwZjUyMDlhMjhjNmJkODBiMjQ1M2JkYzIwY2I4MTFjYjU2NDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNWEyNjAyYzdiOGYzMDZjNTYwZDUyMTY0MjI5NzgxZTczODFkMWFmZDM0NjRkMDMzNWYwZGMwMGRkYWE5YzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmMDFiN2Q5ZDdkNDg3ODNhZTljM2RkZGQzYWZkZGEyYTVkMTQ5YTc3NGI4NmE0NjNlMGIzYzJhODQ1YTNkNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzNGQ1NTgwNTdiZWEwZjAyZDUzYzlmNGMyZjk1M2VhYzJkYmQ1YjI5Mjk3MWQwODJkZjBmYmRhNDc2NGQ4OWEifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/group-default.ts#L1-L14",
+          "version": "repo-lines-v1:sha256:219362d1ad07d208963d4599a15dd91c7e334fefac7d7913218d27d953b3618b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1M2ZjYjkzMTkwZWFjNjJhZDM5MWFhMmU1ZWRiMjUwYzFkNDQ3ZGM1OTg4OThlN2FiZjVjZGE1MjkzNWY1MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiNjJhZDExNWRhY2RiN2MyOWRlOGVmN2VjY2M4MWRmZWJlZGY0OTI4ZmQ0ZjM3Mjk1NTViNmE3NDE5MzI5MjUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/group-default.ts#L38-L69",
+          "version": "repo-lines-v1:sha256:643d5f0b36596da1283edc526c3f3e86127963e2272b162f11bd1807b1767cca:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMmIwM2RiNmY5NjIyY2VkMTI1N2U3MGRiMGU0M2M1MDM2ZDg4OWJmZjhkZWJlOTUzZjAwYTVhNzdkMzc5ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1YjUwYTgwYTJiNjQyNTFmYWRmOTlkMjk1OWNkZGYwMmZhY2YzNmU3OTZiNzBlYjk5MmIwYzdlZDQ0MTZjMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_14fc346ab1ea441e9daf3461b5d13e9e",
+      "statement": "ConfigDraftService stages flow-diagram edits in memory as originalText/originalSha plus a baseDoc and draft; save pre-checks SSH credentials, serializes with serializeConfig preserving original indentation and line endings, applies with expectSha, then clears the draft and re-reads the base — retrying the re-read three times and degrading repeated failure to a warning rather than reporting a false \"save failed\" after a successful apply.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/config-draft.service.ts#L53-L146",
+          "version": "repo-lines-v1:sha256:5f31b11fea5a4e2399ad61e75e492fda3936c13dff8b261569a102d8310a28b7:eyJzZWxlY3RlZExpbmVDb3VudCI6OTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NDkxZjA3YWI1ZGZlNWRmNDM1NzhjZGIxOTRhYWQ4OTQ4ODQ4NzkxMjE2YmVhOGExNmYwMzliMTYzMjcyYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhYWY4OThhNGM0MDNkY2FlZmYxYjYzZGQ5OWI5YmVhMzQyOTg2ZGViNTIxOThhZGQzNzliNjc2MTA1NjAwNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlNmM5NmI3MGM2MDBmZWRjNjhkZDY5MzMzYzFmMTMwOTc3ZmUwNWY2YzM1ZWZkMTJhYTdhZDU2OGE3YTg3ZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiYzVjOTBmNmE0MzQzMGQzYmZlZThhNjJhODU5YzQzNDMxMjM2YTM0M2RjMjhiZDkxYzFhNTA3ZGEwMzNkYmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8395de8ae3514d93ae0ba0d76b434924",
+      "statement": "DNS takeover exists because LAN DNS is firewall-REDIRECTed into dnsmasq and an ISP plaintext upstream can leak past the TUN when its IP is in route_exclude_address, restoring poisoning; the fix points dnsmasq's upstream at 127.0.0.1#5335 (sing-box's local DNS inbound), which is independent of the TUN and exclusion lists.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_dns.go#L1-L18",
+          "version": "repo-lines-v1:sha256:adfd5c73c67874ea1b9cc87dcc9da749b283e8067ade0732d3fc6eafa5791d26:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWQwMzZjYmJmM2RmNDZlMjA0NTA3MWUwODIyNDVlY2UyMDRjN2Y1M2VjZjBhNGUwMjJiZmY5YmIyMjhmNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkM2I5MDI5OGRiNzQ5NjkxMmFjM2RhNjM3YjRhODRlNzNhYmRlNTdkNGIwZDZjMjUyNDhiMmVkYjc2NjdiZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiMjEyN2NjNzNjYWEzNTYwZGYxNjA4NTgwZGE2ODY5MjE4MTQzY2UyMTVmMTUzNDg3MjRmZTVkNjQ1ZThkN2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bede4f00d54e467dbc681f376216eef1",
+      "statement": "POST /router/dns/status is a read-only inventory: effective no-resolv/server lines, whether sing-box listens on 5335, firewall dport-53 redirect count, a live nslookup of www.google.com, and the /root/.sbm-dhcp-backup marker; the probe is classified ok/poisoned/nodata by matching addresses against Google IP ranges, and this parsing/classification is covered by router_dns_test.go.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_dns.go#L135-L215",
+          "version": "repo-lines-v1:sha256:64303816082b1126105bc06ce11f47ec32a1e19c2a877575ee14044557ad0da5:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhNDYxMzUyYmQxYjgyY2E5OWVjZTU1ODhlNzM3ZTMyMWM3YjcyOTljNzM0MWUwMGY3Y2NjYzE1OWU0M2QxODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNWM4ZGM3NDM2NzBlMDNkMGViYTJiYWU2NzBjZGJlN2E3MmNiN2E4ZGEzNGUyMGFiYTg5M2ZlNGZlODM0ZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2NTYyMWI4ZWE2ZjVkY2QyZGZlZGI0ZDA0NDcxZjI3MzAxMzlkODQ0NWEwZTY0ODgzN2EyZjEzMTlhOWQ0YjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1ZDVhNGU3ODdlYWM5YzY4MDA5YmIxYzFkMDU3NTVhMzViOWQ2YTljZDZlZmNhMDZjYzZmMGZiMjIzYjExMDgifQ"
+        },
+        {
+          "resource": "repo://service/router_dns.go#L56-L76",
+          "version": "repo-lines-v1:sha256:70eb08020a480a85b6d3c06b3127009de68a4b20e6794515ebe4c2ea82e4592a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiYWRjZTgyMGQ2Y2RhNWNkZWU4Yzc3YzM3ZWIxNjM5YTk3MDgyNmM3ODQ2MzBmZjA0NjdiNmUyMTAyMzBjYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmYjg4YmQwMTc0MDE2NTk2MTUzM2Q0YjYyMGQ5ZjljYTI2N2U2ZTQwYWY4YjZmZWNjNzg4ZjMyZjg4N2FhZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1MDY1MzIzOGVlMTU5MTMzOTg4ZTg4ZTI5YzZhYTQxYzg2ZDNhNmVhODBhYzE4YmRhMmFmOWUwNjIxYmQxOWEifQ"
+        },
+        {
+          "resource": "repo://service/router_dns_test.go#L8-L66",
+          "version": "repo-lines-v1:sha256:6f49f5e3c77d8897ec3654663e6b083f9069defcc74bc1b5b5cbb0de7c55db25:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YWUzMjU1NjllOTlkYmFlNDg3ZDJiZDI3ZDlhYjc0ZWUzNDM5NDEyMGNhMzlkY2FiYzNjM2FiNDE1ODYzZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwZGUxOWI2MzIxNmE2YTQ4MjYyMTMwMDJjYTFlYmJjNjk0ZDAyYWFjZTI5ZDM5NGY3OTU5NjI3NTE2NDNjNWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmM2M0ZTM4ZjQ5MzVjMmE4ZDI5NWZiZTNhODA5ZmMyNjZkZjdkYWQxM2U0MTI3ZTQyMWJjNjRmZmNmYTM3MGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b18bd68188ee453f885d7355a5f3edd9",
+      "statement": "handleRouterDnsTakeover refuses to proceed when no sing-box process serves DNS locally on 5335, and dnsTakeoverScript backs up /etc/config/dhcp to /root/dhcp.bak-<ts> (recording the path in the marker) before setting noresolv=1 and server=127.0.0.1#5335 via uci, restarting dnsmasq and self-probing; if the probe gets no answer the handler immediately runs dnsReleaseScript to auto-rollback and returns 502.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_dns.go#L274-L322",
+          "version": "repo-lines-v1:sha256:a32e28b2bfd9190e6dfc566490fcd042ad69161b358a23650dee7a9b93740a4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjZDFhNTY1ODE0ZWI4ODlhNDcyMzczMTgxM2JhMzI4Yzc0NmFiMDc5MjQxM2E0NDZiNzZhNzU1NWRkMjAwZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlNWJjMjNkZDQyMGMxMzI1OTViNGQ2N2U4NzgzNDk1NTUzMmRlNWY1ZTdjZDI1NDZmYWFiN2UyYzc1ZDI5YWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxMTIzYjVmOGM2ZjhkZWQ0NzRlNjIzM2M0NGJlYWJiYTc5Yzc5ZTMzMjUwZDU3OWNmZjI2NmI4NzA1ZDE1OWMifQ"
+        },
+        {
+          "resource": "repo://service/router_dns.go#L78-L99",
+          "version": "repo-lines-v1:sha256:6420ba208646bf5c152be04c5c5f5e2f43c08a0b326d2ff634749ad9f8dbbdb8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmOTA2Njc3ZGEwZjQzMGU5MTM1YTM2ZGJmMDcxOTdiZGQ4NDRkYTUxNGY5ZDZjZGEyNGQ3YjVhYzk2MmJmMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzMzAzZmI0YTUxZDkwNzBiZWMxOTQ1YmVjYTQ2MTQzMDIwMWVhMDEzNWZkMGRjZWE4NDhjMzk1MGRjNTc1NGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiZmM5MzkzMGFhMTRmMTJlYzk3NDNiMWM5NjY1ZjU2Nzk3M2EzNmYzNGY1MmM1NzJiZGNkOTdlMWU1YzQzNGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_24de4094f0dd43a7a1def8f9d4402871",
+      "statement": "dns-inbound.ts pre-flights takeover on the console: it offers to add a direct/udp DNS inbound on port 5335 when one is missing, but refuses when dns.servers is empty because sing-box would fall back to the system resolver (dnsmasq itself), creating a dnsmasq→sing-box→dnsmasq loop; takeoverBlock also short-circuits when already taken over.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/dns-inbound.ts#L169-L178",
+          "version": "repo-lines-v1:sha256:4af8036cd4c0a7654559a937c2523bcb1384c7be49a2a5c5373662849793564e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3NWNkNzBlMjAxYmE3YTQ2YjgwYmFmZjhhOTBlZjE2NDJiMzRiZGU4ZTc4YjY4OWIyZWE1OWExMDJkODkyMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzOGZiZDdhYjU3OTJlNTU1ZmQyYWI4NGZmZmYyYWJmYmE5OWI2NTAwZjhlYTdhMGFlOGE2MGU5ZGI4N2EyODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/dns-inbound.ts#L82-L134",
+          "version": "repo-lines-v1:sha256:04e50d3aabcd2d29feb63fd40d72bc0ff048158aad5f3713e210bf94a997c543:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwMmY0NDk0YjlmY2RhMzY2ODdkNDFlOGM0NjVmZDEwM2E2NjkxN2Y3ZjY1ZTI3YTAwZDI4NzA1YTBmM2I5Y2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlOWRlOGI5OGZmNDZjOTE1OTMxNGIxMTIyYTJhNWI1YzBiMDZjM2ZjMDdlNjU2M2MwMjIyZGMzMzU1MzdiMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyYTVhMzEyZjEwZTc5ZjEyZGI4MmJkZGE2MDIyYjA5YzUyZWYwZDRjNGY5ODY3NDBmOTdmNTJjYzAyYzNhNWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiYmM3N2NjMDQxMGFhNjQ4M2UwMjIzMzhmM2JlNDZkNmIwYTk5Yzg1MTU1ZmQ2MjZhNGJjODU2NjkxYmE5NGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b406a105d204fc1b52fd1feadafeb60",
+      "statement": "POST /router/dns/release restores the whole /etc/config/dhcp backup file referenced by the marker rather than guessing prior values, removing the marker, and only falls back to setting noresolv=0 when no backup file exists.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_dns.go#L101-L118",
+          "version": "repo-lines-v1:sha256:6c432ee8588ec7db6601266916bd75a7d3acde5f7ae22f4f80481280365e04e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlYzZjZDRlNjAxYzJhYWY1OWJlNmIzZmNkMDIxOTc4MmJiZGE1YjMyY2NlNzhhZGI4YjljZDUxYjJhNGRhYmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlYjJkZDlkOTlmNWYyOTg0ZWRhZDljNThhYTMwNDhiNWJhZWE4YmEwNjg5MjBhNTE1MDIxMDQ5ZDFmMDk4MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3ZjQ0Yjg2ZjZhMTU2MDczYjhmYWJlN2E2MzM2OGJiMDQ2ODRiODhkNmQxOWQ0YTlhMmI0ZjI2YWQ2YTRlYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYWY1MzZhMTE5N2RmNzViMzA2NjNiZWQwNGY3NWQ0YTBlYzEyNmI3ZDc0OWEwOTI3ZDE1MGQ3NGNjNzYyYjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4c16068e00bd4db4ba5cfd43faefa8c3",
+      "statement": "/router/apistatus fetches runtime data the clash_api lacks by SSH-executing the router's own `sing-box api` CLI (a gRPC client) and parsing its text, because browsers cannot speak that gRPC/protobuf; all failures degrade to empty values plus a reason so the console can hide the card without affecting overview data.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_apistatus.go#L1-L13",
+          "version": "repo-lines-v1:sha256:7bec7310b689878e4e0dd3706c2f7db2418d7c682fd219cb22bc20c8b5bc4b5a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWQwMzZjYmJmM2RmNDZlMjA0NTA3MWUwODIyNDVlY2UyMDRjN2Y1M2VjZjBhNGUwMjJiZmY5YmIyMjhmNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0N2UyMjY1MTA3MGE3MWQzN2QyMmM2OTJkNDMzYzFjNDBmYzBkYjJiNDVjYzNlZDQzNmY3ODg0MTExZWIyMTAifQ"
+        },
+        {
+          "resource": "repo://service/router_apistatus.go#L116-L130",
+          "version": "repo-lines-v1:sha256:0e25a8c053e2a34fdcc64caa46ac01c12df680f5dc5f400c9e68de592fa17f6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNDJjNWQ4NTUzOGMwNzE2MzY5NGRiMGU5ZGU0NDJkNDFmNWU0OTZhM2QwM2ZjM2NiMzZkOGU3MTZkMjY4NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2MWIzMWMyYTkwMmY4YTc5NWMzNzRhOGRiODI1Nzk4YTVhMWEyZTJjYWIzMzU2MzM3MmU0ODY3MjA5ODE4YjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2NDljY2UzZGQxZGU1NzVkOWFiMjIyNTdhMWQ1N2JiZDE1MmU2YzcwYTgyZDYzZjdkM2YxYmYxYTU1N2QyZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MzRjOTc5ZGE1MzEwYTFhNWQwOTUwNGQzMmVkMmI3ZTQ5ZGIzMzg2ZGJjNzIwYWM4N2FmNmRkODk3YTRiZjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_693ae7f2baae43529711ece050807f7e",
+      "statement": "The /router/versions deploy path detects the router's libc and rejects a mismatched variant — musl routers (OpenWrt/GL.iNet) must receive the static musl package — so the download-cache-to-deploy channel is libc-aware.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go#L324-L330",
+          "version": "repo-lines-v1:sha256:df8d5c9ecfa019403b427fae9ef44eeeae5e4a1b40aa7c21d98a6418f879d5b9:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODljMjBiYjUxMzcwMmNkNzQzNzkyOWQ5Mzg2NTBjNzgyNDQ0NzMyNzYwMGJkZjk5ODRmMTMxNzFlYmZhOGQxNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTI1OTBjNGM4YmQwZDQyZmFhNTczMDE0MWEwM2ViNjk2M2Q4YzBjYjg1ZjRiODBjMDdkMjJiMDM1YjA4OGY5ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMyOWQ4MDg2YjUwOTcwNmQ2OGQ4NTI3ZmZjZTIyZDdlMDM5NzEwNGY2NzE1OGY5MmI1YmY4ZWExOTllMmI5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTc4YmVhOWVkZmZkNTc1ZTM2YjhjZmVlYjEyZGM3YzRmYTA0ZWI1ZTRhYmRmNWYyMjJiODkwY2U5ZDQwMmZiYSJ9"
+        },
+        {
+          "resource": "repo://service/version.go#L76-L82",
+          "version": "repo-lines-v1:sha256:487344c25013ee8df974f5e90f91ef4992e197dae650496564f46451f299f013:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk4ZGNmNGI3MGViYjE2YTkwNDBmMmJmODFhODUwYTM3YTBlMmEwNGVhZTEwNTE4ZWZhYzhlMTU3NDgyN2VlZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTdjNGNiNWNiOWJiNDkwNDIzZjVjM2FlYmVhY2JmZTEyZGZjMDc2NWVhNTgzZWRmY2QxOTMwMGZiODRjOTMzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjZmYmVmZDVlOTYwNDUxNTBhZTIwODRjM2RmMjAwYTAzMTI3NmIwYjZiZjY3NjE3OTA4YmZhZjNhMDFhZWY0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTUwZjEyODFhNTc5MzcwNjg1MDNjZmRjMjQ3MmQwODg2MTRmMTY0YzE3MjYwZmZmZmRmMDEzMzFhYjQyMjNjNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb0a5a299b4f4707840ce312e3067471",
+      "statement": "/public/rules/apply rewrites rule_set URLs and reuses the same remoteApplyConfig channel per router with an expectSha computed from the freshly read config, skipping routers with no changes and recording each write in apply_log; a single router's failure does not block the others.",
+      "evidence": [
+        {
+          "resource": "repo://service/public_rules.go#L149-L190",
+          "version": "repo-lines-v1:sha256:39ee204649a48af0f27798b74acd17e5fb06615511121056e0b837c525a17136:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNGMyNTBlNmVjNmI0OTY3OTYxYWMwOTQ5NWE5MGE2ZDgzYjI3YTY2OWFlNjE5MmY4NmM3NGEzNTg1MzNmMmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczYWZlZGVkYjcwMjNlMmU4ODI3YmEzMGU0ZGZmZjQ4MTM4MGIwMDRlMTBmNmJhYmM1NWQyOTViOTEzOGU4NjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlOTAwZDQzMmQzOTA5NWM3YjkyMmY3MGUzMmY4ZmVjOTFlYTExODkwOGM1NmRhZTk0YzE2YWY0ZDdjMDI1OTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyN2MzZTMzMjFlMDZkYjVmNGVlNTVkY2Q1OWYxYjU5NzFjOGU2Yjk2NzFkYWM4ZjFlNzExZWUzNTY5MWM0YmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_20c6397f3c29441bbe27f0783786558b",
+      "statement": "Because /router/apply and /router/versions/deploy are synchronous long-running requests (backup→replace→restart→health can take tens of seconds to minutes), the HTTP server intentionally sets no WriteTimeout, to avoid cutting off legitimate in-progress deployments.",
+      "evidence": [
+        {
+          "resource": "repo://service/main.go#L270-L278",
+          "version": "repo-lines-v1:sha256:c01fd75234a5d2bf45a7eb9d0f128109508ce4ae8a6c75d1d395e4d990eedf0e:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODExYTVjMmQwYmJhM2RlOTMyMmNlOWEzYmNhN2YyNmUyY2JkMjc2ZmFmYzdiMDVjYjNmNDhkNmM2M2RmMmUzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDEwYmRiMDU2NDE4NmIxMGE2YTQwYWYzZmJlZDkzM2UyZDljMDc4OGI3YzgzMWNmN2IxMzBmZDg2YmJmNGI0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDk2NTdhZGI2NmQzYjRlMWY0OGRiOGRiNWJjMzAxYTY2OGMwNTE0OGU0OGQzNDU3NmE2MmVjMDY3OWZjZTUzNCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T12:18:36.035Z"
+  }
+}

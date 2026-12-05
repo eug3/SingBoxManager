@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:49a1acb233cf90b5eda5da862ad31305e1abd6183e6bdbca4c3ec6f2069496bc",
+  "claims": [
+    {
+      "id": "claim_0521bd035b3a45f7a3b3b1e69d72d021",
+      "statement": "BackendsService keeps the router list and global secret in browser localStorage (`clashBackends`/`vaultKey`); per-backend key resolution prefers a backend's own key then the global key, and secrets are never sent to the 99 backend.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backends-model.ts",
+          "version": "repo-file-v1:sha256:78c53aabdb8256ee6c894eb42d40930c4d527eb272d13954e2c4c751febffe19"
+        },
+        {
+          "resource": "repo://web/console/src/app/backends.service.ts",
+          "version": "repo-file-v1:sha256:e90d4cb3b5c6bc357d198726d10f470c90998e48a7a06c262df9365a00687f4e"
+        }
+      ]
+    },
+    {
+      "id": "claim_518e0608c77d4f11b7db9a5176ca5a08",
+      "statement": "On startup the app syncs backend names and URLs with the 99 backend via GET/POST /backends: server order and names are authoritative, local keys are reattached by normalized API URL, unsaved drafts stay at the tail, and the server mirrors names into routers.name under SQLite kv ui_backends while carrying no secrets.",
+      "evidence": [
+        {
+          "resource": "repo://service/backends.go",
+          "version": "repo-file-v1:sha256:f6909c4f9d43910777f92db83579c957b4f5af7aa5ba5a3c1f8f8e5464cdb6f6"
+        },
+        {
+          "resource": "repo://web/console/src/app/app.ts",
+          "version": "repo-file-v1:sha256:c157ad93c893fdcb3f5c4d0c45821a165a3c14930b6d94718b898c4c2c65a6c9"
+        },
+        {
+          "resource": "repo://web/console/src/app/backends-model.ts",
+          "version": "repo-file-v1:sha256:78c53aabdb8256ee6c894eb42d40930c4d527eb272d13954e2c4c751febffe19"
+        }
+      ]
+    },
+    {
+      "id": "claim_8dfc8d54c25847688fcc6ecc42e1c8c3",
+      "statement": "ClashService calls each router's clash_api directly from the browser: REST uses Authorization Bearer with the resolved key while WebSocket URLs pass the token as a ?token= query parameter (sing-box only reads the query), so the router CORS whitelist must include the console origin.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/clash.service.ts",
+          "version": "repo-file-v1:sha256:1593eb954a9e46fb06900584767e2ba92005229e0f6e58baea996b36ac75bfd2"
+        }
+      ]
+    },
+    {
+      "id": "claim_51ab2a11c56b4f8b8a44d349762d5631",
+      "statement": "LiveStatService is the app's only /connections REST poller: subscribers to a backend share one timer whose interval is the minimum requested, snapshots are tagged with api and at for filtering and de-dup, hidden tabs skip polling with catch-up on return, and the last unsubscribe stops the timer and clears the snapshot.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/live-stat.service.ts",
+          "version": "repo-file-v1:sha256:1936dda17e0291d96f76d991046ff9e631f14e31c889b56703eafba38860c94d"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a32c285191548bc8c6351545d8a93b4",
+      "statement": "The header stats (backend-pane), connections list and flow view subscribe to LiveStatService at 2 s, 2 s and 1.5 s respectively, while rule-order reads the same snapshot for rule hit counts instead of polling /rules.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backend-pane.ts",
+          "version": "repo-file-v1:sha256:a97e79ae82901f7cbbace5c9e35e2759e9a3200eb78201a24088278e310b88b7"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections.ts",
+          "version": "repo-file-v1:sha256:01d3f4a330f79dc388a349f1621f167a1aa3a1dadd60cd724489e0c213918c69"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-order.ts",
+          "version": "repo-file-v1:sha256:1cec3613c0d7c10e059f29f105f496722191a821aafc4f110a6a4b140e40f654"
+        }
+      ]
+    },
+    {
+      "id": "claim_6a856b48e2c1406d869761b6a74f5664",
+      "statement": "OverviewPane samples traffic/memory/connections over clash WebSockets at 1 s, bucketizes into 2 s cells for 1/5/10 minute windows, and persists four series plus preferences per router host in localStorage every 2 s, discarding caches older than 10 minutes; mode and mode-list come from GET /configs and groups/latencies from /proxies.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/overview.ts",
+          "version": "repo-file-v1:sha256:0021eef36a4317e1e435771760cdc413f77446b777c0930ea6dbf6289f8bd29a"
+        }
+      ]
+    },
+    {
+      "id": "claim_40891cb2e29045afbaec343560595b59",
+      "statement": "The flow view rebuilds its six-column band model by merging static config from GET /router/config (30 s), LiveStat connection snapshots (1.5 s), LAN clients from GET /router/clients (30 s), node delays from /proxies (5 s) and byte-driven activity, discarding stale responses via backend and epoch checks after each await.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-static.ts",
+          "version": "repo-file-v1:sha256:4e513af308d168b008993d8bb4583cbda68596ae6e5f0fcdc177968fd08f6571"
+        }
+      ]
+    },
+    {
+      "id": "claim_a2cfc6a6f8b14eff80dc8e7da5e9c058",
+      "statement": "Flow view device icons are inferred at runtime from the LAN roster, but manual overrides persist via GET/POST /client-icons to SQLite kv client_icons_v1 (max 2000 entries, values pc/phone/tablet/router/auto) so they survive refreshes and browsers; local overrides are uploaded when the server has no saved map.",
+      "evidence": [
+        {
+          "resource": "repo://service/client_icons.go",
+          "version": "repo-file-v1:sha256:de5faf4a253a2af8f2967389d5e93b49dbd37cf6ac9cd1908f77b92893cf239c"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/router.service.ts",
+          "version": "repo-file-v1:sha256:e802c6ed565b011b6ad9d188941dba9f2a71d61f8d8b71a359509216388055cd"
+        }
+      ]
+    },
+    {
+      "id": "claim_4b69c5af48de4151a501d1945625dd1c",
+      "statement": "ConnTracker.apply diffs adjacent connection snapshots into active/closed/all tiers, inferring closed rows from disappeared ids, computing rates from byte deltas with a 0.2 s floor and idle from last byte growth, freezing closed rows and keeping at most 500 of them.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/connections-model.ts",
+          "version": "repo-file-v1:sha256:107d17c88ed3a0f042ddb3794d618b41f869b12ea0187fd00fbe1d5706c3e223"
+        }
+      ]
+    },
+    {
+      "id": "claim_8c5651e946794f36aa6dca70bf4c2d34",
+      "statement": "Connection search compiles each space-separated token as an independent case-insensitive regex (AND across tokens, OR across scoped fields) with a literal fallback for invalid patterns, and quick-hide matches a separate default direct|dns-out regex with its own hit count.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/connections-model.ts",
+          "version": "repo-file-v1:sha256:107d17c88ed3a0f042ddb3794d618b41f869b12ea0187fd00fbe1d5706c3e223"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections.ts",
+          "version": "repo-file-v1:sha256:01d3f4a330f79dc388a349f1621f167a1aa3a1dadd60cd724489e0c213918c69"
+        }
+      ]
+    },
+    {
+      "id": "claim_95eeb1e2482a475bb812749246178109",
+      "statement": "SharedPoolService is DI-free and persists to localStorage until a PoolRemoteTransport is attached at startup, after which GET/POST /pool (SQLite kv shared_pool_v2) is authoritative; a one-time migration pushes legacy local state up, dirty-debounced saves use an epoch guard, failed pushes write a local fallback, and syncState drives the UI badge.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go",
+          "version": "repo-file-v1:sha256:d6c2b97c2261b77b62d6ce2344e3c49187219bb163a66a19af71f85dad27213a"
+        },
+        {
+          "resource": "repo://web/console/src/app/app.ts",
+          "version": "repo-file-v1:sha256:c157ad93c893fdcb3f5c4d0c45821a165a3c14930b6d94718b898c4c2c65a6c9"
+        },
+        {
+          "resource": "repo://web/console/src/app/pool-api.service.ts",
+          "version": "repo-file-v1:sha256:d7d523e58b66fa14713f0ee130e1b402575276ba82782490db14637c39603c99"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts",
+          "version": "repo-file-v1:sha256:eb446000670f88150a54fa133e0b7350294205046defebad3d352771e93119f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_95792d8f209e4326adb62004db40f4d8",
+      "statement": "PUT /proxies switches a Selector group's member at runtime only and is lost on restart; sing-box accepts only Selector groups, with URLTest returning 400.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/clash.service.ts",
+          "version": "repo-file-v1:sha256:1593eb954a9e46fb06900584767e2ba92005229e0f6e58baea996b36ac75bfd2"
+        }
+      ]
+    },
+    {
+      "id": "claim_7ad4ca62d1044080b5ce01881ff7598c",
+      "statement": "The 'set as default' gesture rewrites outbounds[tag].default in config while preserving JSON key order, writes it via POST /router/config/write (check + backup + atomic replace, no restart), then does PUT /proxies so runtime matches; a failed runtime switch does not roll back the written default and is reported distinctly.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_config_write.go",
+          "version": "repo-file-v1:sha256:0dbbd8e602553a7f8503558467c1a52d35615bf03b8b1a6b12f7fe517a1fb2b0"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/group-default.ts",
+          "version": "repo-file-v1:sha256:c563bc55f2e3edf7dccd762a7b587aa4d10e0c87a98b728dcfc325a907d0db71"
+        },
+        {
+          "resource": "repo://web/console/src/app/router.service.ts",
+          "version": "repo-file-v1:sha256:e802c6ed565b011b6ad9d188941dba9f2a71d61f8d8b71a359509216388055cd"
+        }
+      ]
+    },
+    {
+      "id": "claim_1d3f336c47334c57b26c87ef794b7964",
+      "statement": "Connection kills are single DELETE /connections/<id>, filtered (concurrent per-id kills with confirmation and a no-filter disconnect-all warning), or all DELETE /connections; the all path re-polls and explains device reconnects.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/clash.service.ts",
+          "version": "repo-file-v1:sha256:1593eb954a9e46fb06900584767e2ba92005229e0f6e58baea996b36ac75bfd2"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections.ts",
+          "version": "repo-file-v1:sha256:01d3f4a330f79dc388a349f1621f167a1aa3a1dadd60cd724489e0c213918c69"
+        }
+      ]
+    },
+    {
+      "id": "claim_f3905fc4cf834afea8d90eae483ef451",
+      "statement": "The shared editing panel exposes three sub-tabs with independent data paths — shared nodes, shared rules and subscription composition — the last using same-origin /subscribe/save and /subscribe/list, public read-only /subscribe/<name>.json and DELETE, with saved subscriptions in the storage share rather than SQLite.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-panel.html",
+          "version": "repo-file-v1:sha256:a7d826c5e157daed211f13c605eb16f78f4c8001018fe395e1a06013560dc5b3"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts",
+          "version": "repo-file-v1:sha256:a94815012c829b16ab0f047203d4e77d11ae4e9a791222a3678dc163848d1c46"
+        },
+        {
+          "resource": "repo://web/console/src/app/subscribe.service.ts",
+          "version": "repo-file-v1:sha256:fa0e7bb3db03fd89fe8153953c50a7c85c1c15169096208a9044d42ee5f1ae67"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T12:18:36.035Z"
+  }
+}

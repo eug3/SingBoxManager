@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:fbe6997ad582136fd889c47f4d4c9fe695afc82cba7af2c0a2f47b3501de2801",
+  "claims": [
+    {
+      "id": "claim_5acb59e2773542bd958f4b8dd2d92ccc",
+      "statement": "The Angular console is a single root shell with signal-switched tabs (no Angular Router) whose top-level tabs are per-backend panels, rule editor, shared pool, remote VPS, and version manager; the shared-pool tab has three sub-tabs: ① 共享节点池, ② 共享规则池, and ③ 订阅制作 (subscribe).",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/app.html",
+          "version": "repo-file-v1:sha256:9477aaaa7e523e8af4dcdc6904da06640e35bb5168810600a78ea18832356b35"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-panel.html",
+          "version": "repo-file-v1:sha256:a7d826c5e157daed211f13c605eb16f78f4c8001018fe395e1a06013560dc5b3"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c8ba73e707343e0a186bc4401e53561",
+      "statement": "The console's local build/test commands are defined in web/console/package.json (build, test:ops running node test/run-ops-tests.mjs); deploy_console.sh builds with ng build --base-href=/edit/, and mock_clash.mjs serves a fake clash_api plus the ng build on 127.0.0.1:8080, so the quickstart dev loop mirrors these scripts.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/deploy_console.sh",
+          "version": "repo-file-v1:sha256:302d84b8deff4afccfc2a18d332ffb81d34c49919560ba099f797e53b4246cd8"
+        },
+        {
+          "resource": "repo://scripts/mock_clash.mjs",
+          "version": "repo-file-v1:sha256:0dc093cc8108349c9d48069a1a5052dd55d39bcecef93bf697779e309f93248e"
+        },
+        {
+          "resource": "repo://web/console/package.json",
+          "version": "repo-file-v1:sha256:7b1021de3faaad1bbbfd20e9f9a595ae4b2654bbe56220530293e6064917091b"
+        }
+      ]
+    },
+    {
+      "id": "claim_3897e432d32744b5b87228b5444ffbf5",
+      "statement": "SingBoxManager ships as three independently releasable units — NAS-hosted rule-set buckets that routers pull within ~60 s without restart, an internal Angular admin console, and the Go vault-edit service that serves the console and management API and runs a separate read-only file port for the public rule/subscribe surfaces.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:9cd073ce67bf896e682bdd60d38b6e3c001b48011b33be56e5d877311e2b1f85"
+        },
+        {
+          "resource": "repo://docs/architecture.md",
+          "version": "repo-file-v1:sha256:fce1da14de954d2bbb620cfde2469e26d2d695a8feae1c8d4620b58c87dda126"
+        },
+        {
+          "resource": "repo://service/main.go",
+          "version": "repo-file-v1:sha256:e8fc84e5237fe6fdf4be657657d91b2ff1a6bb0e4d81978d9bfa918e6c9341c7"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T12:18:36.035Z"
+  }
+}
