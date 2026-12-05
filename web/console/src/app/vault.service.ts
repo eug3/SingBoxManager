@@ -7,7 +7,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { BackendsService } from './backends.service';
-import { PublishResp } from './models';
+import { PublishResp, GeoipRefreshResp } from './models';
 import { RuleDupResp, RuleSearchOptions, RuleSearchResp } from './rule-editor-model';
 
 /** 预校验结果：ok + 概要 msg + 明细 detail */
@@ -144,6 +144,17 @@ export class VaultService {
   async publish(bucket: string, content: string, key: string): Promise<PublishResp> {
     const headers = this.keyHeaders(key, { 'Content-Type': 'application/json' });
     return firstValueFrom(this.http.post<PublishResp>('/publish', { bucket, content }, { headers }));
+  }
+
+  /** 从官方 GeoIP .db 一键刷新共享桶（cn→rs-cn-ip / hk→rs-hk-ip）；服务端在 99 下载+导出+编译 */
+  async refreshGeoIP(countries: string[], key: string): Promise<GeoipRefreshResp> {
+    return firstValueFrom(
+      this.http.post<GeoipRefreshResp>(
+        '/rule-set/geoip-refresh',
+        { countries },
+        { headers: this.keyHeaders(key, { 'Content-Type': 'application/json' }) },
+      ),
+    );
   }
 
   /** 前端预校验（服务端仍会再校验一遍，这里是即时反馈） */

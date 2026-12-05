@@ -31,6 +31,7 @@ package main
 //   POST /public/rules/apply         公网入口改写写入路由       public_rules.go
 //   GET  /db/info                    SQLite 表行数与最近动作    main.go
 //   POST /publish                    规则桶校验+编译+写回 NAS  publish.go
+//   POST /rule-set/geoip-refresh     GeoIP .db→规则桶一键刷新（CN/HK）  geoip.go
 //   GET  /router/config              读路由 config.json        router_http.go
 //   GET  /router/rules               路由规则结构摘要          rules_summary.go
 //   GET  /router/clients             LAN 客户端名册(IP→MAC)    router_clients.go
@@ -185,6 +186,7 @@ func main() {
 
 	// 规则桶发布
 	mux.HandleFunc("/publish", handlePublish)
+	mux.HandleFunc("POST /rule-set/geoip-refresh", handleGeoIPRefresh)
 
 	// 路由配置通道（99 侧编排：SSH 上传候选配置 + 内联脚本，路由无需预装任何东西）
 	mux.HandleFunc("GET /router/config", handleRouterConfig)

@@ -1120,6 +1120,15 @@ button.chip.on { border-color: var(--acc); color: var(--acc); background: #eef7f
 .ra-footbtn:hover { border-color: #9eb8d6; background: #f2f7ff; }
 .ra-footbtn.on { border-color: var(--acc); background: #eefaf4; color: #0d7a4f; font-weight: 600; }
 
+/* GeoIP 官方库一键刷新（2026-12-03）：跨满 2 列，CN/HK 复选 + 触发按钮 + 结果回显 */
+.ra-geoip { grid-column: 1 / -1; border-top: 1px dashed var(--line); padding-top: 6px; }
+.ra-geoip-hd { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-soft, #667); margin-bottom: 4px; }
+.ra-geoip-hd button.mini { border: 1px solid var(--line); background: #fff; color: var(--ink, #333); cursor: pointer; }
+.ra-geoip-hd button.mini.on { border-color: var(--acc); background: #eefaf4; color: #0d7a4f; font-weight: 600; }
+.ra-geoip-go { width: 100%; }
+.ra-geoip-res { margin-top: 4px; font-size: 10.5px; line-height: 1.4; color: #0d7a4f; word-break: break-all; }
+.ra-geoip-res.bad { color: #be123c; }
+
 .ra-deduphd {
   flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
   padding: 6px 8px; border-bottom: 1px solid var(--line); background: #f8fafd;

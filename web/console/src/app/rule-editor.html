@@ -440,6 +440,26 @@
           <span class="ra-scnt">{{ dedupIssueCount() }}</span>
         }
       </button>
+      <!-- GeoIP 官方库一键刷新共享桶（2026-12-03）；只发布 rs-cn-ip/rs-hk-ip，不碰路由配置 -->
+      <div class="ra-geoip">
+        <div class="ra-geoip-hd">
+          <span>🌏 GeoIP 库更新</span>
+          <button type="button" class="mini" (click)="toggleGeoipCountry('cn')"
+                  [class.on]="geoipSelected()['cn']" title="中国大陆 IP 段 → rs-cn-ip">CN</button>
+          <button type="button" class="mini" (click)="toggleGeoipCountry('hk')"
+                  [class.on]="geoipSelected()['hk']" title="香港 IP 段 → rs-hk-ip">HK</button>
+        </div>
+        <button type="button" class="ra-footbtn ra-geoip-go" (click)="refreshGeoIP()" [disabled]="geoipBusy()"
+                title="从 SagerNet 官方 geoip.db 导出并编译成共享桶；两台路由约 60s 自动拉取（只发布，不自动引用）">
+          {{ geoipBusy() ? '更新中…（下载+编译约 1 分钟）' : '⬇ 一键更新共享桶' }}
+        </button>
+        @if (geoipSummary()) {
+          <div class="ra-geoip-res" [class.bad]="!geoipResult()?.ok">{{ geoipSummary() }}</div>
+        }
+        @if (geoipErr()) {
+          <div class="ra-geoip-res bad">{{ geoipErr() }}</div>
+        }
+      </div>
     </div>
   </aside>
 

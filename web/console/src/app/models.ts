@@ -89,6 +89,25 @@ export interface PublishResp {
   error?: string;
 }
 
+/** POST /rule-set/geoip-refresh 应答 */
+export interface GeoipBucketResult {
+  country: string;
+  bucket: string;
+  cidrs: number;
+  json: number;
+  srs: number;
+  sha256: string;
+  source: string;
+  error?: string;
+}
+
+export interface GeoipRefreshResp {
+  ok: boolean;
+  results: GeoipBucketResult[];
+  hint?: string;
+  error?: string;
+}
+
 /** 管理台版本号（页脚展示；语义化版本，发版时手工更新） */
 export const CONSOLE_VERSION = '0.1.0';
 

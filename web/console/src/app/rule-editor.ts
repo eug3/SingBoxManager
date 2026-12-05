@@ -17,7 +17,7 @@ import { SharedPoolService } from './shared-pool.service';
 import { countRuleSetRefs, parseConfig, retagRuleSetDefs, serializeConfig } from './config-ops';
 import { RuleCheck, VaultService } from './vault.service';
 import type { BucketInfo } from './vault.service';
-import { Backend, PublishResp } from './models';
+import { Backend, PublishResp, GeoipRefreshResp } from './models';
 import { ConfirmService } from './confirm.service';
 import { ToastService } from './toast.service';
 import {
@@ -173,6 +173,11 @@ export class RuleEditor implements OnInit, OnDestroy {
 
   /** 当前正在发布中的桶名（允许发布期间切标签而不串台） */
   readonly publishingBucket = signal('');
+  /** GeoIP 官方库一键刷新共享桶（cn/hk）的状态 */
+  readonly geoipBusy = signal(false);
+  readonly geoipSelected = signal<Record<string, boolean>>({ cn: true, hk: true });
+  readonly geoipResult = signal<GeoipRefreshResp | null>(null);
+  readonly geoipErr = signal('');
   /** 跳转到指定行列并选中的信号 */
   readonly revealTarget = signal<MonacoRevealTarget | null>(null);
   private revealSeq = 0;
@@ -1211,6 +1216,46 @@ export class RuleEditor implements OnInit, OnDestroy {
     } finally {
       if (this.publishingBucket() === pubBucket) this.publishingBucket.set('');
     }
+  }
+
+  /** 切换 GeoIP 地区勾选（cn/hk） */
+  toggleGeoipCountry(code: string): void {
+    this.geoipSelected.update((s) => ({ ...s, [code]: !s[code] }));
+  }
+
+  /** 从官方 GeoIP .db 一键刷新选中的共享桶（只发布，不碰路由配置）。 */
+  async refreshGeoIP(): Promise<void> {
+    const countries = ['cn', 'hk'].filter((c) => this.geoipSelected()[c]);
+    if (!countries.length) {
+      this.geoipErr.set('至少选一个地区（CN / HK）');
+      return;
+    }
+    this.geoipBusy.set(true);
+    this.geoipResult.set(null);
+    this.geoipErr.set('');
+    try {
+      const resp = await this.vault.refreshGeoIP(countries, this.key());
+      this.geoipResult.set(resp);
+      if (resp?.ok) {
+        void this.initBuckets(); // 新桶出现在文件树
+        if (this.toolPanel() === 'dedup') void this.runDedupScan();
+      }
+    } catch (e) {
+      this.geoipErr.set(errMsg(e));
+    } finally {
+      this.geoipBusy.set(false);
+    }
+  }
+
+  /** GeoIP 刷新结果的简短汇总（给按钮旁回显） */
+  geoipSummary(): string {
+    const r = this.geoipResult();
+    if (!r) return '';
+    const ok = (r.results ?? []).filter((x) => !x.error);
+    const bad = (r.results ?? []).filter((x) => x.error);
+    const parts = ok.map((x) => `${x.bucket} ${x.cidrs}条/${this.fmtB(x.srs)}`);
+    if (bad.length) parts.push(`${bad.length} 个失败`);
+    return `${r.ok ? '✓' : '⚠'} ${parts.join(' · ')}`;
   }
 
   dismissResult(): void {
