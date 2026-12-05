@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ef0650cbcfcbe174757ca11fd968fac7aab80ad51b5fd224fce5aecb40eef239",
+  "claims": [
+    {
+      "id": "claim_d031dd905c124dfb860c423e7385bf21",
+      "statement": "docs/plan-subscribe.md is the design note for the 2026-12-01 subscription maker: it specifies generating a full sing-box client config from selected shared-pool nodes into a sibling WebEdit/subscribe directory with a public read-only URL, and is digested by the Publish Subscription wiki flow.",
+      "evidence": [
+        {
+          "resource": "repo://docs/plan-subscribe.md#L1-L30",
+          "version": "repo-lines-v1:sha256:dde09f49de02c8df9ece9ebcb662dd90e99168187035efb6f935fc84cb0a9082:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhMjI0YmI2MmNmNTIxNTQ0MDk1NjE3MDA5MjI1YTZjOWZlMDBhMGEyODUwYjI5OGZkNzNhMDg2MmM5YjBmNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwMDYyMzVmNzJjYjlmODBkYmRmZjg1MmRiOTE1NzlkMjI2ZGIwN2QyNzg4OWY5NjEzMThjN2NmMTJmYjQ1YjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4OTA4Mjc5OThjM2EwYzNjYjg2M2VlMDI2NTdlMzE0ZmZiMjE4ZGExOGRjNjRiY2FiYWExZWMwNjBlNDUxZWYifQ"
+        },
+        {
+          "resource": "repo://service/subscribe.go#L1-L24",
+          "version": "repo-lines-v1:sha256:d879ce1e376a0614092575f253a36429d74d046fc152b0df88fb226b250373f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWQwMzZjYmJmM2RmNDZlMjA0NTA3MWUwODIyNDVlY2UyMDRjN2Y1M2VjZjBhNGUwMjJiZmY5YmIyMjhmNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5OTg4YmYwOGY2YWY4YTczNWM3YTRlNDBkZTdlMzBmZjM2NTcxMTBiYmIxMDA3YzRlN2UyNzkyZWVmNjU3NzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0ZTgyYjQ1YjcwZDM4OWQ4NzdhMGNiZGYwOWQ5ZTM0ZGZlMGY5Mjc4NjU1YWJkOTA0ZTViYmEzNTFlNWVkNWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0d3bba57d0e44e86a7733c75a179e752",
+      "statement": "Plan documents in docs/ are design rationale rather than specifications — plan-rules.md states 'implementation follows the code' and AGENTS.md treats source and tests as authoritative — so when a plan note and the code disagree the code wins.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L11-L11",
+          "version": "repo-lines-v1:sha256:2cb3d4a4669bdc7a40d9807735df608bfe31d386067c999b750aac632c1b6d31:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmNiM2Q0YTQ2NjliZGM3YTQwZDk4MDc3MzVkZjYwOGJmZTMxZDM4NjA2N2M5OTliNzUwYWFjNjMyYzFiNmQzMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmNiM2Q0YTQ2NjliZGM3YTQwZDk4MDc3MzVkZjYwOGJmZTMxZDM4NjA2N2M5OTliNzUwYWFjNjMyYzFiNmQzMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWM5MGE3YjU5ZmEwNjFhOTU2YzE5MTIxOTkyYWQ4ZDFmOTk2ZGMwOGE3YjQ1ODhlYjJjYjk4MzU0YjdmMTU0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjA3OTQ1NGEwZWE3NWRmOTMzMjU1MzRjYzVlNmNlYTlhYjc5MThmMjJmYmY5MmFkMDcxNTBlYmZmYjM4NzZiYiJ9"
+        },
+        {
+          "resource": "repo://docs/plan-rules.md#L1-L4",
+          "version": "repo-lines-v1:sha256:88d57d979cbac571239c482d23be1b10d34c457e151e245f958c1895d21272bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkzYzFiN2M3YTdmMmI3NzM4YmFhODdkM2IyZGJmOTljZmNhMjRjZWU1ZDNhNTgwNGQ0NzI1NWY3ZmRjM2YwNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjAzMmM1MDQzYzAwZTQyMmY4ZTRmZWJlMzg0YTk0NWVhM2NiMjkzYTIwOTc0Mjk4MDg4OWYzM2VlMzI3Yjg5OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGEwMjJmMjlmZDEyODM3NzBkZjI4YzI1MjAwNDM1MGU5MDhkNjkyN2YwMjEyYjU5NWM3YmEzYmQwZjE3MTFjNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d2cb8334b19845d1a44f838bb11f935b",
+      "statement": "All primary docs use a placeholder-hostname convention: README, runbook and deploy docs declare every hostname/IP/domain as example placeholders with real addresses kept out of the repo.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L8-L8",
+          "version": "repo-lines-v1:sha256:c0669b70b1ce6b3ae50f285792f1ea5773186ac188627f528d94068a92198dd5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA2NjliNzBiMWNlNmIzYWU1MGYyODU3OTJmMWVhNTc3MzE4NmFjMTg4NjI3ZjUyOGQ5NDA2OGE5MjE5OGRkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA2NjliNzBiMWNlNmIzYWU1MGYyODU3OTJmMWVhNTc3MzE4NmFjMTg4NjI3ZjUyOGQ5NDA2OGE5MjE5OGRkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWZmYjNhNDIxZTRkNjQ4MzU3NWZjNTAzNTE0M2Y5MDU3YjVlODE3YmJiNjgxN2I5YjU3OGM4M2ZlYzQwZDEzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNhNTU1ZjE1MmVmMzU2ODUyODM4MjNlMmY1MDFlMjkyODBjYTBkZWZmMTkzMzEyMGFiNmY4ZGY1N2U2YzUxNSJ9"
+        },
+        {
+          "resource": "repo://docs/deploy.md#L6-L6",
+          "version": "repo-lines-v1:sha256:4f376d6b94ea48a607f5361a028109521ae41a9bacb41d542acd86a9f41bbeb2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGYzNzZkNmI5NGVhNDhhNjA3ZjUzNjFhMDI4MTA5NTIxYWU0MWE5YmFjYjQxZDU0MmFjZDg2YTlmNDFiYmViMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGYzNzZkNmI5NGVhNDhhNjA3ZjUzNjFhMDI4MTA5NTIxYWU0MWE5YmFjYjQxZDU0MmFjZDg2YTlmNDFiYmViMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTJjMDE1YTExOWJlNmRkZjhmZjY4NmIyN2QzN2JlNDA1YjBkMDU5Njc2N2U0MWRjMzNmNTY1MTA1ODFkNjY0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjQwMjYyYTk0MGI5ZmY1YjkxOWU2ZjE2MTkzOTgwZTA0YTA1ZmZhMGUwNjNjYTU3MTBkZWRlYzgyMGQ0NDViMCJ9"
+        },
+        {
+          "resource": "repo://docs/runbook.md#L4-L4",
+          "version": "repo-lines-v1:sha256:5dced3ee2d140c62c7f0de8aeb13bfdc3c125822d8b42978a48a529e53f486d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRjZWQzZWUyZDE0MGM2MmM3ZjBkZThhZWIxM2JmZGMzYzEyNTgyMmQ4YjQyOTc4YTQ4YTUyOWU1M2Y0ODZkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRjZWQzZWUyZDE0MGM2MmM3ZjBkZThhZWIxM2JmZGMzYzEyNTgyMmQ4YjQyOTc4YTQ4YTUyOWU1M2Y0ODZkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdkZDQzMDA2NTNlNjIxN2U0NTBkMjlkMGE3NzAwZThkOWVkMTg4MTBiY2M5NTA2OGMwZmI4ZDA5YzhiZTM3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWFjMDdmMzE2ZjMxNjc1MDhkMWJlMzNmNDdmNGM3MTYxMDkyYzAzNTA2NmMyNGJhODNhNjBmZDU0ZTE4NjVkMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2dcb3d4c925a4b89ae1887ba6dbca17f",
+      "statement": "The subscription validation and draft-decomposition logic now lives in subscribe-compose-model.ts (validateSubscribeConfig, draftFromConfig) and template/generation in shared-subscribe-model.ts — a code split that postdates the plan-subscribe.md note.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-subscribe-model.ts#L1-L8",
+          "version": "repo-lines-v1:sha256:840937f04e8fdf8a05f9165d97df69d38cc6c93632d27d648a90ea6163b78df4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTlkNmYyMjliNGY2YTA3Yzk0YmIyOTE0NTljNTIzYTM4YzhjOGQzZDllY2YwY2RhNzNmOWE4YmVjOTM5NGY1OSJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/subscribe-compose-model.ts#L220-L220",
+          "version": "repo-lines-v1:sha256:6661fd6a568b68da6782c6ab2e18934706a22892888026564263ab20fc19a205:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjY2MWZkNmE1NjhiNjhkYTY3ODJjNmFiMmUxODkzNDcwNmEyMjg5Mjg4ODAyNjU2NDI2M2FiMjBmYzE5YTIwNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjY2MWZkNmE1NjhiNjhkYTY3ODJjNmFiMmUxODkzNDcwNmEyMjg5Mjg4ODAyNjU2NDI2M2FiMjBmYzE5YTIwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjJiYTVhM2E0ZGRkYTdkNjgyMWE5MDZjZjBhM2YwYTZkMjEzMTcxOTZhOTM4ZDUxMmMxOTgzMTVmZDA2MTU5ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmE0NTM3Njg1MzJkNDkwMWViNzZiMWRlYmY3ZmYxN2FkNzU5NTAyNTU3ZmNkZGJjNDA5YjM4MzNmOWM2NjNmZiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/subscribe-compose-model.ts#L345-L345",
+          "version": "repo-lines-v1:sha256:d5568b10bb567883fd224029c707ff3940ca9495d8f50e821f04a5707e719443:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDU1NjhiMTBiYjU2Nzg4M2ZkMjI0MDI5YzcwN2ZmMzk0MGNhOTQ5NWQ4ZjUwZTgyMWYwNGE1NzA3ZTcxOTQ0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDU1NjhiMTBiYjU2Nzg4M2ZkMjI0MDI5YzcwN2ZmMzk0MGNhOTQ5NWQ4ZjUwZTgyMWYwNGE1NzA3ZTcxOTQ0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTM3NTgwYjRiMTkzNmY5YmNhODAzMDNjY2FjMWJhOWY3ZDdmZGNlMjBmOTA4NDBmYmUxOWU5M2E0MDg5ZTBmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTYzODc4MTU2NWVmMjZhNDRiZmM4YjZhNmZkMDVlYTYxYjhlMGY0M2U5NjAxYmRmZmQ0ZTM1OGJkYzM1ZThmMiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T12:18:36.035Z"
+  }
+}
