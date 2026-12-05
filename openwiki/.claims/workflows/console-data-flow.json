@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:70017ef32f705324cb8d123eaec11da98a41629ba5ba0a5655f5ab6a69e1428f",
+  "claims": [
+    {
+      "id": "claim_9d8055aa39814e32a31fefcf12f5c1b9",
+      "statement": "The backend registry stores the backend list and global clash secret in browser localStorage under `clashBackends` and `vaultKey`; per-backend keys fall back to the global key via keyFor, drafts (draft:true) are memory-only and filtered from persist(), and an empty/unparsable store seeds two DEFAULT_BACKENDS routers.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backends.service.ts#L15-L17",
+          "version": "repo-lines-v1:sha256:765996cb130a58d0ab57527d438960dd268135389478b0b6829ba9aed0c73329:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcwZjcwMDkyNzIwZTc4YjAzMDBhYjcxNDAxODc3ODIxOTY1NmU2NzI3MTM4MGEzN2JjNDc3MjlhMjk2Yzc4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhmMjRjMTNmMzY0YTEyZjI5Y2ExNjQ0NjdlMDFmNmIwNGQ5NWRkYTA0NzhlYTE4MWFhMjZiNTZjMTU1ZmQ2MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTY4YTU4NWEwYjAxODg0YTMyYmRjNDVhYTJkM2RlOGVmMjU4NzZmOWUyNWI4ZGJhNDMyMmU0OTY5NjZkODU5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTg2MDQxMmQ3NjRmZDI3Y2NkNmQyNDQ1ODA3OWY4YTJjZWMxNDI3ZmJlZTQyNmZhZjg4YmRlYWI1YzgyNGRhYSJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/backends.service.ts#L54-L67",
+          "version": "repo-lines-v1:sha256:d8d5188073ddf0e585d4b22a2b52bcebb7afb54fd68a4a4fc52a66525125796c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwMDYyOWQzODI2Y2Q5MDViMWRiZjU1NDY1NjdiNWQ2OWM3M2I4MTQzYjc0NDQ3ZTlkZDIyNWI0YzQ2ZWFkOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNGY5OWEwOTA1YWM1Njc3YTIzMDg2YmZmNjQ2ZThjN2U3NWQ3ZGFmMzM2MmIyYWUzMjc4NmU1ZGU0OWYyNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiYzg5NTJmYTExNDQ1MGNkMTE4NjE5M2JiYWQwNWNlMzg0ODczY2QwNDRhMTkzNjE5ODZjNWY5MDJhY2VlZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkNmM5YjY4YmVmMTRiNTA2NTdiYTdjNGFlMmNjMDVmMjVjNzAxNzIwZThmZmM2OWUyYzhlODhlZTA5MjY3YTAifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/backends.service.ts#L84-L96",
+          "version": "repo-lines-v1:sha256:837f9ed1b8b18eb4217fe1d8a5ef370deb18c2660fd55341efd4f744d5398cc1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyMWMyZTRiZTMzMjhhNzA4NWE0ZDBiOTQyZTkwZWQ5MTU2ODdmMjBiMDIyMjlhYTdlYThmOGVhYTMxOTFhZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4MTI4M2U4YmU3MDNiZjBiODQwNDE3ZmY0Y2I2YTdiNDQzMmZmNTQ0OWNiYTU0ZDFkMjZjOTA3ZmZhNTQ0YzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmNTQ5Y2VmMTc1NTIxNTRkNWZlNGE2ZDFhODNlMjM4ZWI3ZTg4NTFlZWJmZTVmODdkYWZlOGIyNTdkZWFlMGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5fa921ef750f4528b8ba8703ed32acaf",
+      "statement": "Backend names and API URLs are dual-persisted: GET/POST /backends stores them in SQLite kv ui_backends while keys never leave the browser; mergeRemoteBackends takes server order/names as truth and re-attaches local keys by normalized API URL (keeping drafts at the tail), toRemoteBackends strips keys/drafts/invalid entries, and saveUiBackends mirrors new names into routers.name by host.",
+      "evidence": [
+        {
+          "resource": "repo://service/backends.go#L80-L96",
+          "version": "repo-lines-v1:sha256:c002785bae14577569554b5fb758f65f22ebe67f2493c6b940b90292a10f3f43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZWZjNDk0MThkMjZkY2YxMjliMjJhNmFhMjExMDhjZWVjMzc2NzdhMzJkMDhlOWQ1ZmVlMzVkZGE2NmJiOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhYTlhNmNkNTllZmRlZGI1OGJlOWU2YWU2MWE4YjhjZmJlMDEzN2JhZDg1ZDIwNDc5ZmQ2MTA1N2Q0OTI5ZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyOThjM2JiNWYxZWRlZGJhODQzOTFjYjA5YzExOTQyOTM5ZTcyNjFlMmVjNDY5ZjNkMzQ4NGZkNmNkN2ZjNWUifQ"
+        },
+        {
+          "resource": "repo://service/backends.go#L9-L12",
+          "version": "repo-lines-v1:sha256:c07c080599a4a84af23ba42ce211aa8b13aaf6ef88ae46236f7a5ff72493ce14:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDAwNmJkNmFmNGE5NjU1MjVlNTUxNzA2ODUwYmUwMWYyZmRhZmQ5ZGU3NWVhZTkyZmIzMGM5ZThiMjVjYjEyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTZhODMxZDk0MzBkOWZkZWNhZTZhYTE5YzJmOTM3ODMxYjYwZDU4YzZmODQ2MmZkNmRiMmFhNjk0YTRiMDQ3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTIwNWNkNGMxYTg4ZTNlMWEyZTNmZDRmMDJjMTZlNmMwZDIxN2VhZTM0MDcxZDEzYWE4MGYzZjE4NmNhOTk1YSJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/backends-model.ts#L22-L49",
+          "version": "repo-lines-v1:sha256:be834938ee48ac66a93d9d048448725883ae48d5b865bc6f7f8b6b20a5ffc23d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMTAyNDA3MDA1OWU2NTc4YjhmMzY4MmE1NTcyMDlmNGI4MTk4YTdlZmI2NWNjZjNhMjdlMTA1ODRkNDFjODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlNjNlMDZkNzc2MGU5Y2JhNjIyZDg1ZWZiZWVmNGUxYjJiYjU1MTVmNGM2MDdkNGJkNmYyZjk4N2QwYWRlODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkMDA3OGY4Zjc3NzkzOGU5ODU3MDA1MTEyMzdiZmZkYmI1MzFjYWRhMzJmOTk0ZGUxOGUzMWJlZWI5NWM5NDQifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/backends-model.ts#L52-L62",
+          "version": "repo-lines-v1:sha256:9ed9da6c846990390d1923382acc2a860236d3b3f612236313bec85a25ab7c2f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzODBmNzIwMDczNDUyZTdhNDdlNDU0Y2VhMzVhNmQwNzAzMDIyMDU1OTdlNDVjNWU2NzZlNmI5Y2M1NTBlOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYzc3ZGRjMzcyNGM2OWFjNTZiNzJkMjQ5NjIxMzc3Y2ExZmIyZWQ1OTgxOWY5OGQxNTcwNmU4ODA5NTkzNWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2MGQxMjNhZThlOWFmYTExOGZkMDJjMDA5MmUwYWQyNDZmOWEzM2U1N2EyNDRmMWU0YTIxNjg0NzA1MjRhMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_690ad2743354418baf21055109d327a3",
+      "statement": "ClashService calls the router's clash_api browser-direct: REST endpoints (/version, /proxies, /connections, /rules, /configs plus PUT /proxies, delay, DELETE /connections, PATCH /configs) authenticate with Authorization: Bearer, while WebSocket URLs (/traffic, /memory, /connections, /logs) pass the key as ?token= because sing-box only reads the query param.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/clash.service.ts#L8-L27",
+          "version": "repo-lines-v1:sha256:db61b4ea296f5876bd9e585c3c6b39b6c8a04364acb4de6a2e222b8b53a799d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMGZkZGI3MjBlZjM0ZWJjMDY3YmI2YTcyMTVhNTZlNWM3OTY0OWQ0YWQyZTFhZGQ0YjgyZWRkZDlkNDQ5MDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwNjgzYWQwYjI0OWU4MzEyZTJhNDVjZDIzM2M5ZDJhOGNlMDlmM2FmYjkyODc0M2E4NDMzY2Q4MzE3YTE0MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1Nzg4MmIzMGIyMmMzMGJmOTNhN2U5Njk4YTNmMTA4NWFlZjA1MDA0Nzg2ZTkzZWY5MzYwY2RjYzE4OWYyMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0NTFjZDNiYjJkZWUzMTliZTUyYTU1NGVlOWYxN2Q4MGI5ZmNlYTYyMzU0NGZlNzkzNGYyOTFjNmY5NjZjYWEifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/clash.service.ts#L80-L101",
+          "version": "repo-lines-v1:sha256:fe5b9d8678f9aa37293e2ce094b2046e682a7863a9be53e1bed289bce54a1012:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhOWM3NGM4MTRhMDA4YjcwMDM3MmVmM2VmZjY5MGY1Y2ZlMWVhMjkwZjVhOWJlZTI3YWQ5MGIwM2Q2NGU2YTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMGIzNmFhNzRhNTliY2Y0YTg4MTg1ODM3ZjY1OGFmYWYzNjQ2ZWZmMmJiMTZjMzkyOGQwZTkzMzVlOTQ1ZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZDkwNjAzNzU3NjcwZGRmYzcwNDhlNzNhNjNkNTAzNjM0NTNmMGFkNjUyOGU4NzA0NzRlMjA3Mzg2ZjA3MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_597e3641ba3d43de934fdc685794326d",
+      "statement": "LiveStatService is the single /connections poller: a subscribe/unsubscribe refcount table shares one chain per backend at the minimum subscriber interval (header 2s, connections 2s, flow 1.5s), each pull writes a LiveSnapshot tagged with api and at, a busy guard prevents overlap, hidden tabs skip polling with an immediate catch-up tick on return, and the last unsubscribe clears snap.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/live-stat.service.ts#L100-L129",
+          "version": "repo-lines-v1:sha256:38d415f870596779dfcb0d286d3236ed38036f78c3737e7367af001f03a1e512:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3ZDA4MjE1MjliMTYxZDBiN2EzOWZkNjE5ZWEwYzhjMGY4MWY3YzY4ZDdhNGVhNmM5ZGYyNzI0MjAyYzY1ZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMGIzNmFhNzRhNTliY2Y0YTg4MTg1ODM3ZjY1OGFmYWYzNjQ2ZWZmMmJiMTZjMzkyOGQwZTkzMzVlOTQ1ZDIifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/live-stat.service.ts#L25-L35",
+          "version": "repo-lines-v1:sha256:f1116e7e73b6dc5cae32e0a007508d5d6ccbd1868791af1a8f211a46088b2489:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwOWEyOTU1NTliNjM3ODBjNmZkZWVhNGU0ODk4YzZjNzIyZjM1NWQ0NWZmMDlmOWJkYWFjYjc4MjBiZDFkMWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwZDhmOWRlNDEyMTEyNWM3NTNjODlhNmIyN2RiODJkMGVlYmE1NjYwNWNmODUxNjY1OWNjNmNhMTE2YTg2NjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5NzlhYjg2NWUwYzIxMzc1YTgxMzI5YWEwZWFmMjkzMzI0OWY5OTIzY2M0ODQ3ZDY0ZjE4MzI3YzVlZDE2MzcifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/live-stat.service.ts#L69-L92",
+          "version": "repo-lines-v1:sha256:ce026a299b831367d3979258975b87173327af0259a5bf6b5f71f1d1d8740fac:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMzAyZjlmYTE1OTkzOTY2ZjEwNGQ2NGY0M2RjOTgwYjRlMzFlZGIxZTE1OGZhM2E5NThkZmZlN2RhYzYxNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhZTA2YzdiNmIwMzE5YjVhNGYyNGE5MTg4YjY1YzM3ZGI1NWMxNWFiYWJhMjNiZGI3ZGNlMTgzNTk4OWYzNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjYjBmNjY2MGM1MDU4YWQyNjMzZWJkMWVlMDAwNTljMzVkOWVmZmY4NzVmYmVmYmRiODMxMWNlZDVhOWQ1ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3ZjIxNWUyYWJiMzQ3NzU5ZTQxZDI2OTk3MTBlOTM3NjU4ODI3NmI2MDBhZDc3NDZkOWYwM2Q5YTliNTlkYjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_231e2a76d00c4013a171d0830a68a627",
+      "statement": "LiveStatService snapshots fan out to four consumers that filter by api and de-dup by at: backend-pane's header stat bar, the connections browser, flow-anim, and rule-order's rule hit counts.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backend-pane.ts#L170-L175",
+          "version": "repo-lines-v1:sha256:1c6adcbf6fcc8572993cd6d2e92b3f3f7e32831fac413212041655e1d7db1c6b:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWZhZjMyOTEwZGU0OWM0MzdmMzIyMDU2YjM3ZGNiMTM2NWNmNjZmYTRjNzdhZTdlNjMwNjg4ODFkZGRkZGFiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2EzZTQ2Zjk0Mjc2YjZmNmY0ZWQxZjAyYWY3OGJlZjZhMmVlMWM0MzlkZDU1ODRiOTczOTQ4MzEzMjE0ZDJiNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWI4ODc0NmViOThlNDIwOWUwZDhhZTI3MTkxODg0YjE0YzNhNzc5NjU0OWQzNmQ1OGQ4MmUwMDM2ODYwOTNlNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTI1ZmVlYjU1Mjc0YWMxZGVjYWQyZjE1YTJiN2IxNmZlZGQwN2E5M2I0OTZmMDk0NmM3YWMxZWFmYjhlY2U3ZiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections.ts#L232-L237",
+          "version": "repo-lines-v1:sha256:e700879ea2801cc53affe75013d69920102925fd407f8e9721815c4a7becbced:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTNkMDkzNDdhZmVhNWJhY2RhNDI1NWJhMTYwNjljMjE2ZGZmZTUzMmU5ZjY1N2Q0NmU2NDQwYTlmMjM3M2IxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyNDllMzAwZDcwMDk1ZTVhZjQyMzAyMmRmZTgyMTc1Y2UwZDQ1YTViNzE0OTllYmEyMGY4MjU3ZTUzODE0NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M2NTkyNDg2MjdhYzVkZDI4NDJiODVmZDU3Y2UxZGI3MTAxODE1MzIzOTZhNDUyNDU5NjdjMWY2ZDRlZTE3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2QzNzNjMDFmYjJkZTY0MTYyNWQyYzMxNWZhYzZhZjNjZTI2MDdhNTgzYzFiNTljYjdmZmU5ZjQzMWQ2NDJjZCJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts#L585-L593",
+          "version": "repo-lines-v1:sha256:37b60b695c4748d895014c6bb65eb838e1a7d2a9b0b16705601682853b4b3952:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjVkNjUzMDNlMWYwNzJiOTc4ZmY4ZjJhNTdiYjQ3MDJjNTc5NWNiNDBmNzc5MzNhZTNiMDA2NjdmMWZlZWI2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGFkYWRjZjUzNGIwZjU3MzBlN2E1ZjY2Yzk5MDQ5MDQ0ODAzYmRlNDc5OGQwM2MwMmQ1ZGQ0MTE4MTQ5ZGQwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc1MTIxMDVjMTI2ZjliMTQzOTY5ZDA3ZTk4NmNhNjZkNTFmZmFjYWJmODY2MWM1NjU5NzRjYzQ1Yjg3NWFlNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmMzYmNiMWNhZGI1NjdmNGJhYzhlMTM4MGFiYjZmMzMyZWVkNDNlMzM3OGY0YWJhYzNjMTE1ZTYzNGRlNGQ4NyJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-order.ts#L64-L69",
+          "version": "repo-lines-v1:sha256:59922d7eadbbdd7568700c13653912bdd13e905b54adf724a5b77fc10f269967:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEwMzI5ODIyZmVmMGNhOWE4YTU0YjZmYmRhMGFhMDY3ZDk5NjIxNTFjNWEzYmEzOTdjNmYwYzk0Mjk5NmE2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjk3ZDA4MWQ2N2RkNTg4NDZhMmFhMjY0M2Q4NjJmNmIzNWM2MWIzNDlkNWVjMmY2MjRiY2E2YzVjZGIxNTk5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzE3ODJjN2ZjYjljZTlkNDg4MTY3ZjFkNGQyYmIwYjM1YzczZjljODRjMDRlYTA4ZmI2ZjRiN2ExZDcxYWRmYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ec0118a9702c4f10939c659b32fd2d20",
+      "statement": "The overview pane samples the /traffic, /memory and /connections WebSockets at ~1s, buckets 2s per cell across selectable 1/5/10-minute windows (10 min = 300 cells), restores curves from a per-host sbmHist localStorage cache written every 2s and discarded when older than the buffer, and persists an editable rate full-scale bandwidth.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/overview.ts#L180-L200",
+          "version": "repo-lines-v1:sha256:6eef7ff86c4e817a74a66499dfc8fd2850936f288282cac62ad28eb9f29da500:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ODRkYWE1MjA5NmI0MjgzMDhiZjU3ODQ0MzVlOWY0N2E3MzExNWY3YjgwOGJjZWFiN2M0M2VmYjJiODc1NWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMTJiNjExODk0M2UzMGMwMDY4MzNlNzgxNjMwYTUzYjMyZjQxN2VmNWY5Nzk1YzNmMTJmMzMwODAyNGM1ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4NGQyMGUzMzdjZmIyOTMxNzQxYTk0ZWI1MjRmYTMzNWY3OTY5OGYzMjU4MmYyYjYwMGZiMzg1YzcyMDZiYjMifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/overview.ts#L312-L347",
+          "version": "repo-lines-v1:sha256:74303aacdb53e59e904827bd7b8308c7e48fd88a67dcc135062218a8d7fa59f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlMmQ1ZjMyMzhlZTk2M2ExZjEwNDEzYTJlMTFjODM5MGNjNDFkNjFhNmNjMDdmOGVmYjcxY2VjZjcwZjQ1NmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZDg0Y2Q1MDA3OWM4ZTk5ZGMyNmY3YTVjOTFkMGU4ZGIyNzQ0YWM2MjZkOWFjZTI2NTExODJhMDE3NjRjMzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5NDJiOTVhNDExNWMxZmJlMDliZjkyOGQ0Y2IwYzY3MDVhMzhkNzU4NWU4NjBiZTJiNzJkNDRhODgxNDY4ZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZDg2MzJlNTRlOTI5OGFiYjk1ODcyN2UyZDUxNDA4YWJhZjEzNjYwMzUzNzkxMDE0MGFiZjY1YjMwYWI2MTMifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/overview.ts#L45-L59",
+          "version": "repo-lines-v1:sha256:04c7f1165c706ebe1e31efbd8cf69f864159529ede1abd0d56bbbec5a1b2901c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5NTUwYzIzYmUzNGIzODFhYWM2OWRjNDQxM2E3YjUyNDJlZTE0MGY2Njk4NjlkZjBhOWEyYjExMDY1NmQ4MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYmRiYjdlNTExYjBjZWQ5YzIxZTZkNTkxODlkNzY3ZjhkMjQ4ZWExODI1NzhiZjVmZDMzNWM5NDU0YzZhOWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4MzdiNGU2ZWQxNWE2YTI5YmVjMmVmOTNlOWQ2YTI3ODk4OGUyY2Q5ZmNkYTBmMmJkZGU5MTIxNGVlMGNkNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzNmViZDAzNzk3MTBkYTU2MWNiNWQ0NTAzODU5MjI4ODQyNmUzMTY2NjU5M2JkOTc1NmJjMzg4YjMwMDNjYjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_59877a8a16dd458b8b96e8da6ab8d4f0",
+      "statement": "The flow view merges five sources — static config (30s), live connections (1.5s via LiveStatService), the LAN client roster (30s), node delays from /proxies history (5s), and per-connection byte activity — into the six-column band model.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts#L64-L107",
+          "version": "repo-lines-v1:sha256:f2fa8bc892c34abf099be3a02bd31899288d79b144ae606ad1d7c6be2613e1ba:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNDkzYTgwMmUxNzhlNWMwNjU4YjMzZDcxZTI2ZjdmYjY2MzYwZGU1ZTM1OGNiYTc2ODVlODk1NDFhNThlMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDM2ZWI1MDcwN2RlZWNlM2I0MDQwMzk0ODk1OTM2ODAwM2ZlMjhjMzc4NjA4MWI3ODdjMzA1ZTllMzUxN2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyNDc4OWRiMWRmZmEwNDhhZjUxN2MwMjY2MTQ5ZGZhMTljZmYyYzFhODE3ODE4NTg1NjdhNWM3NTExMjQ1ZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2NWUyZWM0Nzk5Y2QzNTk3N2Y0NTJhMTc3ODk5MmYwYTY4MTAyZTNlOTVkZGM0ZjllMWM0YjU0ZTI4NjgwMGMifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts#L826-L850",
+          "version": "repo-lines-v1:sha256:86eb2ee0fe3c264e88849adbab4d4b5669f377d8bf83446143004282ba16d8ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMWJiN2EzM2Y1Yzg2NjU5ZGJhNmJkZjFiZDFiNzMzNDZmZWY4NWQ5MzA5YzZmZjQxODE3MTBkOGVkMmEyOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2YTA5Njc0YzZkZjk1MjEzZWU4YzMzMGJhMTY0ZGM5YmI1NGVmOGVmMmY4MTQ0MjMxYTA4ODE2YTY3MTkzN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5NWMxNTE2OTAwYmRkZjk5NjliZTFhN2ZhOTBmYTQ5MjMwYmNjMjQwNTQwNTBmMWJjNjg0YzBlNzAyYmYwZTIifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts#L897-L914",
+          "version": "repo-lines-v1:sha256:79e119e75331da8801cb1145a5e63a616596f08648c90f334bf06c318399224f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNzExMjdmN2Y1ZjE3MTdiOTZlN2U5NzY5MGE3ZDE4MWE1MDcyMzdmY2FkMTg4NDBiYmIwOTM0MDIyYTkyMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OWYyMzNiNjQ4MDQyZTJjYWNmZDE1MTNlZDQ3ZDE3YjE1NWNmODI5ZGViMTI0ZDU2NDZiOTA3MzVjZDA3MDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1ZWEzYmE5MDE5NjMxNjVmZjkyMzA0ODk4OThkODZmMTRkMmMwYjAxMTViYmNhNWY3MzY1OWVmY2JmYzQ2YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZDg2MzJlNTRlOTI5OGFiYjk1ODcyN2UyZDUxNDA4YWJhZjEzNjYwMzUzNzkxMDE0MGFiZjY1YjMwYWI2MTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a4eeed2345346388b7fe347a0375662",
+      "statement": "Flow-view ① device icons are inferred live from the roster, and manual overrides persist via GET/POST /client-icons (SQLite kv client_icons_v1, values limited to pc/phone/tablet/router, capped at 2000 entries), mirrored in browser localStorage under sbm.clientIcons.v1 and re-uploaded when the server has none saved.",
+      "evidence": [
+        {
+          "resource": "repo://service/client_icons.go#L15-L19",
+          "version": "repo-lines-v1:sha256:375bebf72833bafced66782711e9411caa207264ed439e013e76193a122d244e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTgxZjYyZjk3YTMxMTg4NDZkOGZiZjI3NWJhODIxMWE1OWJiMmEyNGMwM2Q1N2U5YTgzOGVjMWUzMzRjY2YzOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmE1MzQ4NTU2YjNiMTFiNDYxZjVmZTgxOTViZTAzYTI1N2ViY2NlNTI3YjZkODc4ZTM5NDQyYjkwODEwOGRlYSJ9"
+        },
+        {
+          "resource": "repo://service/client_icons.go#L25-L46",
+          "version": "repo-lines-v1:sha256:6a1ea445e3d82511c76803cd3fa13c422007a94634032781378503a5823893ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmY2Q3OWUzN2ExNGI0ODJlNjljMmZhZjYxOWM4ZmE4MzAzYmZlYjYyMzgxOWU2ZWViYzMzNTcxOTdiMjRlZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjNWNjODZkMDI1YTcwNjY5MDUyYWFmNzVmMGE1NmRlYTI1OTljNWYwZjE1OGUzOTczNDdlM2Q3ZWQ3ZTFjNTcifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts#L783-L799",
+          "version": "repo-lines-v1:sha256:599b5ee03a8622889e34fe26b15a2c7d48b6a76ddb22aaf2d433d3f662a6f47b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZGE4ZDliMjRmZmUxYWE5NDBhMTU4MWY5MWVjNDg1MjBlMDZhOGVmZGQyZjgzMzc1NWNjZWNmNWU5ZjJkMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NDlmYWU1MjYyNDQ1N2Y5YjZmMWJlM2VkYzhkMDUzZWM4MDM2YTE1NDk3NDViMzJmYmE1MmI4ZTY1MGRmMzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhMDk0ZjQwYWRmOGFkOWE1ZDlhZGVmNjBhNDAxNTM4YmI5ZjUzYjg5N2Y2ZTFkZGJiMDE3ZGRjZDhmMzljYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZDg2MzJlNTRlOTI5OGFiYjk1ODcyN2UyZDUxNDA4YWJhZjEzNjYwMzUzNzkxMDE0MGFiZjY1YjMwYWI2MTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3400b90b781d4756b9112eb7e809ec61",
+      "statement": "Connections feeds each new snapshot once (keyed by at) to ConnTracker.apply, which diffs adjacent snapshots into active/closed/all tiers capped at 500 closed rows (CLOSED_LIMIT), computes rates from byte deltas over an interval floored at 0.2s and idle from last byte growth, and persists view preferences in localStorage while pause (auto=false) only stops applying new snapshots.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/connections-model.ts#L275-L278",
+          "version": "repo-lines-v1:sha256:eb68f49ca196330e2224800c59187b1482de7e61edd6daa27b7c0f3dd9679652:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGYyZGQ4YWIwZDg3Y2IyNjQyOTQzODIzZGZlZmVmYzYzODgxNmQ3OTMwZjgxZDQ4MDI0NDM0ZTU5N2Y2OTgxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTIwNDBlMDk1YTk0ZTJhZGE3NGU0MjFmMzcxODc1MWE5MWE4MTBiZmQ2NmY0OGY0ZTkzOWM3Yjc0ODBlYjY3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQyYWE4NjY4Y2M2ZDczM2JkZTg1ZWVmZjA1ZmU0MzNlNzZhYWJmYmQyZDdiNDE2MTkxMWFmYjEyMDI2Zjk3ZiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections-model.ts#L281-L349",
+          "version": "repo-lines-v1:sha256:f29c6a76c1112123af7fead076d8fe5fd0632d59291cd1bf60db58383e8e96ca:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZGNlY2Y2ZDliOGI0NjkwMDUyYWZiNzQ3Mjc4MDU1MDE1MjMwNGYxYTVhMGJiNjY1MGIyNGFmMWU1MmRkNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZjc1YWUxOTA1NmVlNGJiMDVmODAyOWE5NjgyMzAwM2E5YjM3MTEzMTI5ZTA0MWQ5YzZiYWQ3ZjdkZGY4MGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwZDJkNjkyNDk4OTQ0ZmJjZGM0MTA5NjhlNWM3MTc3ZTcyNzM2NzNjYjhkMmM2YjZkYjAwZTQ1NzQxMWQ5ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwOWU4MGI2ZjI5NTgzNWVlNTQxOTk3OTNlMDBmNzI0MTlhMGM3MDZlZTU1NmNlZjIzOGM4YmFmMzdmNTI5ZTcifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections.ts#L225-L237",
+          "version": "repo-lines-v1:sha256:313422235cc013a280366be0cec529b96c0b119d67851cb47f59ea6d8e8fadf3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwNzRiNmQ0OWU0MjI3MjVjYzUxOGE4OGNlMjc1NjljZTU2NGQwNzk2YWZhZDk2ZjQ5YTE0ODMzZTQ4ODVlODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjQ5ZTMwMGQ3MDA5NWU1YWY0MjMwMjJkZmU4MjE3NWNlMGQ0NWE1YjcxNDk5ZWJhMjBmODI1N2U1MzgxNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhNTQ3OGZmZWJjZTcxOTEyZTc0YzkzZTk2NTYwMGFhOTg2MjhiMjdhM2FkMzY5MDA4ZDU2M2Q5YTQ0NmNlODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkMzczYzAxZmIyZGU2NDE2MjVkMmMzMTVmYWM2YWYzY2UyNjA3YTU4M2MxYjU5Y2I3ZmZlOWY0MzFkNjQyY2QifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa898cbbf6be4be78f41c81edd274a48",
+      "statement": "SharedPoolService is storage-agnostic and DI-free: it persists to localStorage (sbm.sharedPool.v2, legacy .v1) until App calls attachRemote(PoolApiService), after which PoolApiService (GET/POST /pool) makes SQLite kv shared_pool_v2 authoritative.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go#L16-L18",
+          "version": "repo-lines-v1:sha256:79edd72ba6b40083ce95269fa56fcf3ac1bd98221aa6621a683f7d5632bb21d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGNlODdiNjgxOGEyODg0ZTgzZDMxYzczOTgwZjQ4MjQ2OTk4NzFiZDBkMWIwYjJjZDliN2MzZjViMTViMTE2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDU1MjRmNmE1ZmY1Yjg5MWJkODAxZWJmODA3ZDMwYzgyZjczNWRiYTIxNmM2OWU1MTUzNDY0MDAzYTA0NmVjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmMzMmE4N2I0ZGMzNDIzNzI5YWUxM2ZiMmEzODM4Zjc1NDQyMzlhN2QzMWY4ZmI1ODA3NmRkYTM1ZmFmZGExYyJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/pool-api.service.ts#L12-L31",
+          "version": "repo-lines-v1:sha256:0e9d96f5172c789e5e615b978f7cf3cfce231370a5bb94bac3053fdff05eb295:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViYzFjNDEzOGFlYjhjNTc0N2ZlMjMxOWZjZjNiNGI1ZDdjY2ZlYjljMzZjNzFkNzZkOWU3NDhhNDg2OWU4M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiZDQ5YzU1NjA0ODcwNDJhNzdmMzk1NmFkNDEyZWVhOTViODRlYjM4NWY0MWQwYTQ2NDczNmNjZjc5ZmVhODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts#L146-L148",
+          "version": "repo-lines-v1:sha256:271e65988180af523e135f677f8e285f4cd9ea3a06c8e257eac2032003065b7d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjFlNDcwNjEwZjJmMDlhM2I0N2ZkZTdmYjYxNzhiZThmNmY0MjgyMzYyYzk0ZTE0YmI0ODdmNGE2ZjVhMTBhMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzIwMjY1NGRjYWRlMTY2NjY1NDNmNTkyNTUwZGQxYWVlMDk1MjdhNWNiYWFiZTAzMzBlN2E0OGI0M2ZmY2NkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTYzY2Y2YWU2OGQwODQyMjEwYWQwNWRiMmVkMWNjN2ZiZDM1YjZiZTJkYWM4NDc5YWQyNjRkMjliMTA0YTZkYiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts#L59-L80",
+          "version": "repo-lines-v1:sha256:84127b46aa72fe44f0b3d9eb7ec10f82a6697d8de1779f2b4dd65b8afd56c86c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljN2ZiZjVhZjFhNzhmZjRiMWY0YTc0OGE5YjMyOTc2MTc0NGM1MGUzMmNlZjc5OGEwMDU5NTA5YzA2ZDliOWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4OWJlOGEyODI0NzcwMGMxNzNiNDIzOGI1NjJiMGQ3ZjY5OTAwMTdiOTUzZThlNGQ0YmZjNTc5MmY5MWJmYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiMTRjMWUzZmEyODBlMjcyNTEyMDU4MDBmYTU4Y2EyYjNiZjUzY2FlMzYyMWUxNDcxOWNiMTE3MGMwYWZkNmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cd62ee90cee0441ba7e255742e520094",
+      "statement": "SharedPoolService migrates legacy local data up once when the server has no saved record (saved=false), debounces saves via queuePush with a mutationEpoch guard so stale responses cannot overwrite newer edits, writes a local fallback with pushPendingRetry on failure for retrySync, and exposes syncState (local/loading/saving/synced/error) for the UI badge.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts#L151-L210",
+          "version": "repo-lines-v1:sha256:30c1f0ec93e7f303716c9f1176d59476966dc26121abd74cc065ce4c6d3628e3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwYjVlMmU4YWM0NzkzZjFlM2M4ZDIwOWU2NmFjMjg0OWYwMTM1OWM2Yjc0ZDg0ODYyYjljYjhlYTU2ZjM5MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYWI5ZDUxOWI1NmY5NDVkNzQ4NDRkZmE0ZGZhOTFlMTRhNDk0OGMxMmIwZDUxYjUwYjZiYzJmZTQxNjExYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4NjY5NzcwZjMyZTE4NzUwYTdjNzczZTY1MTkwZjUyNTE3ZGFhNmQ3MGY4ODI3ZDQ2Njg3MGZjYjFjMDcyMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YTI1ZWE1MThmMmI1ZTBjNTA4ZGEwMGZkNTNmYjc0YTEwZTgwNjI3MTY0OGNmYWY3MzZlNTIwZjNhMDU1MzEifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts#L256-L270",
+          "version": "repo-lines-v1:sha256:77d27a72d07b06bcb1ac66415ef9172e34c90e82a83221c9117d5347b0a259e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5MDkxZDJkOGY1YTA4MTUxNTMxYzFhODYwYmRhZjBiYThiOTY2ZjlhYzk2MzI5ZDlkZTliZWU1NGE4NDM1NTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5NDUyZjQ0OTZiMGNjYjcxZDVhMzY1NGRkZmQ0YThjY2ZmMzY4MTBjYmM0NDE3MzhlOWE3MjhmNTcwMzZmMzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjMTlkOGZkM2QxYzk1NzhkNDJkZTY0OTMzM2ZjNmRmOGI5MGUyMjUzYWNjM2QxYWU1ZGZlOWFiOGMxMDU5MWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf7f6feb743e47cd80fe1fb5ecaa7e5f",
+      "statement": "Managed pool nodes are single-sourced from the VPS ledger: GET /pool projects each ledger record into a read-only entry with id vps:<host> (mergeVpsProjection, with a projected count), and POST /pool runs stripVpsProjection before normalization so projections are never persisted back into the pool KV.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go#L204-L225",
+          "version": "repo-lines-v1:sha256:97cbcf0935e18a0448563b0f082766fd38c62f0d1e606c0565a2c7f5457e8130:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1Njk3OGQzNTA2OTg3OThlZTFhNDFhZDhmNGUzMDVmMmNkNGQ5MWZkZWNmMWIyYzBlMWNlYTM0MTEzOGIxM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4NjQ3MWE1YTZjOWVhZGQ4NzVjNDY3Y2JkY2JkZjVlZDM0MDY1ZDY3YzI0ZDNkZDEzNWRhMzRmOTIzOThjZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyN2MzZTMzMjFlMDZkYjVmNGVlNTVkY2Q1OWYxYjU5NzFjOGU2Yjk2NzFkYWM4ZjFlNzExZWUzNTY5MWM0YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiYTNmMzg4MTFiM2QxOGM5NGY0Njc1YWJhNDA0YmFkMDUyMmVjNTAzYjJiZTVhNTBmYTE1MDEyM2I4NGI4YzYifQ"
+        },
+        {
+          "resource": "repo://service/pool.go#L241-L245",
+          "version": "repo-lines-v1:sha256:0b96d8e8b490198923b3805fa39b80a5bf3aace1829310571424b568347d99b4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc5N2I4NTgyNGFjMDBlMTU4YWNmN2NiMzI2ZDkzMDMzNDBhYTNlMWQwNzc2M2VmNjNlOWJhZjlmNmVlMjlmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzY2YTM0MjQxZGZkN2RlMjIzODY1NjdkMTVlZTE3ZGVlYjJmZjk0ZjRiMTEzNDAxZWE3NjUzMmQyYTBkOTU3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjA5OTJiYmY0NTkyMmI4YzY5ZmNmYjE0YWU4MTAyYThlOGFkMTRkMDA3ZWIwZTRmNzg0MTE5MTNiZjA4OTg0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmM2NmJjMjllZDM1M2E5Y2ZlZDczYTZiNjVhOWZiNmYyMjFjZjlmZmFjOGYyMTg1ODllNjNjMmViMDg2NThlNSJ9"
+        },
+        {
+          "resource": "repo://service/pool_vps.go#L27-L30",
+          "version": "repo-lines-v1:sha256:0a1d7b09cde085d3514454ae236b4ab22ee02b0a2b9b8c6840ba4895fd3465a2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGUzZmRjMDJjOGRmMGRhMWUyNTQ1MmZhZTI5M2NjNjQ3NmM3ZDg5ODc3OWMyMDNiN2FmYmY4ZjBmMzllMTcwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmNhMTg3ZGRiNTM1ZTljZTI5ZjYxYzE3MmRjNjEwNTQ1NjZmNGU3MGZmMzRjZGI2N2YxMGM0MjMyNGM5MDg5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDAxMjI5MWMwMmRhY2I0NDJlYjk4ZGQxZTBhOGYwYzllNTNlNThlOWUxODFhYzgxNWNlMGRkMTU4ZjZjZTdjNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_203b43fb435c495584083209b1256cce",
+      "statement": "A selector runtime switch is PUT /proxies/{group} (ClashService.select), which is Selector-only (sing-box returns 400 for URLTest) and runtime-only, disappearing on restart.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/clash.service.ts#L44-L50",
+          "version": "repo-lines-v1:sha256:7cd46c0e3b5cad09b9bea1a25d820202c9f03298a6555d999ccc011d7296d2c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmNkNmExYTZjNjcwZDRmMDBmYWI4YjQxYzkyZjRmNDRmZmU5YTAxZTYwMWE1OWVlMjc2MTA2ZDNmMmQxMzdhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWFiYjhjM2I3MDMxY2MwMGFkNmVkODAyMWU4ODgwZDc5YzUyN2M5Mzg1MzY3MzdjOGNmMWNiNWI4NDllNDg3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDBiZDhmYmJiZTkzMGNlNDBlMjExNTFhNzRiODNlNGExMWJkN2QyNjMxOWQyZGVmOWUwMWJhODY3NTY5OThiYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWRiM2U3Y2QwYzNhNjIzMDQ3NjY4MTYxZDEwNGU5OWQ4NjIwOWNhM2U3NzU0YTI1YjExOWE0OTA3ODc4MDQyNiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/clash.service.ts#L56-L64",
+          "version": "repo-lines-v1:sha256:0e5fceb15888b852c0a547b03548c17d154ee469b2dfbcf24a0e33236bbff08b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzhjODhkMjk0NGFhZWJiNWY0YjU3OWY1ZTMwOTc3NjE1Zjc5MTYwM2MyZWJmMzUyZGUwOGZjZGUxODEzNmM1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDAxOTgyODVhY2UxYWMzMTcxOTllYjZiZDg0NjA0Mjc3ZjNmODY1Y2RkMmZmYmU5OTAyNTQ0YjY5MmU4M2NhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmYwZDc1MmI3ZWZhZGRlMDBhYjEyNGQxMWU1NDViYjNlZGJlNjRhNDc2ZjBhNzI2NTc3YmZlNjRiYThhMjdlNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8e258439116b4ed39a8e54fafefefd11",
+      "statement": "setGroupDefault is a pure transform that sets a selector outbound's default to a member (rejecting non-selector groups, missing members and bad JSON while preserving key order); FlowAnim.defaultPick writes it via POST /router/config/write (check + backup + atomic replace, no restart) then issues an immediate PUT /proxies, and a failed runtime switch does not roll back the written default but is reported distinctly.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts#L1167-L1219",
+          "version": "repo-lines-v1:sha256:45da15b1b4c1b5ba284324ac7bba5d9f74748f682f3f6c3e4ff052910bbd1724:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1ZGIxNzQ0MWI3YjhlN2U5ZWY3ZjhhMzVkNGI1ODJhOWRhMDZhOWVkNjdiYTViMDlkYmVhZWZjNzAwNGQ4NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmYzgzYzY5ZjYwMWE5ZDJmYmI4ZDNmZDEzNmYxOGFkYTEzOGE2MmU0MzAzMTNjMjlkY2MxYTkzMThkYTcwMjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkNmNlMjI1YjA2YTI2ZjgwY2NhOGI4ZTUyZDViZTk2YWEyZmQwMThiOGQwZGI1ZDc0ZWFhYmZmMjU5ODQ4ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUyNGYwNGFhZGE4YjgxNzMyZTQ2ZDJhOWUyNWY0MmVmNjdkZGM0MjE3Nzk0MDk2Y2QyMDY0N2YzYWIzMzJhMjgifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/group-default.ts#L26-L69",
+          "version": "repo-lines-v1:sha256:1286e88697bc7fc4e1f977986bfc0380b4aa578df15148d072408f3e46d49e24:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhMzI0YzcxNDU5Y2FjZGIzMmNkZDUxNTI4OTNlOGY2YjFiOThkMWQyMmRjOWEyM2JjOWQyZTc1MjNkNjliZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlYTcwNzEzMDMxNDFmNDg2MGI1NmU0N2ZkOWU2N2M3ZjViYWZkNGI1OTc4ZmY1YzY1OTc4NTBjOWQyNWUxMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/router.service.ts#L203-L213",
+          "version": "repo-lines-v1:sha256:52c665d3fcc1d58d1adfcf361aea64c4cd0361e566cb3508a690e6fa5da7cb9b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZmJiMWZjNjhmMzAyYzZlMDJlOTgwNWViNzVmYTNlZTVhZWM2NTIxNDcxODg5YzgzNDY1NmM4NDE2ODllMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2NzkwMzExMWY4ZGE5NThlYzg1ZDI1ZDExZDBhMzgzYzQ4NTVmZDVkNDFjMTBjZGJkODRhZDE0OTY1MGU2MDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3ZTFjZTJmNGYyZTNiZjlkMTQ2NTJlZWFjM2VlMTMxN2MyNmVjODFkNjdhZGNmMGY0OWEyODIwMzM3M2QwMDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b2f002b297504378bb2b1480c432bb9b",
+      "statement": "PATCH /configs (ClashService.setMode) is the only writable runtime field, and structured config edits go through ConfigDraftService staging (credential pre-check, serializeConfig, router.apply with expectSha optimistic locking) rather than direct clash_api writes.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/clash.service.ts#L92-L98",
+          "version": "repo-lines-v1:sha256:31d18a93966126dd93c590060fcf9f07dbb6c5bfc0ef92cc0a6f120431d51ea1:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg4YzdlNmJhOGY2MTc2OTllY2I1MTcxNTQ0YjVjNTgwMWFkMzE0ZTlkMzk2MTc0MWRjZWNjZTVmMDRiMDZiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NiZTFhMTdjYWNjOTU2MjUxMmE2ODAyYzY5OWQyOGY0NGM4NWU2MDgzNGQxNmNmN2YzZmU1MGE5YzQ3ZjcxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWRiM2U3Y2QwYzNhNjIzMDQ3NjY4MTYxZDEwNGU5OWQ4NjIwOWNhM2U3NzU0YTI1YjExOWE0OTA3ODc4MDQyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmRlOGM4MDdkMGQ3MDQ2ODIxODgyZjY4MzQ5NmVhYTIwMjkzNjVmZDI2MGMzOGJjYmQ1NzhjYjZiMzBiNGFiZSJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/config-draft.service.ts#L108-L139",
+          "version": "repo-lines-v1:sha256:7d42023fe88b5e92856ea895d9b223596824e8192718fb2d37bb3217e29fd2f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkOGQ4MzE0NTVmOGRiZTZiZWY4Y2Q4NTk4NmVhNmVmZmZlYjU5YjRjYTg0M2I2OWMzOGQ5ZGMzNTMyM2YxNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4MmJiNzczNWFjNzdlMjliMTIwOGMyNzYyNGMyZGU5ZjFlOGFlYTBmNjBhMGJhMDE4NmRmYTMyMDlhNTFhMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4NTAwZDQ3N2RiZTdiNzFhNmRlNzkxODJhMjViNDAwOTRhNTVmNmJiYzQ5Y2FmNzgyMGFjYzBlMTUzM2U5YjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYzU2MGJlY2MzN2M2ZTdiZTI0N2JlMzcyZGMwMWJkMDI0OGRjZTdjYTEzNGNjYzM0NzY2YTRiZTMwMjJjNWMifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/router.service.ts#L216-L227",
+          "version": "repo-lines-v1:sha256:426b8f677c050ab7d163bf94727eb663d4e9b0bb4db57b0f2ae9a3dcd471e960:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTkzYTBkNmMzNzE1NGM2OGExMjJiYjkyM2I1NGY2NmVlNWNiODM0NDliOWViNGIyZDQxMjg4MGJiY2NjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTkzYTBkNmMzNzE1NGM2OGExMjJiYjkyM2I1NGY2NmVlNWNiODM0NDliOWViNGIyZDQxMjg4MGJiY2NjMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViZDFhYjUxNzhjYTViYTFiZDVlYWRhYzljYzJhYTdhMTgzNGE0NGRmMzE5NDMwODkwMDBlYzVhMjllNzJkY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYjNlN2NkMGMzYTYyMzA0NzY2ODE2MWQxMDRlOTlkODYyMDljYTNlNzc1NGEyNWIxMTlhNDkwNzg3ODA0MjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4a4960892e6d4215a246f039caf7a10c",
+      "statement": "Focused tests cover these flows: service/backends_test.go, client_icons_test.go, pool_test.go/pool_vps_test.go and router_config_write_test.go on the Go side, plus web/console/test/ops backends-model.mjs, group-default.mjs and flow-device.mjs bundled by npm run test:ops.",
+      "evidence": [
+        {
+          "resource": "repo://service/backends_test.go#L15-L50",
+          "version": "repo-lines-v1:sha256:2a6bf75e4d97cc2434062b2402292f09c92477ab3847da4dd4ece8d00f936ca0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3ODAwMGE3ZTI1NzNlYTRlYmNlMWY3ODYzMzBjOWU1ZjUxMjViN2I4ZjU5NmY3MGM5ODg0ZGFjZTk3MDgzYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiODlkZDlkODQzOGU2ZWU3OWU0YWVlNzU1YTEyZjU3ZGMzZjZkNmUyZGIxNDgxYzQ1MjFiMzFjNjA5MDI5YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3MzI4NjliNzg4NWRhZTBmOWIxNjE0YjFlZWZkNzBjODg4YTI3N2M5NTFlMTc2MjVlOTc0N2ZiYWIwZDNlMTUifQ"
+        },
+        {
+          "resource": "repo://service/client_icons_test.go#L46-L46",
+          "version": "repo-lines-v1:sha256:878f4a32dbf1ae2cea9460ff6cee1d710b0c7102611ccec18bff18fd346c0083:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODc4ZjRhMzJkYmYxYWUyY2VhOTQ2MGZmNmNlZTFkNzEwYjBjNzEwMjYxMWNjZWMxOGJmZjE4ZmQzNDZjMDA4MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODc4ZjRhMzJkYmYxYWUyY2VhOTQ2MGZmNmNlZTFkNzEwYjBjNzEwMjYxMWNjZWMxOGJmZjE4ZmQzNDZjMDA4MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTNjOGM4N2U1Nzg0ZjdiYzZkNGE1MmQ1NDlhN2RmNDcwZjkyYTE0Y2JhN2Q3OTE1YjllYWNlYzkzZjY2NTE3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjVkODY3MzkzZTA4ZDg3YzdkMzE5NDYzYWMxMGU4ZDA5ZjZlYTlmYWNkZDQ2Njc2MTY0NWY0YjQ3NjA0MGE4OCJ9"
+        },
+        {
+          "resource": "repo://service/router_config_write_test.go#L10-L44",
+          "version": "repo-lines-v1:sha256:a250c2cc9ca2862048de5e0cc19a76d943e8e4f488f5eef620b501a30a415f11:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjYWZkOWIzZmU4YjM0NWI5YmNjY2NkYjc2Mjc5Yjc2YjlmMWYzYmZjNjQ3MzQwYjJmYmNjOGRiMGYzZDllNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZTljYzQ5MGMxMDE3OTYwOGZiMGI1MmViMjZkMDM2NGRiYjM3Zjg0YzMxYjQ1MDhmMzZlNjg3Zjk4YjhiZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://web/console/test/ops/backends-model.mjs#L1-L49",
+          "version": "repo-lines-v1:sha256:750066d2c574f6b3a70eb383f1f8be6b73be303c376c6b96625fd577c615b94f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMmU2YjVkMjQ3YTM0Y2Y0NTQ0NmMxYzRjYzlhYmU5YWE1MjFhOTY5MzMxNjI4NTYwNTkwODA3ZDVmNDZiOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlZGRlN2U4ODQwNDU5OWE0Y2QwYjNlZGEyMDE5M2M2MGI2ZDUwMzJjOGNmNDBiMjMwZmMyYzg2MGViYmRlOTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T21:10:06.599Z"
+  }
+}

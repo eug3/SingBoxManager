@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3d63776769f72387f72ffc4fc1fff5a55283f0af0509e6e598ef5c7812b95871",
+  "claims": [
+    {
+      "id": "claim_9619838b4ea64ef1b5112c4b2299962e",
+      "statement": "SingBoxManager hosts all domain/IP routing rules as remote rule-set buckets on a NAS that routers auto-pull within ~60 s with zero restart, while editing, publishing, node switching and traffic/connection/log monitoring run in an Angular console served by the Go `vault-edit` service on an internal admin host; the public side keeps only read-only pages.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:9cd073ce67bf896e682bdd60d38b6e3c001b48011b33be56e5d877311e2b1f85"
+        },
+        {
+          "resource": "repo://docs/architecture.md",
+          "version": "repo-file-v1:sha256:fce1da14de954d2bbb620cfde2469e26d2d695a8feae1c8d4620b58c87dda126"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e03d9ab2b704e47beabe1d4cdb53da1",
+      "statement": "The repository has three independently releasable units mapped to separate runtime locations: the Go `vault-edit` binary (deploy_service.sh, systemd restart), the Angular console (deploy_console.sh, static-file replacement with no service restart), and the public homepage (deploy_web.sh to NAS nginx).",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md",
+          "version": "repo-file-v1:sha256:fce1da14de954d2bbb620cfde2469e26d2d695a8feae1c8d4620b58c87dda126"
+        }
+      ]
+    },
+    {
+      "id": "claim_9bdb718b06d94bc48b827df1e2834777",
+      "statement": "Local verification runs `go test ./...` in service/ (with gofmt/vet as deploy gates), `npx ng build --base-href=/edit/` and `npm run test:ops` in web/console/, and `scripts/mock_clash.mjs` provides a fake clash_api while serving the built console at 127.0.0.1:8080 when no real router is available.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md",
+          "version": "repo-file-v1:sha256:fce1da14de954d2bbb620cfde2469e26d2d695a8feae1c8d4620b58c87dda126"
+        },
+        {
+          "resource": "repo://scripts/mock_clash.mjs",
+          "version": "repo-file-v1:sha256:0dc093cc8108349c9d48069a1a5052dd55d39bcecef93bf697779e309f93248e"
+        },
+        {
+          "resource": "repo://web/console/package.json",
+          "version": "repo-file-v1:sha256:7b1021de3faaad1bbbfd20e9f9a595ae4b2654bbe56220530293e6064917091b"
+        }
+      ]
+    },
+    {
+      "id": "claim_af7bd44b1fd5477cb0fd441338f75a45",
+      "statement": "The management console is an Angular 22 application using standalone components, signals and zoneless change detection with no Angular Router; root tab switching is driven by the `active` signal in the App root shell.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/package.json",
+          "version": "repo-file-v1:sha256:7b1021de3faaad1bbbfd20e9f9a595ae4b2654bbe56220530293e6064917091b"
+        },
+        {
+          "resource": "repo://web/console/src/app/app.ts",
+          "version": "repo-file-v1:sha256:c157ad93c893fdcb3f5c4d0c45821a165a3c14930b6d94718b898c4c2c65a6c9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7efe137fa29642c0b05044a65ee2bd21",
+      "statement": "Repository-wide invariant: no secrets are committed — the Go service reads vaultKey only from the VAULT_KEY environment variable injected via /etc/vault-edit.env — and hostnames in docs are placeholders (console.lan, nas.lan, router-a.lan, rules.example.com), with real topology kept in internal ops files.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:9cd073ce67bf896e682bdd60d38b6e3c001b48011b33be56e5d877311e2b1f85"
+        },
+        {
+          "resource": "repo://service/config.go",
+          "version": "repo-file-v1:sha256:210548b9775b66844670251780bd93a06082c78c648ec18dafc9b53a75037b6f"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T21:10:06.599Z"
+  }
+}

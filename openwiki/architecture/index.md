@@ -1,0 +1,5 @@
+# Files
+
+- [Angular Console Architecture](console-frontend.md) - How the Angular 22 management console (web/console) is structured — standalone components with signals and zoneless change detection, a five-main-tab shell (backends, rule editor, shared pool, remote VPS, version manager), the root-provided Injectable service layer, the config-ops barrel over focused pure modules, the dialog family, and the dedup conventions that keep components thin.
+- [System Overview & Topology](overview.md) - The whole system on one page — the three independently-releasable units (Go vault-edit, Angular console, public NAS homepage), the runtime topology (admin host 9099/9098, NAS rule buckets, sing-box routers, managed VPS), the read vs write channels, and the repo-to-runtime mapping.
+- [Go Service (vault-edit) Module Map](service-modules.md) - Module map of the single-package Go service vault-edit — its authoritative HTTP route table with implementing file per endpoint, shared httpx helpers, env-driven configuration, startup order and warn-not-exit degradation, and the persistence-backed UI stores.

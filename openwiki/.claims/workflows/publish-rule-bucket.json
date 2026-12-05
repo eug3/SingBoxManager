@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ad1905995f7f4c48f1fec1d373fb5d95d1edb53067caadbc765b4718c1560cac",
+  "claims": [
+    {
+      "id": "claim_c17c0d3a5e0a4544b91f1a87a7dc4780",
+      "statement": "handlePublish runs a fixed order — auth (same-origin allowOrigins or X-Vault-Key==VAULT_KEY, else 401) → bucketRe whitelist (400) → parseRules structure check (400) → currentShareFS().List() reachability probe (503) → normalize to version:1 + 2-space indent + trailing newline → compileRuleSet in a temp dir with a 2-minute timeout (500) → atomic .json then .srs pair write (500) → logPublish → 200; a failed compile never touches the NAS.",
+      "evidence": [
+        {
+          "resource": "repo://service/publish.go#L124-L181",
+          "version": "repo-lines-v1:sha256:cb854424553bcd4bc7ff9bd39bdb0f5760ce39662da2700b5eb329cdf0bce265:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzNzNjNjUyNjIzNzU2ZGQ4NWRkNWU1ZWU0ZjBiZGI1MmFhZmM4YTFmYTBhN2Q4YTE2NGI1NDI0NjI1YzMwYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YTliNWU5MDE5YzhkYjg3ODNlYzljM2ZlYmIwYTJjOTg2MmY2MWEwNWMzMDhmZTg5NWU0YTliZWQwM2VkYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyMzhiOWI2MGFjYjczZmYzNThmMDM3NjgxYmRmYjA4NDk2MWUxYWUyZDc5YjI4N2FlMzI4Mjc0NWI5NzM2MDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://service/publish.go#L79-L116",
+          "version": "repo-lines-v1:sha256:d11c4ae2fe2bdcc0651cbde55adb8ad839633a573cecd019956561209ba888de:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxNmYxMTQ0MmQyOWZmNjY5ZjEzNzI5OWZiMTY5N2QxZGVkYzU4Y2U2MmE1M2YzN2ZjNjI2NWVmMmVkNWUxNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MzFmYmM0OTA5Y2M0ZmFhYzBlZDNlMDA0NGRjNDdlNTIzZDY4YzNmYTcxYzc4MzllNzg4ZDI5MmVmYTE0M2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhZmJhM2I0MTE4M2IyZGZmMjhiOGE1NDFlNThkZmM4NGE0MTUxZWI4NWNjMjUzYTljOThiMjcyOGM3OWY1MzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkNzFjNjJlOWRjODBkNDRlMWYxOGM4MjBiMDljMjRlYTEyNmFkZGUzN2VhNDc4M2U3YTZhYzc4YzNjYzE4YzkifQ"
+        },
+        {
+          "resource": "repo://service/share.go#L44-L49",
+          "version": "repo-lines-v1:sha256:65f7bc2d88f5c82a09495619256bd40b5e65b4f37814f185eecb86939fc7a872:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVlNTIyNzA2MzMyOTQxYTFiMjc4OTczZTgzNTUxZTRkYWY2MDZjYzU3YzY3YTVhYzA0ZDI0MmI2YjBiZjZjOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTMxOTRiMWMxZDNiYTQ1N2E2MGRlNDY2MzIxYzI2NTJhODRiMWFmNDI1NTM0ZTI0NzcyYmNiZTZkNTliOGIzMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWY2ZTdkOGE5ZjgzNThiZTZjZTRmNzYwYjMzY2EwYjg0MzQyOTVkZjM2NWMzM2YzMDdkODgzMjhhYzY1NTZmZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_551222b6509741c9bd865ec97b7d6806",
+      "statement": "The /publish request `content` field may be either a JSON object or a JSON-encoded string; parseRules unwraps a leading string layer before validating, which is the string form scripts/publish.sh sends.",
+      "evidence": [
+        {
+          "resource": "repo://service/publish.go#L24-L70",
+          "version": "repo-lines-v1:sha256:57c622c2de7eba01d6d97b2e6c6ce40ab1910618d68e68718c545ed87548fce2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZWZjNDk0MThkMjZkY2YxMjliMjJhNmFhMjExMDhjZWVjMzc2NzdhMzJkMDhlOWQ1ZmVlMzVkZGE2NmJiOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmYjE5ZDk3NjNlNGU1NDYzZjk0YzU0ZGE3MWM1ZmUzMzM2YTYxYjAzYjIyNTM3YWUwOTYyMjQ1ZDg1NzRhNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4M2NiOGJjNzk2MmJjODViMGZjOTY0ODcyNmRhYWUwNmMwYzM1OTQyYTBiYzBlY2VjZWFmNjQ2NTNlNWJhNTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf053f049f39435db22e3e393641b401",
+      "statement": "ShareFS.WriteFile is atomic (temp `.tmp-sbm` name then rename) across all three backends (localShare, smbShare, sftpShare), so routers never read a half-written bucket; /publish writes to whatever backend currentShareFS() currently holds (hot-swapped by applyShareConfig).",
+      "evidence": [
+        {
+          "resource": "repo://service/share.go#L225-L236",
+          "version": "repo-lines-v1:sha256:3f38e1dc26fb0e16bc31fa629f28fd8cfa5dc9a03b8328807dc025653ff2fad2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3NjYyNjkxOWJjZDUzZDFlOGI5OThhZTFmNjc0ODc1YWZmMzhjZDZmZTEwZDE1OGE0M2RhNjJmODA4NmU5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YTliNWU5MDE5YzhkYjg3ODNlYzljM2ZlYmIwYTJjOTg2MmY2MWEwNWMzMDhmZTg5NWU0YTliZWQwM2VkYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1MTgxOWI1NzIyZDI3MDEzMjlmYWE0MzFkNDQ4NDU3OWE0MzdkN2FiNjhjODUyYmEwZmY2YzJhOTE0ZDdjNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhY2NjYmVlNjAzZjE4ODUyMTM2YTA3Y2RjYjZmY2UzNGFmMWYyMGI4MGFiMTI3NTU0YzIwZDNhY2IwMmRkYmYifQ"
+        },
+        {
+          "resource": "repo://service/share.go#L414-L441",
+          "version": "repo-lines-v1:sha256:a08cdd07cbab06d667d15e478cf7d073f414332ac8ca7707a0a49a0d0d8411b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMjg2YmE4ZTdmYzY3YjYzYWJhM2Y4NmQzYjMwZjkwNzQwMzk2OWMwZDFlODllZTEyNzhkZmVlMzIxMTY5NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmMGU3MDUwMmZhM2UyYzVjZGZmZTBmYmViMzE3Yzk2YzZhY2E4M2I5ZWQ3ZDVhZTZmODMwYzk4NDUwZjZlMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5MWY2M2NjMjkzMmZhYzNhOGM4M2VlZGIyOTMyNDk5MjQ2YTM5YWEwZmU3NjY0ZTZlNjRkNzgxOGU1MTczYTkifQ"
+        },
+        {
+          "resource": "repo://service/share.go#L72-L82",
+          "version": "repo-lines-v1:sha256:686dea3dfc968c7287d7ba0ef5c626e25d540f00dfe208c0bbdd88d63938ff2f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhZTYwMGQ1ZTQ1ZDZlM2MyMzJhOTcwNzE1MjZjOTVjMGZkNzM1NDc3ZTk0ODA2YzFlMWJlNjFkNzk0Yjc2MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYTFkNzkxNDgwOWUzNDk5ZDQ1NzNlOGJmZTU4MjZhZTA4MmVhMmUyYTE0ZGI3Y2MxNDE3MjU3N2M2YTczNWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzMWYwZWU1YTA4OWQ0Y2M0ZDgxMDFmZTQxZDJmM2FiMWRmYjUzMWRlYzAzZGRiYWQ5ODVhNGNlNWNmMThhZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlZmUyZDc0YTUwODcxY2QyNWIzMjJkYzRjNzBjMTUyMmFhZDMxMDdiMDVhMTkzODBlNDgzZTdkYzMzMTMyZTgifQ"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L276-L280",
+          "version": "repo-lines-v1:sha256:db4127306e13cce01e5d2b61b62145ee74e37dbcab5bf59fc298d32f3af52726:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU5OTc1MTI1MzBmNjU3NzM0NTJkZWEzMTU4ZWJiMWFlZDJhNWNkMmUzMGUzNmYwYjNlNjdjNjcxZTIwOGMyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGQ1YmViNjJiMDA3ZTY5MzVkMDdlYmQ2MDhhNzgxODRlMGNhMWNjYWU1YzY0ZmQ1MDlmYTU2N2ExZjYyZWQ4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2NiZDgwOWQ0MGUyODRkZGJmYzE3YjJiM2E2YWI3ZTc1NWMxMTkzZTA0OWJlMmNhYWUyOGIyNTU0OGEwMDk0NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_aff4d7dec9f843b48f8ad490427c9931",
+      "statement": "POST /rule-set/geoip-refresh (body {\"countries\":[\"cn\",\"hk\"]}) is a second entry path that reuses parseRules + compileRuleSet and writes the rs-cn-ip / rs-hk-ip pair via currentShareFS() without touching any router config; per country it downloads a fixed GeoIP release, runs `sing-box geoip export`, and only writes the NAS after download+export+compile all succeed.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L112-L142",
+          "version": "repo-lines-v1:sha256:cbea67698e06204a2f256a6b3bdc6c11c023beb5fe56d46a2e10027a3b555c47:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmZTRmM2RhM2ZiOWFlZmQyMWRiMjUyZjM1OTFmNzk2MzE1NjQ1ZjM2MTg4YTUzNDBkZTIxMTkwMjg2MzAzZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmZTYyYTg2MjIxYTY1YTAxOGJhYTg0ZjljMDc4ZDNiZDVlNjFiZGU0ODg0YmVkMGM2ZjM3OTEyYmMzM2UzZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzNmM5YzBiYTlhZDQ2YWU5OTFmYTIzZGFlZmI1MjY4MDZiMDU2MGM1NjdhMGJmMGM1OTA3MDhmNDQxY2VhNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2YmRkMTIyZDg4ZGJhMzA5NjYyYzVmN2U1YjU5ZjMyODE4ZTA5OTcxOGYzYTRhODBmOTVkOGExYTY0MTExNTAifQ"
+        },
+        {
+          "resource": "repo://service/geoip.go#L144-L206",
+          "version": "repo-lines-v1:sha256:591611a0dd61d34083dfef26746fa675d616cecea560092c4c7c064d29211f28:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxYzRiYTc4YmUzMTQ2Mjk2ZjM3MGY3NDBmNWU0NDc1YTdlNGU2M2E0M2IyMGVmNmE0YzJhZTEwNjcyZWJlNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiMjQzZmE1ZGQxMDkxNGYzNTJhN2I1NDNjZGQ4ZTM4NzE0YjE1MmUxMGE2OTEwZTZiM2YzOTE5MGYwYTBkNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5Yzc1Y2Y1NmJlYmNlNTk1ZmMwYWE1MTA1OWNiMDNlMGEwNzk1ZTM3NmYxZjc5ODRjNjMzOTJlYWVmOGNlNzQifQ"
+        },
+        {
+          "resource": "repo://service/geoip.go#L208-L261",
+          "version": "repo-lines-v1:sha256:71a6f04582117d34b091e505926d28e5953042bed936b25f80854a8fe9bcc7d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmMmZjMTVhMmQwNzlhNDc1Y2ZkNTE5NjE5YzM1OWE5MzlmMjg3YWNiYTc0M2UzYzc5N2Q0ZjQ2YTFjOTMwNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViOTczNWU3NDk1ODMyY2QxODU1YTJjYjMwMzc5OTJkMjdkZmVkYWUwM2Y1MDZhNjcwYjg5ZDE4YzEzZjE5MTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/geoip.go#L38-L43",
+          "version": "repo-lines-v1:sha256:4fad9adcb0d1b1a827d333bfb08c1d34fe0ae485d439bc3c836b4d824f9d4ddb:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDRjNGFjZjA0MDQzMzM2YThjMjI0MzQ4MmQxMmQ5MWIxZTQ4YmIxNDlkY2VmYWZjY2EyNGM0ODkwYTg3YTZhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTNiOTZkZWVhN2Q1MTI0NWI5YWYyOWM2MDMxMjgxMzg4NGYzZGU4OGRhYzYxNDY0Mjk1ZjNhNmE5ZTIxNGRiNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_76e37deb40a14574965a0b0656d30a35",
+      "statement": "GeoIP refresh pins geoipRelease to a fixed release (20261112) rather than latest, and downloads the official .db by trying versionMirrors() prefixes then direct GitHub, rejecting bodies smaller than 1 KB.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L26-L30",
+          "version": "repo-lines-v1:sha256:7fc4aeb7e1fe6423ccf5d21124153f7e8a5438ace86b9c3b677840cbe2e36071:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjg2YzAwMjViODFiNTAwNjMzZGJiNzA4ZTJmMjYxY2I1ODBjMmZiNGJmMjYzM2I2MDg0ZjcwMGU1MzE3YjFkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDJhMTk1NmU1NzM3ZTc2NGY0MDRhMjhkN2I4MzBiOGFlYWJkM2M4Yjg1ZTkwMmIwYTFhZTIyNDJmMDRjNGZiNyJ9"
+        },
+        {
+          "resource": "repo://service/geoip.go#L62-L108",
+          "version": "repo-lines-v1:sha256:65e80de2a3a735c3f5e4416a6a9fe9eed4c7761a8ffed1f2c6a4c764692050fc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0ZjhiZjdkNTc3YTQ0YTIyOTBiOWIxODFlMGJhYmQwNGZjNTdiMWJmZjk5MjNkNzQ3NGFmYWFiMGNkZTZiZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZjkwOGFmZDg1ZDAxYTEwYTE2Yjg1YmFmYzczZDE2N2Y5YjNkZmVlYTYzYzgzOTM2N2FhNGEyM2JmZTFmNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzNmM5YzBiYTlhZDQ2YWU5OTFmYTIzZGFlZmI1MjY4MDZiMDU2MGM1NjdhMGJmMGM1OTA3MDhmNDQxY2VhNDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f28e8e242e334aafa7ba7cc777d5b990",
+      "statement": "logPublish inserts (bucket, json_bytes, srs_bytes, sha256, ts) into publish_log as a best-effort trail that never fails the publish on DB error, and recentPublishes reads the latest rows back for /db/info and the console.",
+      "evidence": [
+        {
+          "resource": "repo://service/db.go#L557-L568",
+          "version": "repo-lines-v1:sha256:1db180b1d9b0b246a57cdaa89aa198ee97bb0f34af377807e4e329af51634016:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNTRiMmExM2UzNzFjOGQ1ZjE4NWI2N2E1YTZhMDBlMzMxZTVhNjNhMzI2YmZmMTlmOTgxMTIwNDUyZGVkYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxNTI5OWJhMzk4MGU4MDE5NTY5YmM1ZTZiYjdkY2IwMzBhZjA0ZWRjYzNmOTk0YWJlZjIxNWRiZTVhOTQ1NjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljNjRkYmI5YWU0YzA5OTI1MDY5Y2FkOWU5NzY1ZWNjMDMyYzVjMTQ1MWVmMjliZTM1YTMwMDlkNjkyOGU1NDYifQ"
+        },
+        {
+          "resource": "repo://service/db.go#L630-L648",
+          "version": "repo-lines-v1:sha256:0a20a01b4c63dc5ecf3d128e70e43f6c7e995911fbb528abfffad7e52598a168:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYmFjNzJjZjZiYmVjYTljZjYxY2NkYmVlZTYyMTExOTZiYTVmOTk2MmMzN2I0MDM1M2ViODVmODg2YTJjNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiOGQ2MzU2ZGE2ZTU4NDBhMjMyYTRhNzJmMzg4M2Q5MTQ1ZmQwYjZiNDViZjM5MDQxNTViNjBkNjIyY2JkMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkNTNiOTJhZTQ0M2Y1MGZlNzczOWZmYTVjOTViOTA0NDZmMjM4MDk0Y2RhNTY2MDk2NDY5OGMyOTRmMjY0Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllZGU5OTVlZWYwMGY2MTllYTFmMzM5NTA0NDIwZTA3MTYxNjNjMTMwYjI0OTA0YzA4Mjg1OWMzOTZkMDI0ZTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9cbb5731f5ec4d1aaff9ca9c85ffe320",
+      "statement": "VaultService.validate() mirrors the server's checks (version=1, rules array, ALLOWED key whitelist, non-empty string arrays) for instant feedback and is re-run by RuleEditor on load/edit/format; frontend acceptance is a subset of server validation.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/rule-editor.ts#L558-L558",
+          "version": "repo-lines-v1:sha256:e7da07578c3ca1f575461174985097a44f5c88b460f2e3e34071ee1539417591:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdkYTA3NTc4YzNjYTFmNTc1NDYxMTc0OTg1MDk3YTQ0ZjVjODhiNDYwZjJlM2UzNDA3MWVlMTUzOTQxNzU5MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdkYTA3NTc4YzNjYTFmNTc1NDYxMTc0OTg1MDk3YTQ0ZjVjODhiNDYwZjJlM2UzNDA3MWVlMTUzOTQxNzU5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWEwNzQ1ZDc0N2I2MTU1YzA0M2RjODZlMmY0ZjhhYmExYTcwN2YxODM5NzUwZTZkMWRiZjliNTYyYTJkYzE3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2I3MjA2OGIyM2NlNmY3NjljOThjMTJkMzY2MzU2ZDJmMWQxM2M4ZGJmYWU0NzE0OWFlMWEyMjgwZWEzNWRjNiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/vault.service.ts#L161-L193",
+          "version": "repo-lines-v1:sha256:2c7495fff03cc4b40f25ff65b198a8eb9761ada76d5ec6bc295c8482300dc7ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjOTE3OGZmY2FhOWNhMzhjNzllZDYxN2Y4Y2UyM2EzY2RiZmY0ZmE3NzI0MjAzZTRhMjJkOWM2NzFiOWM3MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNzc2Y2RiNGNlYTE1Y2ZjNzVlY2IxZjgyYzcwNzkzYTE1MTQ4ZWU5ZDdiZDBmNzg4MGEzODkzNGY4MTAyMjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxY2I0NjQyYTQzOWZkN2YxNGM2NDRiNDFhY2U5NzQyMGYxZjdjZjFjMGVlNGU5NGFkYTYyYTZiYzJkNTMwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkNGNiZTIzOWI1YWNlNDUxZTE1ZjAxZmRlYzJjMWFiYzlhZDE0MTQ0N2E1NGIyMjkzZDA1MTU2MjY3MDIzZWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2908e1d7905f404dbc9261621579c8ac",
+      "statement": "scripts/publish.sh reads VAULT_KEY only from the environment, validates JSON syntax with python3 before sending, checks the bucket against the same rs-/bard-domains whitelist, and POSTs content as a JSON-encoded string with X-Vault-Key to /publish.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/publish.sh#L1-L49",
+          "version": "repo-lines-v1:sha256:acdb4437d2b190001217073428f3552a6b661a46672cd424e2ce4ac3d46199d7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NzVmOTI4NTQ2YWVlNzg1NWNiMWRiOWFmYzhhYjNmMWE4YTM0ZDQzZGU1YmJkNjJmNzA3NmQ3YmE5ZjM5MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2YjBjNWExZTJiNzNiMDhmZDU0YzcyN2Y0NDU4NjQ5ZWQ5ZmUzYWQxYjZlOGFjOTQ2MGMwNzAxMTM1MDlhMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_19717e9dc9df44559df26a7333698ebc",
+      "statement": "The site-wide loginGate lets any request carrying a correct X-Vault-Key (or a valid login session) through to handlers, so a logged-in console editor can publish without the key while CLI scripts and check.sh still authenticate via X-Vault-Key.",
+      "evidence": [
+        {
+          "resource": "repo://service/httpx.go#L94-L100",
+          "version": "repo-lines-v1:sha256:67292b80d0bd6181ee41b8dcb90011f77b220a9226053ac3ca9531f4f0412fb7:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFlMDhhNDgyMDBkMzc2ZDhmNzBlMDFiODExYTMxMzhhYTdjZTc5NDM3MGIyNzA1ZmZjMWE2ODI3YmE0ZTM5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzdjMTI1YWNmMDkxZGI2OTI3YWQ4M2Q1MGM2ZjBhY2U0ZTgwYjE2ZGVlYWI1Mjg1MTgzMTJmN2U0MDY3YThlNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVkZWI0ZDNjNTM2NDgzNmM4N2Y4MGE0NWMwNzQ0MTFhNmRmZWIwNTUxMmI3YTMyYjRjNzgxYmJkOGY4ZWYxNyJ9"
+        },
+        {
+          "resource": "repo://service/login.go#L198-L211",
+          "version": "repo-lines-v1:sha256:f06a5f56e404d05c7020b99504d29822b5ffa5dacae4d7bf83e1225e3364c8c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5OWM2ZjNjZjZjNDkwZGExNTMzNWY2YzA3ZjgwOWI3OGZlZTk2ZGNmZmNmOTE0OTkxNzE3NWZkYzdlMGViY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZWZjNDk0MThkMjZkY2YxMjliMjJhNmFhMjExMDhjZWVjMzc2NzdhMzJkMDhlOWQ1ZmVlMzVkZGE2NmJiOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Mjk0OGVlMDdlZjY2Mjc4MDRiNDNlMDYxMTExYTg2OGQ2MzRmOGMwNWFkNzliOGRjZWI5YzExMjEwMWU2NjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkNDg2MDNhMjE3NzBjMTFiZTJiYzcwM2U5YTk5NGUwYjY3MzQ2OGRkNGRmMjc3YTg5Mjk2ZWQ0ZjMyMzZlMzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a5391af0673f483facd1f97381bec581",
+      "statement": "geoip_test.go pins the geoipCountries mapping (cn→geoip-cn.db→rs-cn-ip, hk→geoip.db→rs-hk-ip), asserts exactly two countries, checks download-URL shape, and verifies each target bucket name matches bucketRe.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip_test.go#L8-L52",
+          "version": "repo-lines-v1:sha256:5acd09db49ec5e00a91445b782dcca9d5f999edd6e000ad58c5a8019e9af8795:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ZTgwMWQ5Nzc5YTUwMTQ4NWEzY2FkMGE0NTFkMDgzNjVhM2FjYzQzYmU4MWIzMzQ2YzFmMGIyYzc5YWU0YTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZTljYzQ5MGMxMDE3OTYwOGZiMGI1MmViMjZkMDM2NGRiYjM3Zjg0YzMxYjQ1MDhmMzZlNjg3Zjk4YjhiZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-05T21:10:06.599Z"
+  }
+}
