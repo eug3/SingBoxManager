@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:da5fb5088c815bd412f322f2cbba81e1c9483d4b016f24074cc5b08ff66df18a",
+  "claims": [
+    {
+      "id": "claim_962eccdadaaa47ab8b1d826708a6f70a",
+      "statement": "The Go vault-edit service's maintained HTTP endpoint map is the header comment in service/main.go, but several post-baseline routes are registered in main() and absent from that comment, so the mux.HandleFunc registrations are the behavioral ground truth when the two disagree.",
+      "evidence": [
+        {
+          "resource": "repo://service/main.go#L189-L288",
+          "version": "repo-lines-v1:sha256:17b9737ff7e8ce686f1fffa969898bcd78cd0f54e6fd364ee6dc3926b8aba6dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyYTJjYWNkN2RlOTM0ZmMwZTUzNTAxM2E3NDg1Y2NjYTYyNjRjZjZiMzk0NTdiYmM2ZGJiNjBiYjQ3Y2U3NTMwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1NTYyNDg2N2JiYzVlYzlhNTk1NmJlZTRkMzIxNGFjYzM4NWQwN2NmZTYyODJmOTQ0YjIxMDU0ODM4OWUyZWZlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        },
+        {
+          "resource": "repo://service/main.go#L7-L62",
+          "version": "repo-lines-v1:sha256:cebf4c50eb7b323fb30bfd74bfd7978f4b225be2abb739c8f3efa13652d963ab:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmZmE4NzI5ZTQ1YjlkNTI0ODM3ZDVlNzcyMjFjYWE2NDljOWZhMWU3MjA5MDc4ZGE1MGNhYmYxZDg2OThhODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjYzZjZTRkNjVkNjRlNGM1MzI0ZTI4NGI3YzQ1ZWUzZTE5ZjQ3MjE4M2I2Y2YzYjdhMTUwZjE4OTA1N2RmMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwNjhmOWZmNzY0MmU0NGRjZDljMWI5NjJiYjk1OGUwY2U5MTg1ZjBjZmQ1OGU2Y2RmNTg3MjMwNTkxYzYyMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxOTc2MTA2MGU2M2JlNTJlNzIzNWUwY2FlYzg2YzhkODA5OGY5MDk0NWI2NGY2OWFhNTk3NTI4YzMwMjhmOTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d28690cb067b49cab2ae8584b5e0463a",
+      "statement": "POST /rule-set/geoip-refresh downloads pinned SagerNet sing-geoip .db files, exports and compiles them on the admin host, publishes cn/hk into the rs-cn-ip/rs-hk-ip buckets, and only publishes shared buckets without adding any router reference; the console exposes this through a rule-editor GeoIP panel (geoipSelected/geoipBusy/geoipResult).",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L17-L42",
+          "version": "repo-lines-v1:sha256:1d77d7183bf1a264cd644ba8a2eed4d95e56020c6c19281593af2bc6a4abae42:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0ZGEwZTVlYTUyZDhlZjhiMjVhZjI4Zjk3ZTc3MTg4NWJmYzFmN2Q5NjEzYjMwNjNkZWY1NjdjNjcxYTM3NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MmNhYzZmNTZmMWFiNzFmZWMzMDFiMDRiNmM1OTFhYTBiMGE2MzA4OTYyZmM0OTI2ZmNiOWE5NGRkZDFjNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5ZWRkNzJiYTZiNDAwODNjZTk1MjY5ZmE1NmZjZjNhYzFiZDk4MjIxYWE2NjIxYTY4M2Y3ZDU2MzJiYjIxZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4NWU0ZTZjMTA0YmQ3Nzg0Mzg1YzhhNjM4MDNhOWU4ZTllZWE1OGVhZTVkZjZiMzRiNGUwMWVlMzNiZjdiNjgifQ"
+        },
+        {
+          "resource": "repo://service/geoip.go#L208-L261",
+          "version": "repo-lines-v1:sha256:71a6f04582117d34b091e505926d28e5953042bed936b25f80854a8fe9bcc7d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmMmZjMTVhMmQwNzlhNDc1Y2ZkNTE5NjE5YzM1OWE5MzlmMjg3YWNiYTc0M2UzYzc5N2Q0ZjQ2YTFjOTMwNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViOTczNWU3NDk1ODMyY2QxODU1YTJjYjMwMzc5OTJkMjdkZmVkYWUwM2Y1MDZhNjcwYjg5ZDE4YzEzZjE5MTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-editor.ts#L177-L180",
+          "version": "repo-lines-v1:sha256:92e638901971d27909fc5ce58ca801ed10ac9911c4ccf9c3929e08fdede93b41:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdkNzE4ZmU4NTkyNmMwNzkwNzM1MDcxMjljNDg2MTcxNGIyOWI1YmQ0NzJlYjQxMzlkMjFlOTIzYjgxMzdlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmMyYmVlNzM4MjEyOGNjZTRhZDQ1NTVjNmI2MWY3MWFlN2JmMWNhOTYxNmQ1NjY2YTU0YmI1OGQxYzNiYmYwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFmNjkwMTg5ZDMxYzBkY2RlZmZjMjBmZGE2YjJjNjcyYzFhYjk2MGQzZmE5ZDM3MDhmMGJjMDk1ZWY2MmYyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmIwMDg3NmQ5NjQxZmJkMTBlZGM5NmY5YTUyYjZlZTZlMmIxZTI5NTI2MTdlOGI5OThlOWQwYjEyNDU2NjQwNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f955a4a200b84276be98f13cc695f1a6",
+      "statement": "The shared node/rule pool treats the server-side state (SQLite kv, synced from the console root App via PoolApiService) as authoritative and the remote VPS ledger as the single source for managed nodes, projecting them as read-only pool entries; subscription composition builds a client config from that pool plus rule-set buckets and validates references client-side before saving.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool_vps.go",
+          "version": "repo-file-v1:sha256:a7eceddaa4191351e5f7454ee3e237feee8e48647224b45d6b556a388167ab56"
+        },
+        {
+          "resource": "repo://web/console/src/app/app.ts#L150-L160",
+          "version": "repo-lines-v1:sha256:0f38660995c1344f4da6becfbb8f206cd429db02a1c35642f7d0ad9eda139704:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzZDU5MWIxMDQ2NTAxMjlhZmJhMDdhYzEwOGNiNTkzMmM1MzExZDYyNDRhMTM0NmRiYjEyNGNlZGM2MWRiNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MDJlNjllNzdiNzI3ZTgzNTBkZDRmNDUyNjcwMDg1YmE3YjY1Yjk4Y2FmMjNhN2E5ODViMzg4NzhhZmMyYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyNDAzMzkxN2RhZjQxYmM0ZjI1MmE3NDdjNTk5ZGU0YWY1NGQwZjY2ODI1MGU2YjZlZjAyMzIyOWYzNzljMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNmODNkMGUxMjdmY2YxMDA3MWNkZWJlMGZlZWVkNmJmNDlkNTdmYWM3NDEwMmMwYjZkZDUxOTAzOTY3Mzk2YjgifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts",
+          "version": "repo-file-v1:sha256:a94815012c829b16ab0f047203d4e77d11ae4e9a791222a3678dc163848d1c46"
+        }
+      ]
+    },
+    {
+      "id": "claim_73e49603cccc4c5382e15486fd0fde4d",
+      "statement": "The local dev loop is: cd service && go test ./... (with gofmt-clean and go vet deploy gates), cd web/console && npx ng build --base-href=/edit/ && npm run test:ops, and node scripts/mock_clash.mjs which serves a fake clash_api and the built console on 127.0.0.1:8080 by default.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/mock_clash.mjs#L14-L20",
+          "version": "repo-lines-v1:sha256:5306613ce8ee9da6777cdfc5a94079cf080da16fb4f908b733aa72dc4ca6729b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzVhMzZmZjdkYTA1NmE5YjdiYTQ5OTNmM2Q3ZjNjOTI1NDQ2NmI4YTY2YmE1ZDhiODI5YTcxMzQxZjQ5ZWI4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzViYmY1YWY2ODdkMGZlMmY1NzFjZDk5ZTUzM2NlMWY5NTM4NTFiYzA0MDM4ZjdkNmQ3YjJiODE4OGU0OTI3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmMwNGI2YzBjYTVjZmFlZmZjZTkyZjU3NWY2OWI3YWE0YTA2MGE0ZWFlZjhkOThhYTA1YmI2ZWRkYzgxZDNkNyJ9"
+        },
+        {
+          "resource": "repo://web/console/package.json#L4-L11",
+          "version": "repo-lines-v1:sha256:fc3f5183af92cd315bd75a8eda908c7423e4d369c345e0bc4bba98b29b3976db:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQ4MzNkNTk0OWMwM2E0MGNhOTUyNDkxNjEwYTY2NTk2NDRiM2FhNDY2MzYyZjc5OTAyMGRiZjE5ODE1NDdkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjMzMTA3NmZjNmMzZGFkMTQxZTJmODUzMjdiNDZhNjYyNmQ2M2M3NDdhNmJiZGVjMDliMzAyNzlmN2NmY2FkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTI2ZjY2OWQ3N2YyOTIwZGYwYWNiYzgxNTRkMjQzZjY0YTUxNzMwN2MxNTU4MTE1ZDIwYjE5MWYwYjcxM2RiNSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-11T21:12:37.974Z"
+  }
+}
