@@ -1,0 +1,8 @@
+# Files
+
+- [Auth, Secrets & CORS Model](auth-and-cors.md) - The layered credential model (VAULT_KEY, per-backend clash secrets, router SSH credentials, login gate) — the dual /router/* auth scheme validated against router /version, sessionOrKeyAuth for /vps /ssh /pool /backends, exact-origin CORS three-way sync, and the public/private boundary.
+- [SQLite Persistence](persistence-sqlite.md) - The service's SQLite backend (db.go) — six-table schema (kv/routers/publish_log/apply_log/vps/vps_update_log), WAL single-writer setup, one-time legacy JSON migration, private file permissions, and which handler owns each table, including the single-source rule for managed VPS pool nodes.
+- [Remote VPS Management](remote-vps.md) - The /vps/* surface — the VPS ledger as single source for managed pool nodes, masque one-click deploy, inbound/endpoint mutation, client-node extraction, sing-box version upgrade/rollback, and the auto-update scheduler.
+- [Repository Docs and Metadata Map](repository-docs.md) - Map the repository's docs/ set and root metadata files to the wiki pages that digest them, with the placeholder-hostname and code-is-authoritative conventions that govern how to read them.
+- [Rule-Set Bucket Model](rule-set-buckets.md) - The domain model of rule buckets — naming whitelist, .json/.srs pairing, the four allowed rule keys, search and duplicate detection, ordered evaluation with shadow buckets, the 60s remote pull, lifecycle endpoints, and GeoIP source buckets.
+- [Rule Storage (ShareFS)](storage-sharefs.md) - The ShareFS storage abstraction and its smb/sftp/local backends — atomic temp+rename writes, lazy session reuse with retry, runtime-hot-swappable config persisted in SQLite, health probing, and the separate read-only file port.
