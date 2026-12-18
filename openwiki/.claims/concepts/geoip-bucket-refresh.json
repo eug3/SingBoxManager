@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:14fe162c386f5d69d74cbee5bbd806e9733877505ffdc7ac85551f7cd6d1e41a",
+  "claims": [
+    {
+      "id": "claim_69db4063e4f24ae8b312c4e469195f33",
+      "statement": "POST /rule-set/geoip-refresh is registered in main.go and handled by handleGeoIPRefresh, which refreshes the shared cn/hk GeoIP buckets from SagerNet sing-geoip .db files downloaded on the box and exported/compiled with the local sing-box.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L17-L25",
+          "version": "repo-lines-v1:sha256:1768a06bea9dd31698182032cfd3a7713361191a0a4fb711f74c0601edfdd1bb:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTRkYTBlNWVhNTJkOGVmOGIyNWFmMjhmOTdlNzcxODg1YmZjMWY3ZDk2MTNiMzA2M2RlZjU2N2M2NzFhMzc1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQzOWE5NTMxYTUyZGU3Zjg3ZDkyNmM5ZTVlMjdmMGRmYWU5MzlmYTUxODYxYTgwODQyZWFjMjVjMjg5MzhkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzllZGQ3MmJhNmI0MDA4M2NlOTUyNjlmYTU2ZmNmM2FjMWJkOTgyMjFhYTY2MjFhNjgzZjdkNTYzMmJiMjFkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTViZDM3MjkxMjljYmZmY2U1NjM4YmFjNTUxY2Q4ZjEzNDhlMjQyYjEyMDZmNTZlOTdiYmY0ZTM4Y2E3NDJiZSJ9"
+        },
+        {
+          "resource": "repo://service/main.go#L185-L190",
+          "version": "repo-lines-v1:sha256:f3ea725d7c7e369c89937eb8943f205779b6b2f800409299ece6377483c9bc94:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdhOWI1ZTkwMTljOGRiODc4M2VjOWMzZmViYjBhMmM5ODYyZjYxYTA1YzMwOGZlODk1ZTRhOWJlZDAzZWRiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTcwODU5Njg4MTU2NzI4MjQxZWFiMWMxNzNjNTg0MzU0MzJmMDJiMWE2ZjVlZTRlZGZmMWUzMDIyM2YxMGEzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDBiMTM2MmVmZWZjZjE1YjJjMGNlZTUyNmRlZWRmYmJlOWM5NGNmMDY2NWVkOTMyNDA5Yzk1NTM0NmQ3N2U5YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e7b5373c77c14c4cac65ca30c47ae25d",
+      "statement": "The GeoIP refresh is publish-only: it writes rs-cn-ip/rs-hk-ip to shared storage and never references them in router config; local cn_ip/hk_ip rule-sets are left untouched, the buckets merely appear in the console's selectable list, and both routers pick up changes within roughly 60s.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L17-L25",
+          "version": "repo-lines-v1:sha256:1768a06bea9dd31698182032cfd3a7713361191a0a4fb711f74c0601edfdd1bb:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTRkYTBlNWVhNTJkOGVmOGIyNWFmMjhmOTdlNzcxODg1YmZjMWY3ZDk2MTNiMzA2M2RlZjU2N2M2NzFhMzc1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQzOWE5NTMxYTUyZGU3Zjg3ZDkyNmM5ZTVlMjdmMGRmYWU5MzlmYTUxODYxYTgwODQyZWFjMjVjMjg5MzhkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzllZGQ3MmJhNmI0MDA4M2NlOTUyNjlmYTU2ZmNmM2FjMWJkOTgyMjFhYTY2MjFhNjgzZjdkNTYzMmJiMjFkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTViZDM3MjkxMjljYmZmY2U1NjM4YmFjNTUxY2Q4ZjEzNDhlMjQyYjEyMDZmNTZlOTdiYmY0ZTM4Y2E3NDJiZSJ9"
+        },
+        {
+          "resource": "repo://service/geoip.go#L253-L260",
+          "version": "repo-lines-v1:sha256:6668f86adebfc3350c39f7e3a416457c3414861bea563ae564e9fb3c22514f4c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU2YmEwNjgwNzU2MjM0MzVjMGRkNWIzM2U2MTYxMTU2NTJiOTM2MzVjMjA4NjNkNTYzYTg1MGM3YmU4YzU1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdhOWI1ZTkwMTljOGRiODc4M2VjOWMzZmViYjBhMmM5ODYyZjYxYTA1YzMwOGZlODk1ZTRhOWJlZDAzZWRiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmEzNjYyMTQ3OGE0YTY4YjhkZTdjYTU5YjEzZmExNTI1YzMyZWMyZmY1NTBlZTZmNGU5YjRkNjUyOGFmMTk4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b55d879daf3403b8d0eefe08e13fd54",
+      "statement": "The release is pinned to geoipRelease 20261112 in geoipBaseURL so refresh never follows latest and avoids version drift.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L27-L30",
+          "version": "repo-lines-v1:sha256:d3ed48cbab751f375dfd3e47850fc5f7b1f20449c4c34cdc48a93a5bd6e6d470:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDBkOTg2YjBkZjdlOWM0N2FhNzgyYjA2NjA5NDY5YmM4ZWVjYTQ3NjEyYjgzOGNmODI5ZGRhNGJjZGRkMzMyOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTdlZjc2OTBlMGZlODA5MjRiN2Q2YTg0ZjQ1MmY0NjU4NTM2NDI4MjI0OTg2ZTBmMzNhM2FhMjljMDFkNDMyNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDJhMTk1NmU1NzM3ZTc2NGY0MDRhMjhkN2I4MzBiOGFlYWJkM2M4Yjg1ZTkwMmIwYTFhZTIyNDJmMDRjNGZiNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b67bcf0c5b746ec896bddb688ebe8fe",
+      "statement": "geoipCountries maps cn to geoip-cn.db and rs-cn-ip, and hk to geoip.db and rs-hk-ip, with both bucket names passing the bucketRe whitelist.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L32-L42",
+          "version": "repo-lines-v1:sha256:9d026db5f55d1f28327c9343723e8e05494215d8016629a4fabccccb1ab44cff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1NjEyZDQzMDk4OTIyMzFmOWIwZmE1MzkwZGM4ZWEzZDQ1NWMxN2ViM2FlZjc4MTViYWE3Zjg5ZGVmNTMzMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MmNhYzZmNTZmMWFiNzFmZWMzMDFiMDRiNmM1OTFhYTBiMGE2MzA4OTYyZmM0OTI2ZmNiOWE5NGRkZDFjNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyYzNhZGE0N2Q2MGY4NWU2ZjQwOTdlMWM1ZTNlOWMxMjU0N2ExYjZjZjM1MThmZGFjZGEzNjgyYmRkODcyNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4NWU0ZTZjMTA0YmQ3Nzg0Mzg1YzhhNjM4MDNhOWU4ZTllZWE1OGVhZTVkZjZiMzRiNGUwMWVlMzNiZjdiNjgifQ"
+        },
+        {
+          "resource": "repo://service/geoip_test.go#L9-L26",
+          "version": "repo-lines-v1:sha256:91b3dcaf5c414ed8aa5fd1d2ccf5943888f0b326f9cc28e578e5a14b0255053c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwYzk5YjEwMDBjNGQ0YTJiOTcxOWU2ZGRhNmEzYTY5OGQzZjg5N2RlZGYxZmNkMjM1ODk3N2ZmYmQ1OWM3MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNzY2OTU4M2NjYWU2ZjdjMjdjYjdmNDQzNWZlYTE0ODVkZjdkYjI0NmUxNTk5N2QxMzE5OTFjNWY0MDgwNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViZjNkMGM0MGY2NzI5NTliZWE1MTJkNmViZTlhNzYwNGQ3YzcwMzYyN2QwMWNjZTg4ZDk2ZDRjNjE0M2Q3Y2MifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94a7ac9c1d274ee4b8ed7e5d9ef949b0",
+      "statement": "fetchGeoIPDB tries versionMirrors() prefixes in turn (final empty prefix means direct), requires HTTP 200 and at least 1024 bytes, deletes short/failed downloads, and returns the matched prefix label as the source field — a 1KB floor deliberately lower than the 1MB guard used for sing-box release tarballs because geoip-cn.db is about 215KB.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L61-L106",
+          "version": "repo-lines-v1:sha256:ab4df1b575debff7718d2117a81cfad7246e0ffdbb4c2f7d8dd152beb48e3786:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzYmM2YmVlY2YzYzhiMzgxZmNiZGJkZjRhYzVlZjgyNjczNDY2ZjE2ZDg4OTE0ZTRjODEyOTg3YjJkMzlkNzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxYWMwNmEzMjdlOTEzYTBlZmM0YjhiYjlhOTU4NDY2MThlZmMxYjM4ZmE0ZGI2ZjJlNThkODE1NDU0ODAyN2QifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L530-L532",
+          "version": "repo-lines-v1:sha256:2e240195537c133d742e72451f2fb2fae3983a38364b76d5f3e25d27ad1b2696:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU1OWYxOGRmYWM1ZmQ2MDcxNjE5ZDNlOWM1OGQ4ZDYxYTNhOTIwMjgyZjVmMTEyNzdhNDU4MDI1YWQ2NmUyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzlkZDMyNmFlZmYzMDRlMzI2ZTU3YzIyNTMyZjMzYTVhNWE0MWY3YTljMTc2ZDdkOTM3NzRiNTM4MDU5Nzc3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjE2NzExNWQ5NDlhYWY1YjMwNzM4ZmJjNmExZTVkNWJhZTI4YTFkNThhZjBhNmJkNDBmZDkzOGQ3NzUzMjI4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWIzZGJmNTM0MTIxYTJlMWNiNTNjNjdlMWZiYTQ3ODU5NzE3OTQ5NzZkYzlhNjlmN2VmZjQxNjZkMmJhNGViYiJ9"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L87-L95",
+          "version": "repo-lines-v1:sha256:478d4c849e0cc63192593ced46f720783fc0497b9771eb5c299f97dde824f445:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNmMGUwZTRmNGRlY2ZjZmI4M2QwODU0MWVkYzVmYzM1YjViMDI3ZGJhN2EwMTdkYmNlYjE3MjlmZjEwMjI4OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDJiYjk5MDgwMzZiYjY2ZDQyM2RjYTJhYWNlOTRjOWNiOTdiMzJlYjY5NzBiMTE1MTI4MjZkYTIwMWY2MWM0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWYyMTE1MTgyYjc4MDI4Nzk2ODQ1YWU4NTI5MzgyYTEzMmI0OTg0NDNjZWJmZWU4MTIzOTlkNjA5YjU0NjgzZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5d4c136cf24a455eac80789ab0c751d9",
+      "statement": "exportGeoIPRules runs sing-box geoip export under a 3-minute context timeout and feeds the exported rules through parseRules, counting array entries as the cidrs total; compileRuleSet (shared with /publish) then compiles to .srs under a separate 2-minute timeout.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L110-L142",
+          "version": "repo-lines-v1:sha256:669adb2376ad51ae40c7e3ad507190f5cff285af39b20abc2f3387f6d1b297c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwNjkxYzQxYzExODI0Njk2NmJlZWVlZThhMjNkZDNlNmYxMTViNTBlYThjN2NiZTQwYjQ0ZmE0ZjQyMzAzNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmZTYyYTg2MjIxYTY1YTAxOGJhYTg0ZjljMDc4ZDNiZDVlNjFiZGU0ODg0YmVkMGM2ZjM3OTEyYmMzM2UzZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxYWMwNmEzMjdlOTEzYTBlZmM0YjhiYjlhOTU4NDY2MThlZmMxYjM4ZmE0ZGI2ZjJlNThkODE1NDU0ODAyN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2YmRkMTIyZDg4ZGJhMzA5NjYyYzVmN2U1YjU5ZjMyODE4ZTA5OTcxOGYzYTRhODBmOTVkOGExYTY0MTExNTAifQ"
+        },
+        {
+          "resource": "repo://service/publish.go#L72-L105",
+          "version": "repo-lines-v1:sha256:e24c0f756e2c307cda4461e8c89e22d822a6d0dc66399f2ae34fed56f53ef067:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliMzU4NmY4MTgxY2Q2ZDRlODRiNmJiMTMyYTBlOGU1NjRlNWNkYzViNWE5YzQ4MDNmY2JhMTc5YjBkYWZiOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwMzMwNGQ4ODdhNzczMzU2ZTk4NzFhNWNjNDQ2YjdiNTBlNDE0ZDBmOTEyMDlmYjBjNDAxMTg4ZTZmYzRmZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyMzg3M2E3ZTY3MmIzMGI3ZGE2ZTI1Y2E3YmE0NmJmNmFhMTVjNzU3ODk1MGRhOThhMWZjNzRkMjNiY2Y0NDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f547702fce17461e95e4c77c244458db",
+      "statement": "refreshOneGeoIP performs download, export, validation, and compilation entirely in an os.MkdirTemp geoip directory and only writes the normalized .json and .srs pair to ShareFS after export and compile both succeed, so a failure cannot overwrite an existing bucket; ShareFS writes are atomic temp-plus-rename and the stored .json is normalized to version 1 with two-space indent and trailing newline.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L144-L206",
+          "version": "repo-lines-v1:sha256:591611a0dd61d34083dfef26746fa675d616cecea560092c4c7c064d29211f28:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxYzRiYTc4YmUzMTQ2Mjk2ZjM3MGY3NDBmNWU0NDc1YTdlNGU2M2E0M2IyMGVmNmE0YzJhZTEwNjcyZWJlNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiMjQzZmE1ZGQxMDkxNGYzNTJhN2I1NDNjZGQ4ZTM4NzE0YjE1MmUxMGE2OTEwZTZiM2YzOTE5MGYwYTBkNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5Yzc1Y2Y1NmJlYmNlNTk1ZmMwYWE1MTA1OWNiMDNlMGEwNzk1ZTM3NmYxZjc5ODRjNjMzOTJlYWVmOGNlNzQifQ"
+        },
+        {
+          "resource": "repo://service/publish.go#L146-L160",
+          "version": "repo-lines-v1:sha256:89a514f4895f43b274013a91fac7dff3ff45bd4783e609b18b16c64b67c25e39:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmM2FkMDg0ZDZkNTZjMTljNThhOWE1ZDg3YWQ1M2FmNjc4ZWRmMjA2ZDFlN2I4NjZlZGRmZDI5OGIyMTQwODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMWI0OWRjNzJmNjMyNjNkYzRmODFkZDIxZGYzZWRiZmU2NWU5NjVlN2FmMjhjNDM4OGFmMjc0NThlZTYwY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiZTcyNzE4NjY3ZGQxODljMGMyODJmZDVlYTUxYjNlZTRiYWJjOWQ5OTM4YzM2ZDU2NTg1MTYxMTA4NjkxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxMGU1YmJiYmEzYmIyZDdmNWY1MjJjZjg1ZDRjNDg0YzhkOGQ5ZjI5M2QwY2ZjYThhZWRhNjBhOTQzOTJlYWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7231547fd1054c9f9afc9d395950bdc2",
+      "statement": "handleGeoIPRefresh uses the same auth as /publish (page-same-origin via publishAllowedOrigin/originAllowed or X-Vault-Key via constant-time vaultKeyEqual), accepts only cn/hk after lowercasing, trimming, and dedup, and processes buckets sequentially; auth failures are 401 and malformed requests 400, while individual bucket failures are returned inside a 200 response with per-result error fields and an overall ok flag.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip.go#L208-L261",
+          "version": "repo-lines-v1:sha256:71a6f04582117d34b091e505926d28e5953042bed936b25f80854a8fe9bcc7d9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmMmZjMTVhMmQwNzlhNDc1Y2ZkNTE5NjE5YzM1OWE5MzlmMjg3YWNiYTc0M2UzYzc5N2Q0ZjQ2YTFjOTMwNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViOTczNWU3NDk1ODMyY2QxODU1YTJjYjMwMzc5OTJkMjdkZmVkYWUwM2Y1MDZhNjcwYjg5ZDE4YzEzZjE5MTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/httpx.go#L35-L43",
+          "version": "repo-lines-v1:sha256:7a00d63ea3dd8dd24274e5ebdb1afcdd31deeeeb0ddd7a6225f0d523ea1da23f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODNlNTViODEzOTQ0MTk5Y2E0N2JmNTA2NjlhNzc4ZWEwMjA0NjRmMzJmYTBiYTM5MGFlODEwNTg4NzcyODI3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmI2NTk3MDg2M2Q1ODEzYmY5NzBiMDJlMzRiNTVhMjEwMjJmZjkxZmJiMzc2MDBiYzlmNmE3NjY3OTBlZWQyNSJ9"
+        },
+        {
+          "resource": "repo://service/httpx.go#L92-L98",
+          "version": "repo-lines-v1:sha256:0cb65728d26cf04de71594f5b05e4f9bf34804eb2628a8bfeaadf7968d7f8f70:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI3ZWI3MTg0ZjE0ZTM2ZTY2MTdmMDk0NTU5ZDVmY2Y3YmRmN2QxMTJiYzM0MjIxYzU4NWViZmY3ZmY3OTJjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTZiNWY5NTRmMTQyOWRhYTYzZWQ3ZDYwNmY5YmQ2NzJjYTkwOThjMDkzOGFkNmU0MjFkY2JkODU5NTUxOWY3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTIzZTA2NjZmYWI5ZGY2ZTBmNDZlNGIxZDMzNDYwNjU1OGYxN2EzZWQ4M2UyOWU0ZmYwMzVkYjAwY2I1MTFmNCJ9"
+        },
+        {
+          "resource": "repo://service/publish.go#L107-L122",
+          "version": "repo-lines-v1:sha256:bedf98d74f971b5535a46eb5518d23fbf48cd0cdd3eace48e75c31d4bdc7e9d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyY2QzOGFmYjJjNTUyNzRiMjZhYzJjYzJmZjc0ODhiNzc5ZDBjZTExNWM1MjUzYmU3ZDYwZmM1ZGQ2MWQ2YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiOTlhMTNiMGM0MGJiOThlYzQyOThiYWMxM2FiOTQyMzg3OWJjYzUzZWJlODc5ODYwNmZlMmVkNmNhZTU0YjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3ZTBmYThlMjUwMzJmYTcyZmQ2Y2JkNzQwYmUxMGE4YmQ0MDE0YzIwNDE3Mjg0MGE4ODRhOGNhMTU2OWRkYjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e0fbab75023f4230bcef691f41cbc054",
+      "statement": "Unlike /publish, GeoIP refresh does not call logPublish, so it leaves no SQLite publish_log audit row and only emits a log.Printf line.",
+      "evidence": [
+        {
+          "resource": "repo://service/db.go#L557-L560",
+          "version": "repo-lines-v1:sha256:e8da958d91d104635849bf60fe0a875188470923c49bf3c66eda0a5b0795c449:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWM1NGIyYTEzZTM3MWM4ZDVmMTg1YjY3YTVhNmEwMGUzMzFlNWE2M2EzMjZiZmYxOWY5ODExMjA0NTJkZWRiZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2E3MWViMzIxNTQ4ZTUwYjMzNDFjZmEzNzJjYjQ5NGE1MjliY2Q5NzNhZTNlN2FiZDY4MDQ4NzU4OGUxODhlNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDE1Mjk5YmEzOTgwZTgwMTk1NjliYzVlNmJiN2RjYjAzMGFmMDRlZGNjM2Y5OTRhYmVmMjE1ZGJlNWE5NDU2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQ2ZGI3ZjBiNmNjZDc3OWE5MWQ3MWIwNWZmMjY0MDQ1NGE3Y2FlYzQ5OGY2YWYwZWVkNjRkMjk5OTg1OTY5NyJ9"
+        },
+        {
+          "resource": "repo://service/geoip.go#L202-L205",
+          "version": "repo-lines-v1:sha256:8b824aa693ee5180035b66f746ba5b7d1c813d53baaaadc7953a8c0205a8270c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNjODg3MjZkMmIwNjAxNGQxY2UxNjhjMjFkYTM4NzgwMjUyMGIyMTVhYjA4NmE1MTkwNTUzYzlmNTViZThkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiY2Y3YTUyZTZkZmNjMWEwZWNmNTcyZDQyZGJmNjQ3MWZhODRiZTU4YjhjNDg1MjM3YjExNWIxMzQ4MTgyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzNlNGM2MmQ5NzhiNmQyZjQ2NWIyYTRlMTFlNTk3MTg4Mzg4MzRjODZhNTViZTY2OGMzMGY5OGViMDc1ZTBkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDMyZDU5ZjZhNGIyZTRlZTZlOGRkMGZiOGYyNmI3NDQyNjNhZDI5ZWJiNTEzYTdlMzQ2NDdmOTdjODViOGRmNiJ9"
+        },
+        {
+          "resource": "repo://service/publish.go#L173-L176",
+          "version": "repo-lines-v1:sha256:f40be035bc356997ad3b47c1dfbcc63d1119c546b66c29db710c328624441e80:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjcwYTZmMGZkZjEyMjZlYzRjODYzNTljZGU5MmRlNzUzOTY5MTkxMjM0NjkwZTM0YzRmYzI1ZjJlZTg0NDJiOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYwYzU1MThmMjgwOTdmMjEyZDU1NWZmNTI0NDU1OGY1YTMzMjBjZWYzZWU5ZThmZDM1OTRkOTQ0MDcyZTM2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGYwYTlhZGQyZjc3MTc3NTU3NjQyZjNiNjJjYzJjMzI5OGU5M2MwYjU0NjY4MzExMjAyMDg5NTIxNmQ2MTI5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWViMDE0MTdiOGY0YjFmNzQ4NzhkODNiNDg5ZjE3NTBhOWE4MGM5M2Y3NTk3ZjVhZjcyZGVmNjRiN2ZlNjVhNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5031a42257984b72a0b38c393cd7be6f",
+      "statement": "The frontend mirrors the refresh response as GeoipRefreshResp and GeoipBucketResult in models.ts and VaultService.refreshGeoIP posts countries via the same keyHeaders helper as publish; an empty key falls back to backends-provided headers.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/models.ts#L91-L106",
+          "version": "repo-lines-v1:sha256:ab4cc616a0f2e607b4d0e80766cf018bdff18da4bb02f4c216e9287ccca75160:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0OWFjMTA5YTc5M2ZhZjllODYyMWYwYzc2MzI5NDZjMjY0ODIyNGI1NWE5ZjQ2OTY1OTYzZjczMzk1YWNlNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRiZjgyZDJlODZmOTBlOWY5OWMzMWNhMGRiY2M5NTgzYWU0NjlkOWQzOTc3MmY4OTJiYTdhNzNlZGFmOTEwNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiZjgyZDJlODZmOTBlOWY5OWMzMWNhMGRiY2M5NTgzYWU0NjlkOWQzOTc3MmY4OTJiYTdhNzNlZGFmOTEwNmEifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/vault.service.ts#L149-L159",
+          "version": "repo-lines-v1:sha256:051d1cb8aefd55b6862235bc68bdc46a0c311b90a031bdda3943b05915922674:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYjYzNWEwMzcwNmZhNzU0MDliM2I5OTIyNWY0OTU1NmNiMGE3MjMwYzVmYWM5OTEyM2VlYmIxZjJiOTc0MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3Mjc0ZmMzNDQzNDYxNjljNDUzYTk4ZGQwN2U4ZTM4MjM0YjE1NDMxODhkZWE2ZmI5MzAyNmQ4OTJmMjRiMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4N2M4OWQ4ZmEwZjZlZDY3Yjk4MDI0ZTc4M2Q3MGQwOTRhZWYyNmUyMDIyZjRjNTI0MWRhOGVmMzA1NjI4MDcifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/vault.service.ts#L34-L40",
+          "version": "repo-lines-v1:sha256:e53fd36f8decfa0f2b3428855835a4c7b09ce340abf27bb2019ad6885ee31eaa:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjU4ODUzMGU0YTI3MTZlNmRmNmQ0OWY3MGMwOTVmMGQwMjA0NzlkMmQwNTQ1YTI0MjcwMzMwOTFiZWMzNWI3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzZlMmI5YTYwNWMxMDAzOWNjODk3NzYwYTM2NmQ4YTk0ZjE4M2ZlMmQwNzU5M2ZkN2E3ZjdjODE5OTZmZTQ4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzJjNjUzZGI5NjkxMTIzMGMwZTg4NDBmNjYzNGFjYWRlN2E4ZjQ5YjUwNWYwMzcxZTg3ZDYzZDQwYjkxY2MwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWViODlmMTc3NWY2YTM2ZTMzMzExMzM4N2VjYjA2MTQ4ZWVhYjg4YmZjOTAxYmVmMmNhZTgyOWI3YTBkYzQwNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e5475d86d3248f5879921ffee5b451f",
+      "statement": "The rule editor exposes a GeoIP panel with independent CN/HK toggles and a one-click refresh button, rejects selecting no region, disables the button while busy, reloads the bucket tree and reruns dedup on success, and renders a compact geoipSummary of per-bucket cidrs and .srs size.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/rule-editor.html#L444-L461",
+          "version": "repo-lines-v1:sha256:2905b6b18d3751e483d0bee1ab2e527f7030d57cea334923a5b388dae84998bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDI2YTgzY2RiZjRlOTM4M2FhOWY1YTg1NzM1NWQ1MjA3MDQxODA4ZjgzZDdiZjE4MDhhMjRlYTBiNzczNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwNzM1NzE5MWNiNmYzNTk3MzQ1ZDg4N2Y0MDYyMDc4ODg5YzgzZWMzZTYyMzFkZjQ3ZGQwOTBiY2UyZDQxMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjNmU0OWE4M2ZkZGEyZWU2NDlmZTc2MWVhNzE4NTNmZjg1ZDk4YmFkZjBiYWNkNThlYjRlODRjZDkyNjRmMzkifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-editor.ts#L1222-L1260",
+          "version": "repo-lines-v1:sha256:a46461922ef286e5612aef9d5907538785e5c5db4a48cbe499a3699f60afcb03:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWRlOWE2YzBlODBiMTA2ODE2Y2U0ODYyYTY4ZDZmMWZhYzQ1MDdhOWZjYWNkNzc5MzBlYWMyNWNkMGE2NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjM2VhZjFhYzJkNjRhMTRkNjBiZDQzZjhiZmM2YzVlYWRkMmI2YjliYTk5ZGU5YTg1NjZlNTI0ZDQwM2Y3OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmODM3MzJhYzNhMmI1MzU5ZmM4OTViYmQ2YjllYjJhYTIyN2NiYzlmMmVhZGE2MmUzNjZmZDgxZWM0ZmYyM2UifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-editor.ts#L177-L179",
+          "version": "repo-lines-v1:sha256:54fb63d3950e5e3854fb7b6b3b4e5b4cc4ce6b1ed290fd95f9a474a26052ceb2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdkNzE4ZmU4NTkyNmMwNzkwNzM1MDcxMjljNDg2MTcxNGIyOWI1YmQ0NzJlYjQxMzlkMjFlOTIzYjgxMzdlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTllMWE2MTQ5ZWZhMGM4MTQzYjJkZmJkNDZhNjZkMmEyOWIzYzNkNWMzOTA2MDE2Nzg1YjcxMjZhMTc3MDZkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFmNjkwMTg5ZDMxYzBkY2RlZmZjMjBmZGE2YjJjNjcyYzFhYjk2MGQzZmE5ZDM3MDhmMGJjMDk1ZWY2MmYyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTY4NTRjMzcwZDMyNjEyNDBiYjhkNGVlY2I2YTM2NWE5NTQxNGY2ZTQwY2ZlMTQxZGFlZTc1MmIwZDkyY2E3NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9add2ed73d1d4b8387a862feec7683f1",
+      "statement": "geoip_test.go guards the pure functions: exact cn/hk file-and-bucket mappings plus whitelist validity, pinned-release URL prefixes and distinct cn/hk .db suffixes, and non-empty result-shape fields.",
+      "evidence": [
+        {
+          "resource": "repo://service/geoip_test.go#L8-L52",
+          "version": "repo-lines-v1:sha256:5acd09db49ec5e00a91445b782dcca9d5f999edd6e000ad58c5a8019e9af8795:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ZTgwMWQ5Nzc5YTUwMTQ4NWEzY2FkMGE0NTFkMDgzNjVhM2FjYzQzYmU4MWIzMzQ2YzFmMGIyYzc5YWU0YTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZTljYzQ5MGMxMDE3OTYwOGZiMGI1MmViMjZkMDM2NGRiYjM3Zjg0YzMxYjQ1MDhmMzZlNjg3Zjk4YjhiZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-18T21:08:55.351Z"
+  }
+}

@@ -1,40 +1,44 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:416c5497fbf6a9a4e4d1266bf4e8e6771039946844696c43548e6713149af9d1",
+  "pageVersion": "sha256:8b612f8e11f97f7341615294ca039c994817448053029bfe7117d57eb8726bb6",
   "claims": [
     {
       "id": "claim_c95526a40e1049a9b83bfd9c5cfa0631",
-      "statement": "ShareFS (service/share.go) is the minimal file interface behind every rule-bucket read/write in vault-edit: ReadFile returns content plus os.FileInfo so HTTP handlers can emit Last-Modified, WriteFile must be atomic (temp name then rename) so routers never pull a half-written .srs, List returns all entries of the share subdirectory, and Describe returns a human-readable backend description used in startup logs, GET /health's share field, and health probes.",
+      "statement": "ShareFS (service/share.go) is the minimal file interface behind every rule-bucket read/write in vault-edit: ReadFile returns content plus os.FileInfo so HTTP handlers can emit Last-Modified, WriteFile must be atomic (temp name then rename) so routers never pull a half-written .srs, List returns all entries of the share subdirectory, Remove surfaces a missing-file error for callers to collect, EnsureDir creates the backend directory before a first write, Close releases the reused session, and Describe returns a human-readable backend description used in startup logs, GET /health's share field, and health probes.",
       "evidence": [
         {
-          "resource": "repo://service/files.go#L16-L39",
-          "version": "repo-lines-v1:sha256:f95fabe781f31cf56b7d32923579d10f29125538afa89f0ac7e68e0b8553e92b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjYTc0Zjk5MWY0NGMzZjdmMzZkMzFmNjhmNWVjNDc3ZDMwMmIwYzM5NGYzNmI4YWUwMDg1MTlkOTNjNzMxMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjYTMzYzU1MTBhN2JkZTQ5MDJkOGUyODE5NjRiNmUxNzNiMTU1ZDQxZTcyZTg5ZGQ5YzVmZDcwMzkwMGZmMjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkNWRlNjczOTBjZTMyYmZmZWYwZGU5NjRjMWM3MjAwOTk1ZDY4Y2EzZWVjYWRlYjNkZDA5Yjg3MmE1NGViNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2N2I4NjJmM2FhZGZlNGQxZDI1NjA2NTNhNTRjYzI2MzAzYjU2MjM5MWU5MjRjN2U1MDljMjkyOWQwNGVmNmQifQ"
+          "resource": "repo://service/files.go#L16-L33",
+          "version": "repo-lines-v1:sha256:e486a3c16af89dc42bf920875d8a2f106971281fcc2024f4929eed65031948a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjYTc0Zjk5MWY0NGMzZjdmMzZkMzFmNjhmNWVjNDc3ZDMwMmIwYzM5NGYzNmI4YWUwMDg1MTlkOTNjNzMxMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkNWRlNjczOTBjZTMyYmZmZWYwZGU5NjRjMWM3MjAwOTk1ZDY4Y2EzZWVjYWRlYjNkZDA5Yjg3MmE1NGViNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwM2I2Njg1ZWI0MGM3NjFiMjFlMjAzMDlhMjkzYzZhMjEyOGQ5NDYyMzM4YTUzZjJkYmIxMjNlMWQ0MWRkZTYifQ"
         },
         {
-          "resource": "repo://service/share.go#L34-L45",
-          "version": "repo-lines-v1:sha256:02210153507201b18e287664f46ba786b9412340be144ce954e4b8716d0685b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYzdjYWIyMWFiMzAxODIyZjYyOThkOGM5OGYwZTViOGFmNjk1YmE2NDgwNWFhOTE4ODRiMTJjNDYyM2QzMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjNjcwMWMwMmQ4YTRlMTg5OWEwOWJmZmNhMmQ0MjdlYjY2NjY3NzlhZTI1MWU1NDZmOGE0Y2E0Yjg5NGI5YTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5MWMxODZiNjVmMjczNTQyM2U4N2JmYzk4M2Q4YjI3ZjdmMTg3MGQ3NTZmMmJkMWQ5MDAyOWFmMTk3ZTk0YmYifQ"
+          "resource": "repo://service/share.go#L34-L48",
+          "version": "repo-lines-v1:sha256:b3970135390e88b8222714e124d3168c59378b8f9eba459a6478c78bd1b8463e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYzdjYWIyMWFiMzAxODIyZjYyOThkOGM5OGYwZTViOGFmNjk1YmE2NDgwNWFhOTE4ODRiMTJjNDYyM2QzMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjNjcwMWMwMmQ4YTRlMTg5OWEwOWJmZmNhMmQ0MjdlYjY2NjY3NzlhZTI1MWU1NDZmOGE0Y2E0Yjg5NGI5YTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5MWMxODZiNjVmMjczNTQyM2U4N2JmYzk4M2Q4YjI3ZjdmMTg3MGQ3NTZmMmJkMWQ5MDAyOWFmMTk3ZTk0YmYifQ"
         }
       ]
     },
     {
       "id": "claim_776c2ac3cdbd47d4b9ab63faea37ae03",
-      "statement": "ShareFS.List() is the single liveness primitive for the whole storage channel: the :9098 file port's /health ok flag, the main /health's shareReady/shareFiles/shareError fields, GET /share/health's file section, GET /rule-set/index (503 on failure), and POST /publish's availability gate all decide purely from one List() call.",
+      "statement": "ShareFS.List() is the single liveness primitive for the whole storage channel: the :9098 file port's /health ok flag, the main /health's shareReady/shareFiles/shareError fields, the startup readiness log, GET /share/health's file section, the fileOK/fileError field returned by a config save, GET /rule-set/index (503 on failure) and POST /publish's availability gate all decide purely from one List() call.",
       "evidence": [
         {
-          "resource": "repo://service/buckets.go#L24-L30",
-          "version": "repo-lines-v1:sha256:d99102469983d30d2eba196965d5d32cd6cd8a326de0dcf2c05f2cdd92b227c5:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZiMmIyM2IwZjRkZTNiMDc1NjJkZjE3NDE4YmZlOWU2NDVhODRmNGYwOGI0MTZiZTM5YTY4ZmM2NzQ2ZDI3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTE1ZDRlZmIxZTFjZmFmNGYzNTgwMjUxNTE4MDVjMzg3YjUxNDdiZTAwZTVjNWY3Y2IzYmUxMWMyZDQwM2RiYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGI2NjhhNThlMjM3Njk5NDRjZmM1OGJiNjI4NzY4ZGRkYTA3MGVlYzVlNDQ4NzQ0ZTk0NzhmYjUzMTc0OTk1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDVkNDczN2NmMDdiMGYzOWVjYTFiZGM5YWFiMmQzZmNiNGI5MjE3MjM5ZTFmMGIzODRjMjA4ZmY5MzUxMzczOCJ9"
+          "resource": "repo://service/buckets.go#L24-L33",
+          "version": "repo-lines-v1:sha256:ae0ffabc38248607f942775bd69f3f09a60636a8b60389c1e04bdd27ec0c810e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxYzM3MGJlYjJmY2NmNGY0ODQ1NTZkNmYyYTVkNzFhNjQzMzE2ZTg3ZGJmZmQ5ZWE3NjAzYWY5NDVlMmZiZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliNWNiMTc0ZTcxN2VmYjQ5MmNiMWY2OTg4Y2U1YWFmZjFlZDZmOWY3ODQxNzI2NmM3NGM5ZmU1MzhhMjA2YWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4NDY1ODQ5ZGVlMTcwOTFmODI3MWE0MzFlZDY0ZDY5MGM0YzM0MTY1MmQ1ZmRlMzYwYWUzMGFlODM3MzQwNmYifQ"
         },
         {
-          "resource": "repo://service/files_server.go#L64-L73",
-          "version": "repo-lines-v1:sha256:9dabfe22fa70c1cf66ef1cc23349453da945c9d88822e58f975019d4ac242942:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMTQxZWFmMWZhZGYyY2JmOTE5YTQyMjlkZmQ5YWVkYjcxMzk5YWExZGY3MTc5YTM2YzkxYWQ1Zjc3NzhjYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YTliNWU5MDE5YzhkYjg3ODNlYzljM2ZlYmIwYTJjOTg2MmY2MWEwNWMzMDhmZTg5NWU0YTliZWQwM2VkYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExZDc5OGU5NWE3OWM2ZGJiY2FjOTczZjIyN2M0ZGE1ZTJmMTg1ZGZhMDIxY2NiYjgyZWE3YzFlYjUyNmE0YTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2YzlmZDY4ZmM4MGMyN2VjMmNhYjM0YmRlZTc5Y2Y5ZWM5N2FlMzAzNTc5NzY1Y2M1M2VjYmVhNjFlMDc4NWYifQ"
+          "resource": "repo://service/files_server.go#L93-L103",
+          "version": "repo-lines-v1:sha256:17b66a6f695daed85b2a9aebde3d22801d445d2b6c8d89691bf2d197e355e57f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5ODIyYTc2NjIxMTI5MWQ5ZTgwY2JhYTNmZGUzYWFkMGQ5MDA3ZTU0OWY4ZGRjNjM5ZWRmZjc5MjlmNWUzZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YTliNWU5MDE5YzhkYjg3ODNlYzljM2ZlYmIwYTJjOTg2MmY2MWEwNWMzMDhmZTg5NWU0YTliZWQwM2VkYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzNTM4OTZmNjlkZTdkYTY0MmVlMDBjYjA5YWE3YzJiMjg1YWYzYzFiMTY0YTllMTM0OThiMGZlMTQ3ZDE1YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4MTVmY2IzMTJkYjYwZGQ0MzNmOWUwNmE2ZTg0Yjc4ZTY1NDljM2MxZjdhMTAyZDM2ZTkzNmRjZmQ0MzliOTAifQ"
         },
         {
-          "resource": "repo://service/main.go#L85-L95",
-          "version": "repo-lines-v1:sha256:598c5070229c99686c9db52fd676215f9c343ba136f6ef5ac8310bdfcfcb800f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMzk4OTU4MTMxODBiNWZmZTI4M2VhYWY1ZTM3MWYxYzdjZGQ3MDkxYWY1ZWVhMjg1NjRjNWQ1OTJiMTE0NjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZTFjN2VhM2M3MDYyNDk5ZTcyMzQ1N2UzZTA2MzAyMmEzM2MwOWEwMDhlZGU3OGRhMmU4NTBhMGIwOWRjMjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwM2FjOWE1OWJmYTNhN2IwMWM0ODU2ZDIyYjRiN2Q1OWQyNWVlYWEzMWVkZTBjZjFmZjlmZjg2ZjY5MmUwNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4NTEzNjUyZTdkYWQ3OGQ3MjY4ZmVmNmIwMmUyZDAwZmE0NmI4OTk0ZWI3MmZkOWNhODYxNWM0YzY4N2VjOGEifQ"
+          "resource": "repo://service/main.go#L110-L131",
+          "version": "repo-lines-v1:sha256:d134fb7ced0704d78176946aeb52f1c545382c8f347c27c1712d059bcf95865e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2OWIzMWEzM2NjODhhZGU3MDEyNTUxODE5ZjgyYThlMDQ3YTc4MWVmYzgyZjdlNjNhYjJhZGZhZDE1YzA2OGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkMjc3MTE0NDQzYzIxZjU1N2Q0ZDcyZGZmMDMyODg1MzYyNjI5Njk1NTc5MzIzYzU2OGU2ODFkMjIxNzg5MDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1YzhhMGU5MGE4M2E3NTdmNGI5YzY5N2ZkNjNiOGZlZGM4NWIxODdlMGYyNzg2MTVhOGUxNDdmY2EwYzk2YzUifQ"
         },
         {
-          "resource": "repo://service/publish.go#L152-L157",
-          "version": "repo-lines-v1:sha256:26481528fdba01579ccbbe292d43453f1294e9e12ab80f283c96366c37008c75:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VjODlmODQ1NjY0NWQ3ODlhMThkZmRmNzI0NWRhMjU4NmRjMzM4NGI4YjU1MWE2ZGY5ZTViN2QwYTdhMDUzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWNhMmNmZjU3NDYxM2Q4OGUxMjIxNmYyYzQyNDA1OGM5ZmY1MjQ0YzEyYTZlNjljZGUzYmEwNGNjMmI4MTA1NyJ9"
+          "resource": "repo://service/publish.go#L150-L153",
+          "version": "repo-lines-v1:sha256:23448893a0311132a51a00147466df31ea05d061ef9cf37e9f8803a6b281fc6c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFmOWU0ODllZDhkODI0MTUyMTI0MTRlY2FkZGQ5YzQ1NGYxNDNmYTIyZWFiMGQyNWQyYmZiNzk1N2ZjYmVjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzY2YTM0MjQxZGZkN2RlMjIzODY1NjdkMTVlZTE3ZGVlYjJmZjk0ZjRiMTEzNDAxZWE3NjUzMmQyYTBkOTU3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2JmNjc4NTUzYWMzOWZmNGIyODBiYTMyNDUxZjhiN2YxMWJiOTA5MjljMmEzYzc1ZmQzMzJmNjk2NzdjNDU5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2VmODdhOGYwMWZjNmNkNTRhMmJjYzhkZGFlZDUxYjg4Njg1NTQ3ZjE1YmNlNzJiMTUyNzkzYTFkMzQ4YWEyZCJ9"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L378-L387",
+          "version": "repo-lines-v1:sha256:f0c72bb683092e3db5b816cae0b90e5e1169971064c2414704bbdcba5eaf2933:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3OTliZDUzZWQ4MzE0Yzk5OTE5NjY5MTk5MGVjYmE0YmQ3MTU3ZjdmMzRhNDhlYWY2MzFkMDRiMDU3YWJhZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxNzI0ZWRjYWNiOGZiMjRkMTc3YjVkNjM5MjE2OGNhZWY2NThjOGNkMzEzMWYxNzRmNjI4MmFkYTFkYzdkOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzMDU5N2ZlOTMwZGMwZWU0ZmQ3NzdkMTRjMjUxMTAzNzA1MGM0ZDg0N2JhZWFiOWU4ODk0Nzc0ZmJmYWZkMWIifQ"
         }
       ]
     },
@@ -61,36 +65,48 @@
       "statement": "smbShare keeps one SMB session in-process, serializes every operation under a mutex (SMB sessions are not concurrency-safe), and self-heals: each operation runs at most two attempts with an independent 15s timeout each, and any ensure or operation failure drops the connection (Umount + Logoff) before retrying, so NAS reboots and network blips recover on the next call without a process restart.",
       "evidence": [
         {
-          "resource": "repo://service/share.go#L129-L183",
+          "resource": "repo://service/share.go#L147-L201",
           "version": "repo-lines-v1:sha256:09a104657bccc3172327a74ef78666c6333fe389e1a32c3223d374246c114fd5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4NTkyNWZkZWFlNzJhMGYwMzkwZTY0MDQwMzQyMjNkNDFmOGRjYWQ3MTY2Y2ZjYmY2OGJhNDFjNTAyZTA5ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiYmY4MmY5MTlkZTM1ODVmNzM2NTczNzBjOWUyMjRjMjQzZTFkNWI4ODdkOTViZWIzOTRkMWNlMzcwNTFiNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3NWUwZjdjNGIwNjYwYmI0ZDIwNWVmOWIzOWZiODVmOTE1YzNmNWI0NDlkYjMzYjdkOWZiNmQ2Y2JlNGNlNDIifQ"
         },
         {
-          "resource": "repo://service/share.go#L94-L104",
+          "resource": "repo://service/share.go#L112-L122",
           "version": "repo-lines-v1:sha256:5fad19d4a96af39b70dd7f367d6e211415d3bf2d109f0dc17bc5c022a525d7a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0NTYzOGU0ZDI1ZjFjZmEzNDg4MTc0M2NkYzY4ZmIyZDJkNGFlNzQ0YTQ2NGI4ZmY0ZGMxZjJjY2E4ZGY4MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYjBkNWYyM2Q5MmQ1MzMyNGRjMDE4MmYxM2ZkZDgxZTJjNjI4OWYxNmNlOGNlNjU4MjliMDY0NDJjMjA1YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExODQ1NTc0MzBjZGNlNzQyZWNkMzg2NTI1MmRjMjUzZTA4NThjYTAyZWNhZTkyMWI4NWFiYTI5NDc3ZDkyNjIifQ"
         }
       ]
     },
     {
       "id": "claim_6e7983adc661450cb6c2df06f99de987",
-      "statement": "sftpShare mirrors the smbShare ensure/drop/with skeleton (two attempts, mutex-serialized), authenticates with SFTP_KEY private key preferred and SFTP_PASS optional (error if neither), dials with a 10s timeout and InsecureIgnoreHostKey, and its WriteFile must remove the existing target before Rename because SFTP rename does not overwrite — atomicity still prevents half-written files but a failed rename leaves the old file already deleted, a slightly weaker guarantee than SMB.",
+      "statement": "sftpShare mirrors the smbShare ensure/drop/with skeleton (mutex-serialized, two attempts per operation) and authenticates with SFTP_KEY private key preferred, SFTP_PASS stackable, erroring when neither is set; it dials with a 10s timeout and ssh.InsecureIgnoreHostKey, closes the SSH transport if the sftp handshake fails, and its WriteFile tries PosixRename for a true atomic overwrite, falling back to remove-target-then-Rename only when the server lacks the POSIX rename extension — in that fallback a failed second step briefly leaves the bucket missing, a weaker guarantee than SMB and local.",
       "evidence": [
         {
-          "resource": "repo://service/share.go#L255-L311",
-          "version": "repo-lines-v1:sha256:22041ab1a674e7976af9660c6ff2003a3cdc44ba2938ce23270aded44cc68353:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMWVhZDkzNmEyMjgxZDUzZGNjMDY0YjdlMmEyYWIwZDUzYjkyZWYzZWY3YjM0YjY2ODY3MzAwNzg5NWM4NjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0YzExYWRhOTk4OTdhMmZiM2NkMDIyYmY1MzllMDFjNzEyZGY0NTQ5NDQ1OWU1NzY4ZTQ2OWU2NWIxODdhOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3MWY0NTA3MmI0NjA0NDJhYWZjNGQ1NmExZGZmNDgyZWEwNWYyYWFiZjU0ZTgzMjA5ODZmNjVmZmIzOTM2NTkifQ"
+          "resource": "repo://service/share.go#L296-L351",
+          "version": "repo-lines-v1:sha256:97b91cb012989cb1d06972a3e6ad909295994c851fdfd901f4967cb5345dd3c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZmZiMTBiYjhhOWRlYWYyY2IzMTE3NTQzYjI1ZjdjZTJmMjU5NjA3NDU4YjJkMDI5MTIzODgwNjNkZWVkZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MzYxN2M0ODJmNDUzMGI0MGEwNDkzYWZiYTFlNjdmMzkwMjdiMGU4OWRkZmJjMWVlZDU4Zjk1YWE0YjhhNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE1MDkwZGI4OTIzMWM2NDEzMGZkMTI0OGQ4MTg5NTNlYjM4MmY1NmQxOWZmODY3Nzc4ZWFkNzZlYTdiM2JmNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmYmFkZWUwODkwNmEyYjNkNWJjYjQwODYxYWFlZDk0ZGExZTcwYmVmYjczMmQwZmEwYjRhMGU5YjFkOGIwODYifQ"
         },
         {
-          "resource": "repo://service/share.go#L374-L395",
-          "version": "repo-lines-v1:sha256:561a1d2cb4b241aab479b8bb6fbd0bf49e41a4ee3702de7d5b7feef5e1e7a927:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4MDM4OWIyMGM3MzJlNTk2YWFiMjViMWNkYjU4ZjhkOTc5YzFiMDU4ZWNjMGY3NmYyMmUwOTE0NGRjOGY1NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhN2JlNmZjOTIwOTdmNWI2ZGUxNGVjZDA0ZDZjYTNmMjUyMmQyYmM0NTQ3ZDNlZmZjZTdiNzY0MGE5YzQ3MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhNTc0NzU1ZWVlNjYxNzBlOTIyMGY1MTE2ZmM0OTBlNWE5NzA3OTNjZjU4MmJmMDAxM2RmNThhMWZjYzRhOWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxNjIwNWI4YWEzMWY3Mzg2ODAyYWExYTg4MmJjMzRhNzUwODRkMTQ1Y2M1OTJmMTg4Y2Y4NmU1MThkMzAzYWYifQ"
+          "resource": "repo://service/share.go#L366-L386",
+          "version": "repo-lines-v1:sha256:a652a34d929f09016962a7bc7342448f08b40dc0604f204a49604f8ae5a9555b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiYTFmNDA2MTFlZjk5MzU1NDA4MjhhMmMxZWFlYmQ3MmNiM2YxZWQ5MzRkMjI5MDUyZGUxN2FmM2YwMTg1ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1Mjg4YTFiYjk2NDQ4NDJlMzY0NGY1MThjMTVlZmVkNjNhYWE3ZjM4ZTIzYjBmOGI5MWU0ZTY2NDdlMDhhNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkZmJkNjA1OWFkNzg0NDM5Y2Q1ZTdhMzFmZTQ0YzRkYWUwOTVmMDNlYWRjMTE1OTdmNDk4MDY0NzBlM2E3ZjkifQ"
+        },
+        {
+          "resource": "repo://service/share.go#L412-L441",
+          "version": "repo-lines-v1:sha256:d33d56859922a550a77ac0a96c415e4b7c1a892d75e91b534244ed6264a66010:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZGUwMjBlMjc2ODE1MmM4ZDdkMjIxYWY1NDU0MDkzNzc3MTc4MDgxYmEwZWU2N2NmMzVmMjY1ZTljY2JmNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMjg3MzIzNGNjZmU4ZDIwOWJjMjcxNjA5OTNjZGIyZTI5ZmFlZTkxZTdlZGZlZmVmNWMwMWRiZTJhZDgyMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5MWY2M2NjMjkzMmZhYzNhOGM4M2VlZGIyOTMyNDk5MjQ2YTM5YWEwZmU3NjY0ZTZlNjRkNzgxOGU1MTczYTkifQ"
         }
       ]
     },
     {
       "id": "claim_be57eff8291040f4aefde97a49fb400d",
-      "statement": "localShare is the only ShareFS implementation whose WriteFile is a direct os.WriteFile overwrite rather than temp+rename — an intentional exception documented in source as safe because the local-directory scenario has no concurrent half-read risk surface.",
+      "statement": "The atomic-write invariant is uniform across all three ShareFS backends: localShare, smbShare and sftpShare each write to '<target>.tmp-sbm' first, rename into place, and delete the temp file if the rename fails — local mode is no longer a direct os.WriteFile overwrite exception.",
       "evidence": [
         {
-          "resource": "repo://service/share.go#L48-L92",
-          "version": "repo-lines-v1:sha256:13d952023855a29674c580182826fa6e08c2eff393e165d93e34a53e36df18ce:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmNzM5YWNmMTRlMzUyMDM3MjY0YjU3YjYwNWYwNWY2NmRjYTBjZTYyNTZlMDMwMGUyYTFkOGUxZjQ4NGE3NjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2ODlmMzRkMzdhYzJhMjNlYjE3YjE1NmYxMmM4NjQxOGNmMzNlNDlhN2YxNzE3YjY5MDE4OGJkZTE0MzQ0MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5YWQ3OGMzMjhkYWE3NTdkNjRjZjg5ZWM2OWU0ODZmNDdiY2FkMDBlMjcwNTUyMmE4ZmM0NDhjMDc5NTA0NTQifQ"
+          "resource": "repo://service/share.go#L223-L237",
+          "version": "repo-lines-v1:sha256:2a42da229753cdec4cec46a8c08f7dff0c4498f3bb14be5da6619ff96d49c355:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2MzYxNmQwZWVlNDQ0MjU2M2MwZTQzNmY3MDA2NmYyODliNTk1NWU4MTRjOGUzZWJjMDEyYWU2NjY4MWIzODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMjg3MzIzNGNjZmU4ZDIwOWJjMjcxNjA5OTNjZGIyZTI5ZmFlZTkxZTdlZGZlZmVmNWMwMWRiZTJhZDgyMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxMWMwOWZlMjcxNDI3YjM5ZThhNGEzMGE0ODM0MGVhOThlZTI4ZWU3ZjgzYWRlMzc5YWJhMjA1ZDA5ZTM2YTYifQ"
+        },
+        {
+          "resource": "repo://service/share.go#L412-L441",
+          "version": "repo-lines-v1:sha256:d33d56859922a550a77ac0a96c415e4b7c1a892d75e91b534244ed6264a66010:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZGUwMjBlMjc2ODE1MmM4ZDdkMjIxYWY1NDU0MDkzNzc3MTc4MDgxYmEwZWU2N2NmMzVmMjY1ZTljY2JmNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMjg3MzIzNGNjZmU4ZDIwOWJjMjcxNjA5OTNjZGIyZTI5ZmFlZTkxZTdlZGZlZmVmNWMwMWRiZTJhZDgyMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5MWY2M2NjMjkzMmZhYzNhOGM4M2VlZGIyOTMyNDk5MjQ2YTM5YWEwZmU3NjY0ZTZlNjRkNzgxOGU1MTczYTkifQ"
+        },
+        {
+          "resource": "repo://service/share.go#L71-L83",
+          "version": "repo-lines-v1:sha256:b8157b82ae2483da836d6faa518f2e22fb80db20b7e25de45d65f877d01ab08f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2MzYxNmQwZWVlNDQ0MjU2M2MwZTQzNmY3MDA2NmYyODliNTk1NWU4MTRjOGUzZWJjMDEyYWU2NjY4MWIzODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmYTVjYTU5ZDYxNGM2MDAzNzBiMmJmZDVhMzhhYTlkMmQ2OWM2ZGRkNTkxZjRiNmM3NTBiZDY4NzNhMTJhOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjNGZkODAzOThjNjgwMjkxY2Y3Njg0OTI0NzhiMTdhOGJjMTc2NTRlOWNiZmNlN2QwOTI3ZTlkOGY4OTc0OWYifQ"
         }
       ]
     },
@@ -99,7 +115,7 @@
       "statement": "smbShare.rel contains bucket names inside the share subdirectory: backslashes are normalized to slashes and the name is cleaned from an anchored root, so ../ traversal lands at most on the subdirectory root and cannot escape the configured SMB_PATH.",
       "evidence": [
         {
-          "resource": "repo://service/share.go#L116-L127",
+          "resource": "repo://service/share.go#L134-L145",
           "version": "repo-lines-v1:sha256:36708a337aa0af7b970c2381e40d4dd656a8fe3ae8ffcf5a0a6330d7656a7ef3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NmMwOGRiNGY4ZGY2MWM1MjFkOTg5ZWFiNjI0NTBiMzk2ZDgxNmQzMjE5YmE4NzRkMDEyNmNjZjgyYWZkNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4ZDA4MTJjMzU3OTc5MTcxYThkMGJhZjM5MTc4NGE4YzVlMjhiNWUwODM1NmQwYjUzZDI3OTc5ZWZiZmI2MGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiYTg4YzY2NzZkNDYwNGJmMDcyNzlhM2RkYzIxMTUxZWZmMDZhNzg2MzFmZDk1NTdhYzFiNzU1NzBiZGUyZmIifQ"
         }
       ]
@@ -109,30 +125,34 @@
       "statement": "POST /publish fails closed on storage: after validation but before compiling and writing, it probes currentShareFS().List() (SMB really connects; local just checks the directory) and returns 503 'share 不可用' when the share is unavailable, so a broken NAS never produces a half-published or wrong bucket.",
       "evidence": [
         {
-          "resource": "repo://service/main.go#L76-L81",
+          "resource": "repo://service/main.go#L110-L115",
           "version": "repo-lines-v1:sha256:47463545f8246156c713714cde529ae0232c0c007fcfeb0507796c5e187012be:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY5YjMxYTMzY2M4OGFkZTcwMTI1NTE4MTlmODJhOGUwNDdhNzgxZWZjODJmN2U2M2FiMmFkZmFkMTVjMDY4ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQyNzcxMTQ0NDNjMjFmNTU3ZDRkNzJkZmYwMzI4ODUzNjI2Mjk2OTU1NzkzMjNjNTY4ZTY4MWQyMjE3ODkwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzAzYWM5YTU5YmZhM2E3YjAxYzQ4NTZkMjJiNGI3ZDU5ZDI1ZWVhYTMxZWRlMGNmMWZmOWZmODZmNjkyZTA3NCJ9"
         },
         {
-          "resource": "repo://service/publish.go#L152-L157",
+          "resource": "repo://service/publish.go#L149-L154",
           "version": "repo-lines-v1:sha256:26481528fdba01579ccbbe292d43453f1294e9e12ab80f283c96366c37008c75:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VjODlmODQ1NjY0NWQ3ODlhMThkZmRmNzI0NWRhMjU4NmRjMzM4NGI4YjU1MWE2ZGY5ZTViN2QwYTdhMDUzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWNhMmNmZjU3NDYxM2Q4OGUxMjIxNmYyYzQyNDA1OGM5ZmY1MjQ0YzEyYTZlNjljZGUzYmEwNGNjMmI4MTA1NyJ9"
         }
       ]
     },
     {
       "id": "claim_08580893b4684fbf90c968d630355ac6",
-      "statement": "Storage configuration is a runtime-mutable document (ShareConfig: mode, SMB/SFTP/Local params, PublicBase, FilesListen, Sample) persisted as the shareConfig key in the SQLite kv table; when the key is missing or unparseable, defaultShareConfig() rebuilds it from env (SHARE_MODE, SMB_*, SFTP_*, SHARE_LOCAL_DIR, PUBLIC_BASE, FILES_LISTEN, HEALTH_SAMPLE), so env-only legacy deployments keep working without a database row.",
+      "statement": "Storage configuration is a runtime-mutable document (ShareConfig: mode, SMB/SFTP/Local params, PublicBase, FilesListen, Sample) persisted as the shareConfig key in the SQLite kv table; when the key is missing or unparseable, loadShareConfig falls back to defaultShareConfig(), which rebuilds it from env (SHARE_MODE default smb, SMB_*, SFTP_* with SFTP_PATH default /volume1/WebEdit/rule-set, SHARE_LOCAL_DIR then legacy SHARE_DIR, PUBLIC_BASE, FILES_LISTEN, HEALTH_SAMPLE default rs-tg.srs), so env-only legacy deployments keep working without a database row.",
       "evidence": [
         {
-          "resource": "repo://service/db.go#L112-L131",
-          "version": "repo-lines-v1:sha256:4e88a4c6dc31f1441cdc0e1eecd651127a7606c4d7e6f75c5aa035da4fdd35fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlY2FiZjdhNWVmOWI1YmE5ZDJjODQ1OWVmYTc1ZWM1YWRmNmQ0YmQ2MzY5M2IxNWU5MWY5ZDk1MmQ4MWIyZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1YTU3ZDNkZjVjNjRkNTQxMDdjMjBlYzNlOWM2ZmY2ODhjOTZlMWRlMTA3YWU0YzY0MjQxNjUzNTlkOTFjZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxYTJmMjEyYjQ0NTFlMDQ3ZWM3ZTA2MzBkNzQ5MWZlYjcyYjBkMGFhMjg1NGJkMTFjM2YxODgwODljZWRlZjIifQ"
+          "resource": "repo://service/db.go#L91-L96",
+          "version": "repo-lines-v1:sha256:a53709fdb47c415835599d1093b26447e8530c5dd7396f8d4328f1136ec1e7d0:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmM0NWRlYmIxNWU4NWI0M2M1MGE4ZmViOWIxZTQxZGIwYzhiZWY3NTUyMTYyY2Y4YWE1NGRhMzJjYzJkOTY0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg3ZjNlN2YzNjI2Y2M3ZWMyZTU1N2M2ZDNjNjEzNjdjNjYzY2UzZmYzZDQwMzlkNDg4OTkyMDQ2ZDUxYjE2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTY1ZmMwYzhiMjE5MjY1YmY2ZjZiNmE0MDU4NGM1MjEwZTUyNDYxNjdhNmZmZTFmZTc0ZjE0NTFkZGViNGY5YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTgwNTYwZmEzZTBmZjljMDdmNWIxOWZiNjBkY2U5ZTAxYmMwOTRhMTE5NzE0ZTY2MmVjZWZhMTRlNDY3MDNkNiJ9"
         },
         {
           "resource": "repo://service/sharecfg.go#L155-L175",
           "version": "repo-lines-v1:sha256:aef9592d24a370927ffd8cdf1806f01e8efdcfc1474c5ac9f7f7a7d3370299ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NWFkYWVmNmIxNjk2MzRkNDk3YzM2ZmVkZDNlODhmYjE4ZmViZTBhYjk5N2RiN2RlNzk4NDg3YWQwZTA5MmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1OWRjNWM0NmIyZDY0NzRiYjhjYTVjZTE5ZjcwMWZkY2U5ODAyYTMxZjA3MmIwNzk2NTdlYmU3MzE2MTZlMGYifQ"
         },
         {
-          "resource": "repo://service/sharecfg.go#L77-L105",
-          "version": "repo-lines-v1:sha256:1b1868dc2cde8e4b08804cb8ae962153f49e7f63d0ce2cbe5b1e87c9d649e95d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkYmRhYjA3MmY4YmJiMDY2NzkxMTVmYmYyMTBjM2M3OTRjMzY5YmY4ODczMmFkNmE4YThmOTQ4OWJjNTBjYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlNGU5YjZjNWU2MmFjYzBlNmYzMjZkZTBjOGM0NGFhZWZkMjIwYTkwMzcwN2NlZTlmYWM4NzYxOTFiMzZlYTAifQ"
+          "resource": "repo://service/sharecfg.go#L32-L67",
+          "version": "repo-lines-v1:sha256:44b94f083cb2ff7e453fbd0137a80375f772ec461aee99d5ed904995d02c2a3e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5MTU0MzlkYjUyN2Y3YjZjZmQ1Y2MxYzQyZmQyZGQxNDM0ZjI3NTliNmUwZDA5ZDM4MjdjNmMyM2RkNjQ5ZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxNDU2ZDM5ZjZmYWExMjhmZGQ5NzU3NWY0ZDEwMjk2MWExZDYyNTY2NjczZGE0ZTNiZTk4MGMwM2E3ZTlkMzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5NWQ1Njg1NGRkNTlmMWExZjZkYjRhNTMwNTE5ZDYzZjJlYjA2OGMzZGM5MTFlOWI2OWE1Yjc2ZDNmNWM1ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3ZWMxOGJkZjEzYmU2N2VhMDcwMjI4ZDJlOGE0OWI5MTlhYWM3MTVhOWY0OWMzZWVkYWU1ZWI3Nzg5MTAzN2YifQ"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L79-L105",
+          "version": "repo-lines-v1:sha256:2f932bd7f95b72e90e8c93986d359c508cdaaf7fcd1de21352db216c4db3407e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4ZWZjZjZkODgzMzA3NDE2ODYyZDU3ZDRjNTgwOWJlMzA0MWYwMTJkYmJmOWY4ODNmOGZlYjRiZDE5OWQ5YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4NDRjYzlhMzZkYjQ2NzhlNGJiMzVmOTIxNjkxYjhjOWMyZjEwNjBlZDRjMTgxZDA5YmRiYzlmOWZiZjNkYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlNGU5YjZjNWU2MmFjYzBlNmYzMjZkZTBjOGM0NGFhZWZkMjIwYTkwMzcwN2NlZTlmYWM4NzYxOTFiMzZlYTAifQ"
         }
       ]
     },
@@ -141,7 +161,7 @@
       "statement": "The legacy /etc/vault-edit/share.json (path overridable via SHARE_CONFIG) is only a one-time migration source: migrateFromFiles imports it into the kv table on first startup only when the kv table has no shareConfig row, keeps the old file in place, and the database is authoritative afterwards.",
       "evidence": [
         {
-          "resource": "repo://service/db.go#L310-L332",
+          "resource": "repo://service/db.go#L651-L673",
           "version": "repo-lines-v1:sha256:795d3eeb72dded919f2a1bb2c4b35c0e02b40e52b26d07397f7f4dfb27ccae15:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYTZjZjVjZWUxYzk2YzZjMmUyOTQwMzM5YWMzZmU2YTI2ZjllYTc2NTA4MzZiMWJlMzIzYjIxZjRlYzkxYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYTFkNzkxNDgwOWUzNDk5ZDQ1NzNlOGJmZTU4MjZhZTA4MmVhMmUyYTE0ZGI3Y2MxNDE3MjU3N2M2YTczNWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmZWRiMmE5YmI5OWM5MDFkNzc2NzY0OTJiM2FjOTRmNzI2YmQzNDc5NGUxMjJiOTVmNjhhNGM5MTgzYjI0YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyN2NjYmExMDIwMjg5MzYyZGIzMWFkM2YzOTU2YTA2NjRkZjhhN2YzNGM0Y2YwYTFiZmU5ODViYjM4ZmFjZWEifQ"
         },
         {
@@ -152,33 +172,41 @@
     },
     {
       "id": "claim_2c19fd33ff81440187d62bce32c096fc",
-      "statement": "applyShareConfig is the shared install point for startup and config save: it normalizes and stores the config under shareCfgMu, then constructs the new backend and atomically replaces the global shareFS reference under shareFSMu; because all three backends connect lazily, dropping the old reference needs no explicit close and no restart, and in-flight operations finish on the old object.",
+      "statement": "applyShareConfig is the shared install point for startup and config save: it normalizes and stores the config under shareCfgMu, builds the new backend via shareFSFromConfig, atomically replaces the global shareFS reference under shareFSMu, then explicitly Closes the retired backend and clears the cached subscribe backend (closing it too) so it is rebuilt from the new config on next use. Because sessions are established lazily the swap needs no restart, and in-flight operations finish on the object they already captured.",
       "evidence": [
         {
-          "resource": "repo://service/main.go#L67-L71",
-          "version": "repo-lines-v1:sha256:bccba66e9cc50d5be1c95e75f18356bdf5618063b1b4542f25b643abe70d0024:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc1NTIzNzRiNmZkYTM5YzgyNDRjNmFiNjE1NzQyNGYxNTQwOTc2YzkzOTUxZDc1NTQxMDJiZDA4MmQxYzg0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmM5YmFjNDgxZjA3MTRmNzAyYmZlODk0MmQ4MzFjODRhN2VkZThhYjU0NzA3ZTlkMGJjMmE1NTUwNTVlMDNmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzkwNzM0ZjhjNmI3NWMyMzEzNWJmMWIzZDA5ODQ1OWQwMmEyNzg2OTRmY2I5NWQ2YjcxOTM5MTFhNmYzZTg4ZiJ9"
+          "resource": "repo://service/main.go#L102-L104",
+          "version": "repo-lines-v1:sha256:35265ef016c277a18eb8ca6feb505ebffe98b7b7f4ca4211b11e764cbbfaa283:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDI2ZmU4Nzg0OGFkZjk5NzBiNTJkNzA4YjE4NzY0NGE1OTJiOTc3OTk0MjcxYWM1MWRjYzRhOWE1YTg2YWU1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTk3OGQ2OGU3YjQwMDE2ZGM0NjM1ZTViYzkyOTk2NTgxZjBlNmY2ZTgzNzE3MjNmN2YzMjVjN2NhYWYzOTNlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGE2YWFkY2EzZjllYzg0N2ZhOGQ5MDgwNjhjYWUyNWEyMWFjMTU2MDIyMjBlN2UxYzQ2NjFhZjI3ODZhNTVkZCJ9"
         },
         {
-          "resource": "repo://service/sharecfg.go#L189-L203",
-          "version": "repo-lines-v1:sha256:2b717d5944abdb24569f9abb5c3fb1d7911217af4be2200be51f95d4ba2f9e36:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4MjI3MzE0OTQ3MGVhMjRhNGNhNTcwZDhlZGRjZGU1YmM5MzdiYmQ2YjdlNWQ0OTA4ZDgyZWU5ZDg0ZTc4OTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5NzQ1ZjI1ODU0NjkwMzk5YmI3NGNmZWM2YjBjMWYzNjkyNWNmOWI1ZTA4OTRiMWJmZDJkODYzNGJhNzI1ZmEifQ"
+          "resource": "repo://service/sharecfg.go#L139-L154",
+          "version": "repo-lines-v1:sha256:3b3437791c9966c9f7aaf9e0aa0080b78239bf0fe3bbc14d00ef2f096e8af6c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhOTFlMzgyNmY1NTlhNjEzYTNlZGI2MGNjNjk2YjFmZDYyNjgwYjEyZWIxYWM1NjIxNjhhOWZlNzdmYzA2Y2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiMDQ1ZDQzZTU1YjFmZjE5MzNlOTEzOWVmNTQwZGJmOTM5NGExMmM5OWExYjJmMjkzZmE1MmVjZWMwMmQ3MWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwNGQxMjFmYWUyYzJlZWFiOWZiZjM4MjA4ZmUzZDgyZTBmZjAzMmVhNWQ2ODg5ODI1ZWVjZjZlMDY4OWQ2MjMifQ"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L282-L306",
+          "version": "repo-lines-v1:sha256:a851d0f358754310c280e117dca902ccfb19402829caa735fb6f940722e7d675:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmYjQ5NjVkNjc5MDhlZWNiYzY5NWE4MDVjNDJmMTBlZjA5N2FlNmQ4OTZkZjVmY2RlMzQzODk0YzA5NjZkZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1MDkwZjdkM2I0YmZiOTQ0YjQ0MzcyZWViMzNkOWNkY2QyNTY3NzE1M2RjMThlYmZiY2JlOTQ0ZDY1YjAzMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3YzJmNjgyMjg4Njg0OWIwNDI5NDNmOTEzZDAzMWMwNDI5MzY5YmY3YWRlZWQ2OGFlMmNhM2RmNmM2ODdmYzEifQ"
         }
       ]
     },
     {
       "id": "claim_09129af400a3402a982e0451529b7b5d",
-      "statement": "sharecfg.go exposes four storage endpoints on :9099: GET /share/config returns publicMasked output (passwords reduced to passSet booleans, never echoed; handler-level open but behind the site-wide loginGate), POST /share/config (routerAuth) applies keepStoredPasswords (blank password = keep stored value), saves to SQLite, hot-swaps ShareFS, hot-restarts the file listener, and returns an immediate List probe as fileOK/files/fileError; POST /share/probe (routerAuth) runs probeShare against a candidate config built by shareFSFromConfig without persisting; POST /share/import (routerAuth) copies rsFileRe-matching bucket files from the current share into cfg.Local.Dir as preparation for switching to local mode (502 on read failure, 500 on write failure, no partial rollback).",
+      "statement": "sharecfg.go exposes four storage endpoints on :9099: GET /share/config returns publicMasked output (passwords reduced to passSet booleans, never echoed; the SFTP key path is shown, never its contents; plus the active db file) with no handler-level auth but behind the site-wide loginGate; POST /share/config (routerAuth) applies keepStoredPasswords (blank password = keep stored value), saves to SQLite, hot-swaps ShareFS, hot-restarts the file listener, and returns an immediate List probe as fileOK/files/fileError; POST /share/probe (routerAuth) runs probeShare against a candidate backend built by shareFSFromConfig without persisting and closes it afterwards; POST /share/import (routerAuth) MkdirAlls cfg.Local.Dir then copies rsFileRe-matching bucket files from the current share as preparation for local mode (502 on read failure, 500 on mkdir/write failure, no partial rollback).",
       "evidence": [
         {
-          "resource": "repo://service/equivalence_test.go#L128-L146",
-          "version": "repo-lines-v1:sha256:76e662393c9023d8f61e0153bf09f425b682f6d914da45270d79dd201f627d2f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ODk2ZGJkZDNmMWJiZTFjODQwYTFhZWMwZTUwNTI5NTNhMTdkNzYyYmI3YmQxMmZhYzNkNjJmMjk5ZjU5NGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNDA1YzkxNjZlZTY5ZjFjZTE2ZmQyOTQ1Y2JjM2Y5MmQ2NjA1MjBlYzA3MGE3ZjFiYjFjN2MwZDk0YjU1N2YifQ"
+          "resource": "repo://service/login.go#L198-L213",
+          "version": "repo-lines-v1:sha256:759d395c4e356e695671c164813b6b38aac63b2e156de4765a47057e52fe7c54:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5OWM2ZjNjZjZjNDkwZGExNTMzNWY2YzA3ZjgwOWI3OGZlZTk2ZGNmZmNmOTE0OTkxNzE3NWZkYzdlMGViY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YTliNWU5MDE5YzhkYjg3ODNlYzljM2ZlYmIwYTJjOTg2MmY2MWEwNWMzMDhmZTg5NWU0YTliZWQwM2VkYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Mjk0OGVlMDdlZjY2Mjc4MDRiNDNlMDYxMTExYTg2OGQ2MzRmOGMwNWFkNzliOGRjZWI5YzExMjEwMWU2NjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkNTRhZjUzOTU0ZTc1NDUyZGVkODI1YTMwMTJmYWUxNTg0NDhhODM0ZTdlY2EwMjlkMzAyMGI2Njk4ZDljNGQifQ"
         },
         {
-          "resource": "repo://service/login.go#L190-L202",
-          "version": "repo-lines-v1:sha256:6510bba46983c052594f3304906419ad28337fcca7bf50f250d089cd07ac8b6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5OWM2ZjNjZjZjNDkwZGExNTMzNWY2YzA3ZjgwOWI3OGZlZTk2ZGNmZmNmOTE0OTkxNzE3NWZkYzdlMGViY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMzE0NTFkYjBiMWY4ZWUyNDgzNzRjZmI2NTg3Y2Q3ODQ4Mjk2MTA5OTExNzhkY2QwNDBkMzgwZGQ0ZTFlM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Mjk0OGVlMDdlZjY2Mjc4MDRiNDNlMDYxMTExYTg2OGQ2MzRmOGMwNWFkNzliOGRjZWI5YzExMjEwMWU2NjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyY2IxNzIzMWI2MTQxZmUyMWIzZDI1YTk4MGJhMmY0MDJmYWViMjg2MjY0N2FlZjEyMjc2MDZmMTQxNjc0ZmYifQ"
+          "resource": "repo://service/router_http.go#L67-L86",
+          "version": "repo-lines-v1:sha256:776a53dc702ecc60f12165654492202ba648ff6607747d18cae835a66f0b6a76:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyOWFkNzE0OWZlM2IwMzg4YjM5YWU4NWU4ZDA0YmNjY2Y0M2IxZGE5MDBmOTI0OThjMzQ0MjliZTQxMmUwY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2MTYzZmQxMDBmNTkyNjIzMWY5ZWYyMDBmNWQ4YWRmMDdiOTQ2ZThhMzI4OGM2YWEyZDA0NjRmMTkyYWQyNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2YWRlZTUzZjAwZmQwM2Y5ZThlNjIwNGYyNDkwOTZmNzQ0ZGZhM2QzNTViMjZlMjczZWRkYTZiYjViZDMxZWIifQ"
         },
         {
-          "resource": "repo://service/sharecfg.go#L239-L356",
-          "version": "repo-lines-v1:sha256:2d03d74655db3be47db49c99c9e34e023d846fde6239b4274c021697c60ffd9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkMDhlZDlhZmNhN2ZmYmUxMTQwZTY1ZTM5NWZlZTZiYjQ5NTRlYWIzMGRhMmVmNTUwOGY4NTE1YTk0OGRhODM5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI2Y2UxOWU4NGFhYjAyNjZjODZkZGZhNGFmZmExYTMwNjliOGRkNjc2ZWU1YzQwOTQxYzAzMmNjMmVhNTRlYTllIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://service/sharecfg.go#L321-L339",
+          "version": "repo-lines-v1:sha256:45e6c62a15cdc090025c93343eb68290dfd21fea04bd6ff8dd4d89966e5e3549:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5ZjVlMzU1YmJkNzVkZGUxNGM5NTQ5MjMyMGFjMDE4ODI3NmI3YWRmZGYyMDkwYTFkMmI5NGRjYmIxZThhMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiMDQ1ZDQzZTU1YjFmZjE5MzNlOTEzOWVmNTQwZGJmOTM5NGExMmM5OWExYjJmMjkzZmE1MmVjZWMwMmQ3MWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjZTE5ZTg0YWFiMDI2NmM4NmRkZmE0YWZmYTFhMzA2OWI4ZGQ2NzZlZTVjNDA5NDFjMDMyY2MyZWE1NGVhOWUifQ"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L342-L459",
+          "version": "repo-lines-v1:sha256:5c3fbaeb6b35eb7a3565c20655c0d98a14cb14db9ff54a23f3b61a201ab5f0d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5MmQ2ZjkyNTcyNDZiMDNhYWEyZDAyODk0Nzc2ZDNhZDJiODM2NDgyYTQzZTVhN2I4ZWJjYWE2MTQxNDYyOTI1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -187,26 +215,30 @@
       "statement": "keepStoredPasswords is the shared masking contract for both POST /share/config and POST /share/probe: empty SMB/SFTP password fields mean 'reuse the stored value', which is what makes a masked round-trip save unable to wipe NAS credentials; TestKeepStoredPasswords pins both directions.",
       "evidence": [
         {
-          "resource": "repo://service/equivalence_test.go#L128-L146",
+          "resource": "repo://service/equivalence_test.go#L129-L147",
           "version": "repo-lines-v1:sha256:76e662393c9023d8f61e0153bf09f425b682f6d914da45270d79dd201f627d2f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ODk2ZGJkZDNmMWJiZTFjODQwYTFhZWMwZTUwNTI5NTNhMTdkNzYyYmI3YmQxMmZhYzNkNjJmMjk5ZjU5NGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNDA1YzkxNjZlZTY5ZjFjZTE2ZmQyOTQ1Y2JjM2Y5MmQ2NjA1MjBlYzA3MGE3ZjFiYjFjN2MwZDk0YjU1N2YifQ"
         },
         {
-          "resource": "repo://service/sharecfg.go#L207-L216",
+          "resource": "repo://service/sharecfg.go#L311-L320",
           "version": "repo-lines-v1:sha256:d5b9817d46b36503a0dc07f86b65734d1e7d07e07daeacb2fa814b89e568da6e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2NjE2MDM3ODgxNGRhOWYzZDYxYTY5YmRmMTYzOGI3YWUyMzMwMWQ2ZWU1NDllZjJkMDRkMDI2MjFkYTA3YTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5NzQ1ZjI1ODU0NjkwMzk5YmI3NGNmZWM2YjBjMWYzNjkyNWNmOWI1ZTA4OTRiMWJmZDJkODYzNGJhNzI1ZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzZDkxZTA3OGNmM2U0ZDlkZGZjZDNlZDlhODEwMThmYzk1ZWY0NGFjMjI4OWIyYmRmNjdkOWEzMzg4OGE1ZjYifQ"
         }
       ]
     },
     {
       "id": "claim_327c1a220ca748b38a27cb63027a4198",
-      "statement": "probeShare is the shared health function behind both GET /share/health (current config) and POST /share/probe (candidate config): it checks the file channel (Describe as mode, List for file count, Stat of the sample bucket — default rs-tg.srs — for size and mtime) and the public read path (GET PUBLIC_BASE/rule-set/<sample> with a nanosecond cache-busting probe parameter through a dedicated 8s client, body capped at 1MB, ok requires status 200 and non-empty body), reporting ok only when both pass; it is unrelated to router sing-box configuration and scripts/check.sh consumes it.",
+      "statement": "probeShare is the shared health function behind both GET /share/health (current config, plus mode/localDir) and POST /share/probe (candidate config): it checks the file channel (Describe as mode, List for file count, Stat of the sample bucket — default rs-tg.srs — for size and mtime) and the public read path (GET PUBLIC_BASE/<sample> with a nanosecond cache-busting probe parameter through a dedicated 8s healthClient, body capped at 1MB, ok requires status 200 and non-empty body), reporting ok only when both pass; it is unrelated to router sing-box configuration and scripts/check.sh dumps its file+http parts as the bucket-channel section.",
       "evidence": [
         {
-          "resource": "repo://scripts/check.sh#L38-L47",
-          "version": "repo-lines-v1:sha256:aa4868f4418bc4f74980219cdae5b8c30e44e7cbf994c4b26c28fe6619fbb568:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2Y2E2MWNlNzZiMjM2ZTcyZGY0OTdiM2IxNjAyNjYxYjc0NWI3MTgzNTNkODA2NTBlZGI1OWRiOTRmMjkyYmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiODNhOTFkNzQ4MjFmMDg1MWVjNmQ3NWVlMDk4NDFmN2E3ODA0ZDJmZDgwMzYwMWYyMjcwYTY3NzdhODliOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyMjBjYjFjYzNlYmNhNzI1ZWUzMGEyNDIzYmZkNmY5NzcwMWU2NGJiN2JjMmEyMjI4ZGQyZTQ2N2UxNzQxMTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3MTNkMDNhYzY4ZGIwOWI5MmUwZGQxYWIzMTg0NTk0NWM5N2QwMmZhZGQ1NWVkZTNjYzhkZjhkYWI3NDg4NjkifQ"
+          "resource": "repo://scripts/check.sh#L52-L64",
+          "version": "repo-lines-v1:sha256:911820423e294aeec657f71e54126a26cbbf6b599d67edd7ccaa2c3d2b724640:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MzA3Yzk1NWM3YTMxNGI0N2Q0MTU5ZTg4NGVlMWU1MzZlMjEzMTg3OWQ4ZTUwZjBlZTUzZjQ2YmQ4YjI5NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiODNhOTFkNzQ4MjFmMDg1MWVjNmQ3NWVlMDk4NDFmN2E3ODA0ZDJmZDgwMzYwMWYyMjcwYTY3NzdhODliOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0NzYzYzBjZmM5NjA2OWViMDU5YTdlNGJhODNjM2JkMDY3NTBkMzE3ZWE2YmMzZDUxMDA2ZTIxNzhlM2UyOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDk0YzlmNTE5NDZhYzJlODkzYjc4NDhlYTNjODExMTc0ODhmMTU0ZjI0NjA3YzUwZWRmNDJiMjI0MGMwMDkifQ"
         },
         {
-          "resource": "repo://service/share_health.go#L24-L106",
-          "version": "repo-lines-v1:sha256:a41c88c2d559a456c010fe61091654550f981e27fef4e653f2742f8b0860c329:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZGRhZjJkMmFkNWQ2M2RiMTMxNTBmYmI4ZGU4NjVhNWVmMTJhYWMzMmNhNmNjMWJkMzgxZDYxMTliMWE0ZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxNGQ3MTYxODYyM2IyZDRjZjM5MTllOTZmYzdhNTliOTQzM2QzZjU4NmNkOWU2YjFkNTBhNDFjMjc4ZThkMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiZjU2YTA5YTg4ODViN2ZkNDU0MjI4MzgwYWVkNjY4ZDhjNWNkYTJlYWMwZDNhNDg3MDM3NzRiZWY3ZDFlYWEifQ"
+          "resource": "repo://service/share_health.go#L113-L124",
+          "version": "repo-lines-v1:sha256:bc40abf4452385a2fa43f6f029eabbab2756eaff5fb15aec2ff45e0e6f6550be:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNTJkYTc3NjhjYTE4ZDQxMGNjYTE4MmVlOTJlNWZkYmFmZjg5OTVlYmJlNjMzOTE0NWJhYmIwNGMyOGFkZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/share_health.go#L24-L108",
+          "version": "repo-lines-v1:sha256:b065e39477a5a1961cee2b796c2734340946f7ee53482285d59277504ac79846:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZGRhZjJkMmFkNWQ2M2RiMTMxNTBmYmI4ZGU4NjVhNWVmMTJhYWMzMmNhNmNjMWJkMzgxZDYxMTliMWE0ZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiOWUyMTM4MTJiMjY1YmZlZGEwNDZhMDc4NWM2YTUwMjM4MGJlMTE2MmJiYWQ1NTRiYTM2Y2UwN2IxMzhlNTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxNGQ3MTYxODYyM2IyZDRjZjM5MTllOTZmYzdhNTliOTQzM2QzZjU4NmNkOWU2YjFkNTBhNDFjMjc4ZThkMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjN2U0NTNhYmFmNWE0NTI5ZjlmZjNkYzFlMWUxNDEzMmI4ODJiMmNkOTE2MDIxMzVlMzdhYWEyODgxYjA5ZmQifQ"
         }
       ]
     },
@@ -215,30 +247,34 @@
       "statement": "GET /share/health and GET /share/config have no handler-level auth (read-only, secret-free, deliberately same level as each other so the top-bar dot and gear never 401), but both sit behind :9099's site-wide loginGate, which admits requests with a session cookie or a correct X-Vault-Key header; the :9098 file port is entirely outside that gate.",
       "evidence": [
         {
-          "resource": "repo://service/login.go#L190-L202",
+          "resource": "repo://service/login.go#L198-L210",
           "version": "repo-lines-v1:sha256:6510bba46983c052594f3304906419ad28337fcca7bf50f250d089cd07ac8b6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5OWM2ZjNjZjZjNDkwZGExNTMzNWY2YzA3ZjgwOWI3OGZlZTk2ZGNmZmNmOTE0OTkxNzE3NWZkYzdlMGViY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMzE0NTFkYjBiMWY4ZWUyNDgzNzRjZmI2NTg3Y2Q3ODQ4Mjk2MTA5OTExNzhkY2QwNDBkMzgwZGQ0ZTFlM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3Mjk0OGVlMDdlZjY2Mjc4MDRiNDNlMDYxMTExYTg2OGQ2MzRmOGMwNWFkNzliOGRjZWI5YzExMjEwMWU2NjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyY2IxNzIzMWI2MTQxZmUyMWIzZDI1YTk4MGJhMmY0MDJmYWViMjg2MjY0N2FlZjEyMjc2MDZmMTQxNjc0ZmYifQ"
         },
         {
-          "resource": "repo://service/share_health.go#L107-L118",
+          "resource": "repo://service/share_health.go#L113-L124",
           "version": "repo-lines-v1:sha256:bc40abf4452385a2fa43f6f029eabbab2756eaff5fb15aec2ff45e0e6f6550be:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNTJkYTc3NjhjYTE4ZDQxMGNjYTE4MmVlOTJlNWZkYmFmZjg5OTVlYmJlNjMzOTE0NWJhYmIwNGMyOGFkZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://service/sharecfg.go#L239-L247",
+          "resource": "repo://service/sharecfg.go#L343-L351",
           "version": "repo-lines-v1:sha256:da992424d4d3826a6790675280cf56a84422460af0306c7c9e67dfd3103def58:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDA4ZWQ5YWZjYTdmZmJlMTE0MGU2NWUzOTVmZWU2YmI0OTU0ZWFiMzBkYTJlZjU1MDhmODUxNWE5NDhkYTgzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmNlMTllODRhYWIwMjY2Yzg2ZGRmYTRhZmZhMWEzMDY5YjhkZDY3NmVlNWM0MDk0MWMwMzJjYzJlYTU0ZWE5ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmRmYjFkOTgyYTc5YzlkODFhMzllOWU4NTkwOTQzNGNjNmI0MTBjNGNkZWI1MGJiODYyMDBkOGQ3MmQ0NTc4YSJ9"
         }
       ]
     },
     {
       "id": "claim_421665ac68014aea807c7d71fc216c49",
-      "statement": "files_server.go runs a second deliberately minimal HTTP listener (default :9098 from FILES_LISTEN/config filesListen) mounting only GET/HEAD /rule-set/<bucket>.{json,srs} (rsFileRe whitelist, Access-Control-Allow-Origin: *, plain-text errors), GET /health (ok = List success plus file count), and a 404 for everything else — the implementation of 'files outward, console inward': external reverse proxies expose only 9098 while :9099 with /edit, /router/* and /publish stays internal.",
+      "statement": "files_server.go runs a second deliberately minimal HTTP listener (default :9098 from FILES_LISTEN/config filesListen) mounting only GET/HEAD /rule-set/<bucket>.{json,srs} (rsFileRe whitelist, Access-Control-Allow-Origin: *, plain-text errors), GET/HEAD /subscribe/<name>.json (exact single-segment name validated by validSubscribeName, read from the subscribe backend, CORS open), and GET /health (ok = List success, role files, file count) — every other path 404s so /edit, /router/* and /publish are unreachable there. This is the implementation of 'files outward, console inward': reverse proxies expose only 9098 while :9099 stays internal.",
       "evidence": [
         {
-          "resource": "repo://docker-compose.yml#L18-L27",
-          "version": "repo-lines-v1:sha256:211f27a20c0a4f0435445b1d8d5c0b3667d349afdac0f6ec1716e651200544c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlMTRmNDA5NjMxNDAyZDBlYjEwNzZmNGI4MGRlMjVkNWNkODMwZGQ0YjcxY2U2M2Q3N2JkYjViMWYxNGFiNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMjgwYWVkNmQ3YmJlZGZjOTA0MzdlM2ZhYjAyODVjOTQ1N2JjZjMyY2I3YWEzMDJmYTllOTYxZGM5NzQwZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4YTJlNDZhYTUzMGZmY2MxNDUwNDc0MGUxZGM3ZGM1ODA0NDFlNTU3ZGE2NzI4ZjBmNDQ0MDc3NzBmYmJlMTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiOWU5OGJhMjAxZDM2ZWNiMDJmMjI1ZWFiOGZkZTZjMWU3ZWMwNDk3ZGQ0NTBiZWNhZmJjMzVmY2M5YjAxZmUifQ"
+          "resource": "repo://docker-compose.yml#L18-L26",
+          "version": "repo-lines-v1:sha256:bf88e0209a4c5c024dab1d79eb41c24b919d8b1c1855b46f66e2cbb35f565f8b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWUxNGY0MDk2MzE0MDJkMGViMTA3NmY0YjgwZGUyNWQ1Y2Q4MzBkZDRiNzFjZTYzZDc3YmRiNWIxZjE0YWI1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVjZmVhM2NkNWU5ODhhN2UzZWExMDVlY2M0YjI3MTM0MWFhMjllZDNjNDdhYTk5ZTkwMmIyNTY5OWY0OWNiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzhhMmU0NmFhNTMwZmZjYzE0NTA0NzQwZTFkYzdkYzU4MDQ0MWU1NTdkYTY3MjhmMGY0NDQwNzc3MGZiYmUxNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGFjNzhlYzlmOWE1OWJjYTFiMjViNGQzYTA5ODE0OWJlZjBjYjg2OTVjZTFjOGQ3YWIwMTgwYzI3YjE4MjRlNyJ9"
         },
         {
-          "resource": "repo://service/files_server.go#L1-L83",
-          "version": "repo-lines-v1:sha256:653e07a6d72521860f496431cd1ed79e3f2ade0c945874d635b83e43f029e41f:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWQwMzZjYmJmM2RmNDZlMjA0NTA3MWUwODIyNDVlY2UyMDRjN2Y1M2VjZjBhNGUwMjJiZmY5YmIyMjhmNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxOTllODhmYjcxMzU1NmM0Zjg2OGYzZjRmNjllNWQxYzI1YTRhODkxMDAyNGViMTA3YTFiYWE3MmI4YTY3YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2Y2ViOGRiMDkwNzM3NjU4YmZkYTY3YTVlYTRlODg5MDYyYmMwNTI3ZTdjOWRlY2FlZWQ2YWFkNDRkYmU2Y2YifQ"
+          "resource": "repo://service/files_server.go#L1-L20",
+          "version": "repo-lines-v1:sha256:818ac57dbf930803edd45f79bddde7a5acddfe5298d01a9ce4038a49fcbd499b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWQwMzZjYmJmM2RmNDZlMjA0NTA3MWUwODIyNDVlY2UyMDRjN2Y1M2VjZjBhNGUwMjJiZmY5YmIyMjhmNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkMzIxZDI3ODc2OWZiMzJjN2M2ODIwZTFjOTkyZWJiNTNiMDRlMzlkZWYwZjE1OGNiZjFkODRlMjdkMzRjMTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmYzIzODdjM2RkODAyNTgxMjdlMjU4Mjc0NWYwOWVmOWFmZjUzODUzZjMzZjQxMzA0YjlmZDVmODdhYTVmY2EifQ"
+        },
+        {
+          "resource": "repo://service/files_server.go#L42-L110",
+          "version": "repo-lines-v1:sha256:7912e5ecc521d7ca71e87c6ef39a3d435acc22a02500ef104ad4f85d1fec0905:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0MDFiNjI5Mzg0YzY0YmJlZmRkM2ZjMDM2ZjM3ZTY5NmZhMDQzZjg3MDNmNGFkOTBlYzUxOGVjYjUzNDc4NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MzM1YjlkOTE2MGVjMGVlNWRlOGJmNTJlOTc2NzVlNDNmZWIwN2FlMzRhYTgxZDA5NjQ0MzE4ZDg0NmE0NTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5NDUxNTE4OWI0MmM1YTI2N2RlM2Y2OWRhZTM0MzM0ODllMjFlODM4Y2Q0OGQ2MDBiM2FjMjQ5MTk3MDMwZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NjZkOWM0MzQ0ZjU5MzYxMDNiNzNjYjY0NjJhNGIzZjcwYjYzYjA4MDA2OTc0MGNhZGYyZTkyMTU4NzFmMzYifQ"
         }
       ]
     },
@@ -251,60 +287,118 @@
           "version": "repo-lines-v1:sha256:73338165a241860b20c8c2b78bb832bea7b69033b050f510e7cd0f135877e6a1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjYTc0Zjk5MWY0NGMzZjdmMzZkMzFmNjhmNWVjNDc3ZDMwMmIwYzM5NGYzNmI4YWUwMDg1MTlkOTNjNzMxMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMGE5ZGNjOGM4MDJjMjQyZWIzNWUyNWFhNGI1NmNlM2I4MzVkZDhiY2MzNjNmNWU0NzdlMjU0MDVkNWU1MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkNWRlNjczOTBjZTMyYmZmZWYwZGU5NjRjMWM3MjAwOTk1ZDY4Y2EzZWVjYWRlYjNkZDA5Yjg3MmE1NGViNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjMGYzOGFiOTdmMDMxNjQ5ODAxMmY0YzA4ZGY0Njk1MjU2MDExMGI0OTAyZWFmNzQzOWEyMzU1YzUzOTJjZTEifQ"
         },
         {
-          "resource": "repo://service/files_server.go#L43-L62",
+          "resource": "repo://service/files_server.go#L44-L63",
           "version": "repo-lines-v1:sha256:460616e1dfae902196dd39b6ec61fa5c0e5025c37c077e19b4b21a08ea64bf10:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3MDU3NDk3YWMxYzQ2OTYxNzRkNTY1NTJhNGUwODk3NmI2Mzk5ZjFhMTFhYTljZjdmMTM2MjMwMjYyMWUyZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmMzNlZTZjYmE1YTJmMjc4MGE2ODNhNGVmZGQ4NDZiNGNkZjM4MDNlOWMyZGJhOGJjOTQwNmEwZTYyY2FjMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5YTBhMTA4NmNmM2I3NTAxMzUzYzVhOWRhY2E3ZDdiMmY1OThiYzBlN2Q5ZGE4MTVmNTRkNTM0ZTNhNWRjNjAifQ"
         }
       ]
     },
     {
       "id": "claim_ac82ef5b12eb4cbd88215b6f47144ef3",
-      "statement": "filesSrv.apply(addr) hot-restarts the read-only listener without restarting the service: unchanged address with a live server is a no-op, otherwise the old listener is gracefully shut down within 3s and the new address bound; an empty addr disables the port, and a bind failure returns an error that callers only log, leaving the main service unaffected; it is invoked at startup with cfg.FilesListen and on every POST /share/config save.",
+      "statement": "filesSrv.apply(addr) hot-restarts the read-only listener without restarting the service: unchanged address with a live server is a no-op, otherwise the old listener is gracefully shut down within 3s and the new address bound with a fresh filesMux; an empty addr disables the port, and a bind failure returns an error that callers only log, leaving the main service unaffected; it is invoked at startup with cfg.FilesListen and on every POST /share/config save, and filesSrv.current() feeds the address back through GET /health.",
       "evidence": [
         {
-          "resource": "repo://service/files_server.go#L84-L126",
-          "version": "repo-lines-v1:sha256:312a7ddcecea45b7fee4ecc6e23ce68dc8ec84d7e3b24ffeccf01a306ffa53de:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkN2VhYTcyNzQ3MzU2OTcyMGRhNzYxOWZkZmRhMGQwZWU4ODQ1MDdhNjY2NDljMWUwNDUzNjcwMDYxNzk0YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4NjZkOWM0MzQ0ZjU5MzYxMDNiNzNjYjY0NjJhNGIzZjcwYjYzYjA4MDA2OTc0MGNhZGYyZTkyMTU4NzFmMzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://service/files_server.go#L113-L161",
+          "version": "repo-lines-v1:sha256:29350415eb40c5d2ef4e0a60f0254c68c05f0faab96dc336f4cb3c538415200e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxOTllODhmYjcxMzU1NmM0Zjg2OGYzZjRmNjllNWQxYzI1YTRhODkxMDAyNGViMTA3YTFiYWE3MmI4YTY3YzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0NmM4Y2YxYzdkODRmYmY4MWU3YTQ1NDYzZDAzMGMxZTkyOTM1ZmE1MGJjYWZmYjMwMDg5Y2Y1ZjY0YTJkOWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://service/sharecfg.go#L272-L280",
-          "version": "repo-lines-v1:sha256:4434bfce5e4351509b7b25d44268b615beff36b8148c666e5ba399845931e6d5:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkwMTczZmUwZjZkNzE4NGJkMmI4MWJlOWFmYjJkMDQ0MjA3MzZkNDQ0NmZkODFmZGEwOWRhMmZmNzlmOGI0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMyMGRhMzc3NGZlMjAzNzkwMjFiZGY0MjEzOWUzZTVhOGZjY2YyYThjMjg2NDdmYjhjYWMyMzM3Mjk2YTA5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTJmNjExMGU3MjhjZThlMTZjYzBhNWUzN2M1MmQyOGNlNzE5MmQ2ZTg3N2Q2NWQ0YTkwMTU0NThiNjM0YmVmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU1MzZjYjNhNDFjYWQxNmQ1OTQxZTZjZDVkMmU1NmU5OGM4ZGMyYjc2YjM5YjgyNjAxZDFjOWZjNzQ4OTE5NCJ9"
+          "resource": "repo://service/main.go#L105-L108",
+          "version": "repo-lines-v1:sha256:8bd21f496dc63260833b80bfea390ccb125afb19abad3a6634b1c02d0b307a49:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc1NTIzNzRiNmZkYTM5YzgyNDRjNmFiNjE1NzQyNGYxNTQwOTc2YzkzOTUxZDc1NTQxMDJiZDA4MmQxYzg0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzUyNjVlZjAxNmMyNzdhMThlYjhjYTZmZWI1MDVlYmZmZTk4YjdiN2Y0Y2E0MjExYjExZTc2NGNiYmZhYTI4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWQ3MzZiZmNkNGZiNzg1ZWMzMmY3Y2Q4ZTFkZGRhMWRjY2IzOTc4ZTYxYjBlMGM2YjllOWE4Mjg5MGE0NDk2YSJ9"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L374-L377",
+          "version": "repo-lines-v1:sha256:74240cafcbd9c212e0c5541d690e18911242fc6795b4f8c74f1a6c394814917c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRhOTc0ZTIwM2MzYmY2MWI1MDVjZjkzZWFmMWRlZGU4ZDNjNDY5Njg5N2UyNTYwZThmNWQ2YjdmMTI0NTNlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTUwY2YwNDAwZjk1OTFiNjg1MDg2NDcyZjZmNmRhMWYzNDEzZTc0NzNkNzQwZGQyZmEyYjAyMTVkYTk3NDA0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWQ3Yzc2YzY5MTJhNzliNjNmMzVmMjFlOTA5NWNmNjgyY2EyNDYxMTZiOGE4YzBlZGJiOTM3MjVlMzQ3OTliZCJ9"
         }
       ]
     },
     {
       "id": "claim_c069a7fa51564d6591151cc88f13ad20",
-      "statement": "The console wires the hot-config path through ShareHealthService: it polls GET /share/health every 30 seconds as the top-bar status-dot source (click re-probes immediately), and the share-config gear dialog loads the masked config, probes candidates, imports to local, and saves — all with an X-Vault-Key header — then triggers an immediate re-probe when the dialog closes with changed=true.",
+      "statement": "The console wires the hot-config path through ShareHealthService: App.start() polls GET /share/health every 30 seconds (skipped while document.hidden) as the top-bar status-dot source, clicking the dot re-probes immediately, and the share-config gear dialog loads the masked config, probes candidates, imports to local and saves — every config call carrying an X-Vault-Key header from BackendsService.vaultHeaders except the plain health poll — then emits changed=true so App triggers an immediate re-probe when the dialog closes.",
       "evidence": [
         {
-          "resource": "repo://web/console/src/app/app.ts#L116-L135",
-          "version": "repo-lines-v1:sha256:c2d95d03660a6dd194dc4d78ca2f12e1add0e84116568cb36bfa280b0966d353:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNmY1MDg0YWMzOTcwNGFhN2MzNmFlNDg2NmY1ZGFhZWYyMmM1MTJiNTM3MmJkZTcwMzg4NTdiNzAyYzQ0YmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzZDA5MzQ3YWZlYTViYWNkYTQyNTViYTE2MDY5YzIxNmRmZmU1MzJlOWY2NTdkNDZlNjQ0MGE5ZjIzNzNiMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjODMwZjljNDY4Mjk1MzFjMjI1YTRhNzQ2YTgzMmExY2ZlMjYzZmU4ODU5NjIwNGU3YTI2YTg2ZDM0OTMwODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiYWJlYTNjYjRhYmQ0ZjIwOTZmYTg4NjQ2ZmNmMmRlYzQwYzBkMjcxMGZmNzJkOTE4MGViZTZkZGUxNTM2OWIifQ"
+          "resource": "repo://web/console/src/app/app.ts#L110-L162",
+          "version": "repo-lines-v1:sha256:f64b4db891e061f5b4668c036ab8ff2b26394ed613b4c2af7e081c3068d2ea5c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxYTZmN2NlNDgzOWRiNjcyNjMxZTAwNzg5ODRlMDNjZWRlZDc5OWQxOTBjZDEyOTRiNGQxNWI1MGQxNGE2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmMTI0Y2Q1MjMxZjBhYzYyYTc0OWM1NTFlNDAyZDA4MWE1ZGY0ZDRiNGU0Y2Y5MDY3YjdjZmRkZjMxNmJiYmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0MDA0NWRiM2RhOTI0YjJmNjFkNGRjNGYyZmUyYzZiMjAwYjJkZGJhNDJmNGY4OWNlNTUyMTliYzg5ZWMwOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzMGQzZWYzYzljNmE5MWM3N2VlNzVmNjg2MGY5MGRkN2VhYjEyMTBlNTViZjZmNGRjZTBmNTMyYzgwYzU0OTkifQ"
         },
         {
-          "resource": "repo://web/console/src/app/share-health.service.ts#L79-L152",
-          "version": "repo-lines-v1:sha256:50010fdf50bc784293649c727bbcb6b8f8d057a9be8213ea7418cb50ff8eb062:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Nzc5ZDFlZjYxZjM1ZWEyNDI3MThhMmY4N2E5NmFkMjc5MTJkMDRlMTc2NmI5ZTIyNThiNGQ4MWE3MDU1N2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjYjJhOWUwZWVhM2QwZWNkZmZiZWZjMDkxOGUzN2JkYzg1MzQ3OTNkNDNlMGExYjkyZjJkYmRjZTViYmE5MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3MGEzNzQ5NWZjYjI2ZDRkM2I3ZTY2NGJkNzdlMGQxYWJhYjc1YWQ2NzY1MDI0MzU5NWEwNzU2MDU3NWI0YjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkYWIxOGIwN2YzMGRlNmE0OTNlODkyYmQ2NGU0MjMxYjI4MTkxNzJlMGIzMDc0YjBhOTBkOTgwYjBhNWQ2ZDYifQ"
+          "resource": "repo://web/console/src/app/backends.service.ts#L86-L90",
+          "version": "repo-lines-v1:sha256:607f6980c0803fc9221b8e146d1ce8e68d1fd56ccf75b6fce346a852743184a8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI3NGU2MWRlOGQ2NDk5MmExMjEzMzdhMDY5YjRkYzhlNDVhY2VjMWNkNjU4NjkzZmRhZDMyYTlmMTNlNjQ1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmIzZTJhYzdhNmIxNjA2ZjExODg4YmZhNWQ0ZGU4OWM0Zjk0MmZjODA2ODZkNzRmZjFjNzIwNDAxOTc3NGM2MSJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/share-config.ts#L163-L182",
+          "version": "repo-lines-v1:sha256:45cc8abe7362c1ae9c93d6dd4b7e8858692fab17cc12391ba114183a9b6608d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlYjIyNTdlNTc1OGU1OGQ4MTAyNjU2OTYxMDlhYmRiZGUxZDEyMWYxNzI4MDNkMDA2NWU0NTNlMzllZDM0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhM2JjNmJiY2JmMmYxOTA2NmNhODU2MzQzM2RmMmU3MTg3NjAzZDQyZTY3YWU0MjExMGE4M2JkYWZiNjM2YWYifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/share-health.service.ts#L90-L135",
+          "version": "repo-lines-v1:sha256:075799578866e05e50cd309c558fd992677036acdbdc3f1c8e8e4f048df9e76f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2NGIxNmVkZDM3YTBkOTM1NDQ0Yjg2YmJkMjlmODJkYjFkZGMxOTFlNTBhNDU5NDQ5ZTMyYmY2MmIwZDEyYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkMGE0MTEyNmY1ZmYwODFiMjg1ZmE2NjUxZTJjNzY2MmU1ZTg4M2NiZWU5NGQyYjk2ZDRhOTJjYWE4YzU3NjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwODhlYzdkMzg4MzE1NmJlMDllNTcxOWNiNDVjYzcxNTBmMTY5ZTE3ZjY0ZjljYmJmNzkzNTM4OGM2ZTBlMTgifQ"
         }
       ]
     },
     {
       "id": "claim_b0a68656f5ea45ecb9625da4d7cbbca7",
-      "statement": "The container image ships storage defaults of SHARE_MODE=local with SHARE_LOCAL_DIR=/usr/local/share/vault-edit/rule-set (the ./data/rule-set bind mount) and DB under the /var/lib/vault-edit volume, while bare-metal defaults are SHARE_MODE=smb against SMB_ADDR 192.168.31.8:445, share HddShare, subpath WebEdit/rule-set — either way the mode is hot-switchable from the console after startup.",
+      "statement": "Container deployments default storage to SHARE_MODE=local with SHARE_LOCAL_DIR=/usr/local/share/vault-edit/rule-set (the ./data/rule-set bind mount) and the DB inside the /var/lib/vault-edit volume, while the in-binary defaults (and therefore bare metal with no kv row) are SHARE_MODE=smb against SMB_ADDR 192.168.31.8:445, share HddShare, subpath WebEdit/rule-set with PUBLIC_BASE https://router.guaishoudejia.com/rule-set/ — either way mode, paths, public base and filesListen are hot-switchable from the console after startup.",
       "evidence": [
         {
-          "resource": "repo://.env.example#L9-L25",
-          "version": "repo-lines-v1:sha256:ca6884abfffcecebbb5be21026014373b0c8fea24cd93e6fc27f353cebc844a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3NTZlYzkyZDYyM2U4ZWEwZmZmMGY4ZTUxNzE0Yzk2NmU4MzlmMDYzODU5ODczMTE2ZWY0NDc2MTkxYjMwZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyZTZiODA1OGE3OTY0YWUzZGM5NmQwNjhkMGI3NTFkOWJmYjU3YTEwZDYwODVmYjVmYjczZmY0NWY5ZGE5NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5ZmI5ZTFmNjNiMDUzM2U0MmExMGFmZjUxODdlNTQzNjdhOGI4MmQwZWIwZWQwYWZhYTRlNmE5NGMwNDM5NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyMmZlYWYyOTJmZmNiNzQ2YzY1MGVmZjZhMTMxNjhhYzFhNzdkYjZiZjJkNzNlZTkzMmRmZDIxZDQ4MWIyOTIifQ"
+          "resource": "repo://.env.example#L15-L18",
+          "version": "repo-lines-v1:sha256:515e0d4e1268ab24a01176b61dbc277471c1deffcadecfb02bea1bdbbd9fe73b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRmYmEyNmI2MTBiZDg1MmEzYmU3YzQ1MzIyMTU2MmI5ZWRiNzkxYjJlODM4NjdiMTc4MmJhMzMxYzczNzM4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTc1NWY0MGRmM2NmYzkzMWIwYzllMjAzZTlkNDkxZGI5ZjJmZjU4YWZkN2Y2MjBiZmM4Njc3MGMxMWI5Mjk2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTJjMTlhNmIyNmU1OTUzZmE1MWI5Mjc4YjY5OGY0M2JjMDVjOTNlZTUyODcxY2RjM2M2MzZhOTNjNzJiYjNhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmQ3M2I4NmNjMDhmYzdkY2I2MGZhMTExNWU0YjA5MThhNWU4NjRjNjAyZmY0N2ZhNGI0ODdjMTY1NzE2MjE3YyJ9"
         },
         {
-          "resource": "repo://Dockerfile#L70-L86",
-          "version": "repo-lines-v1:sha256:05429092b1eb1917820c78250884283d7d60f89bc25b8394c4c64d503d3c93b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTgwNjBkMjUyZWM4NDM3ZjJhYTY2MjBkZjZjNjcxZTRiZjYxMDAzNmFiOWMyY2QyNGNiMzg5NmY1MzJlYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4ZDM4ZTk1ZTUzNGE2ZDg2OTM4NmRiZWE1NWYxNDJjMTk4ZGE1ZjUzOTkyYjhhMzg3NDg4NjE5NGIwYzIyZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ODlmN2RkM2NjM2Y1NjFmOTM2NTY3NzVhODg4MDAwNmE2NTAyM2RhZTQ5MjZmOWYwNzBiMGI3ZmM3MjE0NDYifQ"
+          "resource": "repo://Dockerfile#L76-L90",
+          "version": "repo-lines-v1:sha256:840afce069298cd903d924168f0949f0a650714b77c73e3098530bfcb8c1835d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NjEzZGNjNzYwNjJmODViNzY3ZWI0YzJiYTRiNGYxZjRiNDVkMGI3MDZmYzhkNTNmOTRhZTZhNzBlZDVkOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OGM2Mzc4YzFlMjJiZDdkNWQ2NWFiYWEzZDhiZjllNDU1MWQ1MWIwY2UwM2U0YzEzYmM0YWY1YTM4ZjBlZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3YTU2ZmY5MzBmYjVkYzllOGNlMjRhOTY1OTI2NTZmYzA0NTBjMDgyMmM4MmNkMjFhYzYyZWFhOTA2MjExOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliOTI5ZWJkYmYzNDg4MDhiYWI4MDgyMmQzNjkwMGUwNWEzM2MzMWNiMmYwNDc5NjhjZjVhMDE3ZmY0YzA0MjcifQ"
         },
         {
-          "resource": "repo://docker-compose.yml#L22-L31",
-          "version": "repo-lines-v1:sha256:07aecbc6e8a3f94239ad7fb0fc90a2f6bf55ef130283a773d83e7ccab2bb4910:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMTZlZDIzOWEzNjUxYjUwNzljMGU0ZTdmMDc4NDRlYTMyOWM4NzYyOGJmOWZjYzQ2MzY3NzMzZjVlMWU5M2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1ZTUxMDAzMWIzZDVjZmY4NjhiOTlhMjc1ZGQyNGQ3MmU0NWNiNTA2YjNjNGY1ODljZDA4ZGQ4MGU5ZmIyZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMDQxMmZkY2QzNmVhMDEyZTcyYWJjNzg5MzAyM2M0ZDEzYTEwYTllNzMwZmQ0YTExZGNhNTMxODI2ZWI3MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmY2QxZWRmMWU2OTE1MjY5ZGJlNTJmYzVkYTUzZWE2YjgwZTdmZTA1NDk0ZjVhMzY4MDUxOTQwOWU4MGYwYzMifQ"
+          "resource": "repo://docker-compose.yml#L18-L26",
+          "version": "repo-lines-v1:sha256:bf88e0209a4c5c024dab1d79eb41c24b919d8b1c1855b46f66e2cbb35f565f8b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWUxNGY0MDk2MzE0MDJkMGViMTA3NmY0YjgwZGUyNWQ1Y2Q4MzBkZDRiNzFjZTYzZDc3YmRiNWIxZjE0YWI1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzVjZmVhM2NkNWU5ODhhN2UzZWExMDVlY2M0YjI3MTM0MWFhMjllZDNjNDdhYTk5ZTkwMmIyNTY5OWY0OWNiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzhhMmU0NmFhNTMwZmZjYzE0NTA0NzQwZTFkYzdkYzU4MDQ0MWU1NTdkYTY3MjhmMGY0NDQwNzc3MGZiYmUxNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGFjNzhlYzlmOWE1OWJjYTFiMjViNGQzYTA5ODE0OWJlZjBjYjg2OTVjZTFjOGQ3YWIwMTgwYzI3YjE4MjRlNyJ9"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L79-L105",
+          "version": "repo-lines-v1:sha256:2f932bd7f95b72e90e8c93986d359c508cdaaf7fcd1de21352db216c4db3407e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4ZWZjZjZkODgzMzA3NDE2ODYyZDU3ZDRjNTgwOWJlMzA0MWYwMTJkYmJmOWY4ODNmOGZlYjRiZDE5OWQ5YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4NDRjYzlhMzZkYjQ2NzhlNGJiMzVmOTIxNjkxYjhjOWMyZjEwNjBlZDRjMTgxZDA5YmRiYzlmOWZiZjNkYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlNGU5YjZjNWU2MmFjYzBlNmYzMjZkZTBjOGM0NGFhZWZkMjIwYTkwMzcwN2NlZTlmYWM4NzYxOTFiMzZlYTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_457a6223cb554f1c9e0881dffca77c29",
+      "statement": "The same ShareConfig also derives the subscribe backend: subscribeShareConfig replaces the last path segment with 'subscribe' (WebEdit/rule-set -> WebEdit/subscribe, absolute SFTP/local dirs likewise), overridable wholesale by SUBSCRIBE_STORE_PATH or renamed by SUBSCRIBE_SUBDIR; currentSubscribeFS caches the derived backend by a connection descriptor and calls EnsureDir on first use, so subscription files never mix with the rule buckets routers pull, and applyShareConfig invalidates that cache when storage is re-pointed.",
+      "evidence": [
+        {
+          "resource": "repo://service/sharecfg.go#L186-L274",
+          "version": "repo-lines-v1:sha256:2dfa4d7ee93c24e90a65a39a4177b85ec2b070f3fdca91686084888132988ab8:eyJzZWxlY3RlZExpbmVDb3VudCI6ODksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlYjAzYmJhYWZkNDJhZTc1ZTAyOWYwYWM5OGRmZjE0ODAxY2UwZWI2MTE1YjY3ZTg3NmU5MWQwNTdiMDNhYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3M2E3ZGU5ZDZlNTUwNDc5MmVhMzQ4MWIwMDBlMTBlZmI5M2M1NDM4NjNmYzFjMDljZTBjMmI3ZTg4NmU1NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwOWQxMzg0YzFjMjg2ZWNlOTRkNDliODJmZGJhMDY3NzVhZDM2ODhkNGQxMGZlYzkxMjI5M2FlMWI5MzMyNDYifQ"
+        },
+        {
+          "resource": "repo://service/subscribe.go#L3-L18",
+          "version": "repo-lines-v1:sha256:ee1f68c4732863027233300a45d86bb3b0a53da219bccc81b047a4f91ac287b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4NWNkZjA3NzAwMjNiYmUxOTYyMmQyZmZjY2NlNGQ2NjdiMjFlNzE5ZGMzYjQ0M2U4ZDI3ZTdiMjY1ZmU5ZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWM5ZWI4ODA3ZTcxY2M1NTQ3Y2VmMmI5ZDAxNjRmY2Q1NjA5YmUxYTZkMzExZGNkZDU1NGRhOTQyNWRmMjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlZDkyNTY3N2UyNDZhNGExY2FmMGY2NzU3ZDQ3YWI3MGJiYjFmYzk3YjBkNGNmMTBjM2M3ODZkMDk3MzJjYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NTA0M2Q4ZmZjZTExOWY4ZGZhYjJjYzFjNjVlMzZkNTAzYjc3MTIyMTQ3ZWMwZjczOWQ2ODE1NGM3ZTRiMjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f0daaeef3ba64d518e93afe6c870f6dc",
+      "statement": "probeShare's public-URL leg fails soft instead of crashing: because publicBase is operator-supplied through POST /share/config, an http.NewRequest error (control characters / bad escapes) is recorded as an illegal-public-address error with ok=false rather than dereferencing a nil request, and an empty base reports 'public address not configured'; TestProbeShareBadPublicBaseDoesNotPanic pins this.",
+      "evidence": [
+        {
+          "resource": "repo://service/equivalence_test.go#L173-L196",
+          "version": "repo-lines-v1:sha256:aa09b5df8cbc7f73c0fd35ac693f8895812fffceecd44a9017c7d40b11fa25cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MmVkZjUwYTBiODk2MzZhNWUyYjg0OGQyNTFiYjEzNDY1NmNmMzVkYmY5ZWM1NWMxOWI2ZDFhNmQxNGNjMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://service/share_health.go#L74-L101",
+          "version": "repo-lines-v1:sha256:187e614b80d6ed7341c24609b0b8f02614157a6db7eb67a2fa9cd54c16e37362:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwNmJlN2ZiMzhmYThjYjcwYmMxNjcyNzczZmFlNGEyZmM1OGUxMzI2YjFhMDQzNmFkZDMwN2ExMzY2OTk0YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjZDI1Y2U1YjQyYmI4YjM2NDAwYjc0YzZhNzNiZTk1MDRjOGM3OTNjMjJkN2EzZWI3NjJlNjVkN2FkOTdmYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzY2VmMjA1Y2UyZjRjYmUyZGRmM2M3ZmRlYWNhMzlkNmJlNGFiNmI2YmE3MDNhYzE3NTIwNDJhMjg1NTNmMTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5204fe2b51af4febbde9639e2fe6ebec",
+      "statement": "Storage wiring is deliberately non-fatal at startup: main() installs the loaded config, starts the file listener, and runs one List() pre-probe that only logs a warning naming Describe() and the error when the share is unreachable (publish will answer 503); a missing VAULT_KEY is the sole fatal condition, so a down NAS leaves the console serving and the degradation visible via /health and /share/health.",
+      "evidence": [
+        {
+          "resource": "repo://service/main.go#L284-L287",
+          "version": "repo-lines-v1:sha256:cba7a7e805afc1a8a9334c630c54dc2ac8d73cbe424598c40918a1ae47c7f2eb:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTljOWFlM2VkYTVmMGFjMTRlMGE2MDBjMDA1Zjk4NDRmMTYzMjIyMjNiNGIwNjMxY2JkYzllZjU5NzhjM2M1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjVhZTliMWRmYjk2ZDMwZjQ2NjZmNzU0MzM0ZjMxYWQ0YWJhMGRmZjk2MWEwOTVkZThmMDYzMzllYjVjMDU3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSJ9"
+        },
+        {
+          "resource": "repo://service/main.go#L80-L115",
+          "version": "repo-lines-v1:sha256:c049e66f0a073e68df7b89f7606104d80d69844bdd51dc50e6fa71d63b8a65f0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3OTRmM2ExYzdiZDBjOTk5MzE1MGU1MzU0M2VlYTI5NGRmZWY5MzY5ZmMxOTIzM2IxMDM2MjFiNWFhNDVhYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5ZWRkNzJiYTZiNDAwODNjZTk1MjY5ZmE1NmZjZjNhYzFiZDk4MjIxYWE2NjIxYTY4M2Y3ZDU2MzJiYjIxZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwM2FjOWE1OWJmYTNhN2IwMWM0ODU2ZDIyYjRiN2Q1OWQyNWVlYWEzMWVkZTBjZjFmZjlmZjg2ZjY5MmUwNzQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T02:27:04.334Z"
+    "at": "2026-12-18T21:08:55.351Z"
   }
 }
