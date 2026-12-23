@@ -46,6 +46,34 @@ func routerInit() string { return env("ROUTER_INIT", defaultRouterInit) }
 
 // ---- SSH 基础 ----
 
+// isSSHAuthError 判断 SSH 握手错误是否已经走到认证阶段（口令错就别重试，也不必换地址族）。
+func isSSHAuthError(err error) bool {
+	msg := err.Error()
+	return strings.Contains(msg, "Permission denied") || strings.Contains(msg, "unable to authenticate")
+}
+
+// sshDialPreferIPv4 优先用 IPv4 建 SSH 连接，IPv4 失败再回退 IPv6。
+// 背景（2026-12-23）：99 的 IPv6 默认走 32 的 sing-box TUN；VPS 域名的 IPv6 路由可能被
+// 兜底到不支持 IPv6 的出站，TCP 接通后立刻 RST。IPv4 不经过该 TUN，能稳定更新。
+// IPv4 已到认证阶段（口令错）时直接返回，不再用同一份口令去试 IPv6。
+func sshDialPreferIPv4(addr string, cfg *ssh.ClientConfig, dial func(network, addr string, config *ssh.ClientConfig) (*ssh.Client, error)) (*ssh.Client, error) {
+	client, err4 := dial("tcp4", addr, cfg)
+	if err4 == nil {
+		return client, nil
+	}
+	if isSSHAuthError(err4) {
+		return nil, err4
+	}
+	client, err6 := dial("tcp6", addr, cfg)
+	if err6 == nil {
+		return client, nil
+	}
+	if isSSHAuthError(err6) {
+		return nil, err6
+	}
+	return nil, fmt.Errorf("IPv4: %v；IPv6: %v", err4, err6)
+}
+
 // sshDial 建一条 SSH 会话连接，只对「连不上」做 3 次退避重试（400ms/800ms/1200ms）。
 // 重试只覆盖拨号 + 建会话：dropbear 在连续连接时偶发握手失败（防暴雨机制），重试有意义。
 // 「Permission denied」属口令错误，立即返回不重试。
@@ -60,11 +88,11 @@ func sshDial(host string, cred routerCred) (*ssh.Client, *ssh.Session, error) {
 	var client *ssh.Client
 	var err error
 	for attempt := 1; ; attempt++ {
-		client, err = ssh.Dial("tcp", addr, cfg)
+		client, err = sshDialPreferIPv4(addr, cfg, ssh.Dial)
 		if err == nil {
 			break
 		}
-		if msg := err.Error(); strings.Contains(msg, "Permission denied") || strings.Contains(msg, "unable to authenticate") {
+		if isSSHAuthError(err) {
 			return nil, nil, fmt.Errorf("ssh 连接 %s 失败: %w", addr, err) // 口令错就别重试
 		}
 		if attempt >= 3 {
