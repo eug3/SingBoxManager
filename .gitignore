@@ -21,3 +21,4 @@ data/
 
 # Go 构建产物（cd service && go build ./... 会生成同名二进制）
 /service/vault-edit
+/.gac
