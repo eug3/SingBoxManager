@@ -163,10 +163,19 @@
 
   <!-- 规则子页：sing-box 实际生效的规则表（只读，可重新拉取） -->
   @case ('rules') {
+    <!-- 规则命中模拟：输入域名/IP，按当前草稿的 route.rules 顺序求值并回传命中行 -->
+    <app-rule-simulator
+      [doc]="workDoc()"
+      [backend]="backend()"
+      [dirty]="draft.dirty()"
+      (markChange)="simMark.set($event)"
+    />
+
     <!-- 规则顺序表：config route.rules 的生效顺序，可拖行 / ↑↓ 调序（改动进待保存条） -->
     <app-rule-order
       [doc]="workDoc()"
       [backend]="backend()"
+      [simMark]="simMark()"
       (docChange)="onRuleOrder($event)"
     />
 

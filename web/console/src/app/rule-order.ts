@@ -10,6 +10,7 @@ import {
 import { ConfigDoc, moveRule } from './config-ops';
 import { RuleRegroupDialog } from './rule-regroup-dialog';
 import { RouteRuleInfo, countRuleHits, readRuleModel } from './rule-model';
+import { RuleSimMark } from './rule-simulator';
 import { LiveStatService } from './live-stat.service';
 import { Backend } from './models';
 
@@ -42,6 +43,8 @@ interface DropPoint {
 export class RuleOrder {
   readonly doc = input<ConfigDoc | null>(null);
   readonly backend = input.required<Backend>();
+  /** 命中模拟给出的高亮行（null=没有模拟命中）；候选命中 uncertain=true 用琥珀色 */
+  readonly simMark = input<RuleSimMark | null>(null);
   readonly docChange = output<ConfigDoc>();
 
   private readonly live = inject(LiveStatService);

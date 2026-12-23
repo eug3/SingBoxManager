@@ -34,6 +34,7 @@ package main
 //   POST /rule-set/geoip-refresh     GeoIP .db→规则桶一键刷新（CN/HK）  geoip.go
 //   GET  /router/config              读路由 config.json        router_http.go
 //   GET  /router/rules               路由规则结构摘要          rules_summary.go
+//   POST /router/rules/simulate      域名/IP 规则命中模拟       rules_simulate.go
 //   GET  /router/clients             LAN 客户端名册(IP→MAC)    router_clients.go
 //   GET  /router/apistatus           gRPC API 服务运行状态     router_apistatus.go
 //   GET  /router/versions            缓存与路由版本探测        version.go
@@ -191,6 +192,7 @@ func main() {
 	// 路由配置通道（99 侧编排：SSH 上传候选配置 + 内联脚本，路由无需预装任何东西）
 	mux.HandleFunc("GET /router/config", handleRouterConfig)
 	mux.HandleFunc("GET /router/rules", handleRouterRules)
+	mux.HandleFunc("POST /router/rules/simulate", handleRouterRulesSimulate)
 	mux.HandleFunc("GET /router/clients", handleRouterClients)
 	mux.HandleFunc("GET /router/apistatus", handleRouterAPIStatus)
 	mux.HandleFunc("POST /router/restart", handleRouterRestart)

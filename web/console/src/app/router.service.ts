@@ -117,6 +117,76 @@ export interface RouterCredsResp {
   file?: string;
 }
 
+/** POST /router/rules/simulate：确定命中（或不确定情况下的候选命中） */
+export interface RuleSimHit {
+  index: number;
+  action?: string;
+  outbound?: string;
+  ruleSets?: string[];
+  evidence?: string[];
+}
+
+/** 无法仅凭域名/IP 判定的前置规则（还需要端口 / 入站 / 协议等连接信息，或规则集读取失败） */
+export interface RuleSimBlocker {
+  index: number;
+  action?: string;
+  outbound?: string;
+  reason: string;
+  evidence?: string[];
+}
+
+/** 域名的真实 DNS 解析结果（路由器当前 dnsmasq 链路） */
+export interface RuleSimDNS {
+  queried: boolean;
+  server?: string;
+  addresses: string[];
+  error?: string;
+}
+
+/** 本次模拟参考的 TUN 入站与排除配置摘要 */
+export interface RuleSimTUNInfo {
+  present: boolean;
+  tags?: string[];
+  tag?: string;
+  autoRoute?: boolean;
+  excludeAddressCount: number;
+  excludeSetCount: number;
+  includeAddressCount?: number;
+  includeSetCount?: number;
+}
+
+/** 单个解析 IP 的 TUN 判断与路由结果 */
+export interface RuleSimAddressResult {
+  address: string;
+  tun: 'included' | 'excluded' | 'unknown' | 'not-applicable';
+  tunReason?: string;
+  status: 'hit' | 'final' | 'uncertain' | 'tun-excluded' | 'tun-unknown';
+  hit?: RuleSimHit;
+  blockers?: RuleSimBlocker[];
+}
+
+/** POST /router/rules/simulate 响应（字段与 service/rules_sim_match.go 的 simResult 对齐） */
+export interface RuleSimResult {
+  ok: boolean;
+  host: string;
+  name?: string;
+  target: string;
+  targetKind: 'domain' | 'ip';
+  /** split=不同解析 IP 的 TUN/命中结果不同；unresolved=域名解析失败；tun-excluded=全部 IP 被 TUN 排除 */
+  status: 'hit' | 'final' | 'uncertain' | 'tun-excluded' | 'split' | 'unresolved' | 'tun-unknown';
+  hit?: RuleSimHit;
+  final: string;
+  blockers: RuleSimBlocker[];
+  /** 仅依赖端口 / 入站 / 协议等连接条件，未参与域名/IP 模拟的规则下标 */
+  ignored: number[];
+  totalRules: number;
+  ruleSetErrors?: { tag: string; error: string }[];
+  dns?: RuleSimDNS;
+  tun?: RuleSimTUNInfo;
+  addresses?: RuleSimAddressResult[];
+  ms?: number;
+}
+
 /** LAN 客户端名册条目（来自路由 DHCP 租约 + ARP 表） */
 export interface RouterClientInfo {
   ip: string;
@@ -240,6 +310,20 @@ export class RouterService {
         headers: this.headers(b),
         params: { host: this.host(b) },
       }),
+    );
+  }
+
+  /**
+   * 域名 / IP 规则命中模拟。config 传管理台当前配置（草稿优先），不写路由、不重启。
+   * 后端会用路由当前 DNS 解析域名，先逐个 IP 判 TUN 排除，再按「域名 + 解析 IP」求值规则。
+   */
+  simulateRules(b: Backend, target: string, config: string): Promise<RuleSimResult> {
+    return firstValueFrom(
+      this.http.post<RuleSimResult>(
+        '/router/rules/simulate',
+        { host: this.host(b), target, config },
+        { headers: this.headers(b) },
+      ),
     );
   }
 

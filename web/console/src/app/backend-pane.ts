@@ -30,6 +30,7 @@ import { LogsPane } from './logs-pane';
 import { RuleSetDialog } from './rule-set-dialog';
 import { GroupDialog } from './group-dialog';
 import { RuleOrder } from './rule-order';
+import { RuleSimulator, RuleSimMark } from './rule-simulator';
 import { RuleSetCreateDialog } from './rule-set-create-dialog';
 import { GroupCreateDialog } from './group-create-dialog';
 import { NodeCreateDialog } from './node-create-dialog';
@@ -58,6 +59,7 @@ export type PaneTab = 'overview' | 'groups' | 'connections' | 'flow' | 'logs' | 
     FlowAnim,
     LogsPane,
     RuleOrder,
+    RuleSimulator,
     RuleSetDialog,
     GroupDialog,
     RuleSetCreateDialog,
@@ -129,6 +131,8 @@ export class BackendPane implements OnDestroy {
   readonly createNodeOpen = signal(false);
   /** SSH 凭据弹窗（save 发现缺凭据时打开；saved 后自动重试保存） */
   readonly credOpen = signal(false);
+  /** 规则命中模拟的行内高亮标记（由 RuleSimulator 回传，规则表消费） */
+  readonly simMark = signal<RuleSimMark | null>(null);
 
   /** 保存进度弹窗：null = 未打开 */
   readonly saveState = signal<'running' | 'ok' | 'fail' | 'needCreds' | null>(null);
@@ -215,6 +219,7 @@ export class BackendPane implements OnDestroy {
       this.createGroupOpen.set(false);
       this.createNodeOpen.set(false);
       this.credOpen.set(false);
+      this.simMark.set(null);
       // 头部统计条只认这一个订阅：后端/密钥变了就退旧订新（连接页/流向图各自另订，服务内部合并成一条轮询）
       this.unsubLive?.();
       this.unsubLive = null;

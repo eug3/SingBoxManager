@@ -37,6 +37,8 @@
               [class.act]="r.actionOnly"
               [class.ip]="r.ipRule"
               [class.zero]="!r.actionOnly && hitOf(r.index) === 0"
+              [class.sim-hit]="simMark()?.index === r.index"
+              [class.sim-uncertain]="simMark()?.index === r.index && simMark()?.uncertain === true"
               [class.dragging]="dragFrom() === r.index"
               [class.drop-before]="dropAt()?.index === r.index && dropAt()?.after === false"
               [class.drop-after]="dropAt()?.index === r.index && dropAt()?.after === true"

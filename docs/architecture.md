@@ -40,6 +40,7 @@ router_http.go    /router/* 鉴权（VAULT_KEY 或 clash secret）+ 配置操作
 router_clients.go /router/clients：DHCP 租约+ARP → IP→MAC/主机名（① 电脑按 MAC 归并）
 public_rules.go   规则路径 → 改写 route.rule_set[].url（preview/apply，复用 apply 通道）
 rules_summary.go  /router/rules：config 的 rule_set/route.rules 结构化摘要（纯函数+单测）
+rules_sim_match.go / rules_simulate.go  POST /router/rules/simulate：域名 DNS 解析 + TUN 排除 + 域名/IP 联合命中模拟（三值求值 + NAS/路由本地规则集读取）
 service_test.go   纯函数单测（go test ./...）
 rules_summary_test.go  rules 摘要单测
 ```
@@ -156,6 +157,7 @@ share-config.ts / .html    顶栏齿轮：存储模式/SMB/SFTP/本机目录/规
 group-board.ts / .html     分组看板：未分组+各分组列，拖 chip 改成员（=改 config，需重启）
 rule-selector.ts / .html   分流规则选择器：route.rules 启用/停用 + ↑↓ 调顺序（域名规则排 IP 桶之前；=改 config，需重启）
 rule-order.ts / .html      规则顺序表（「规则」子页）：拖动整行/↑↓ 调序 + 出口列 + 命中列，运行态 GET /rules 降为折叠核对区
+rule-simulator.ts / .html  「规则」子页顶部命中模拟：域名/IP 输入、按当前草稿三值求值、命中依据与不确定前置规则、规则行高亮
 
 —— 全局交互（取代原生 confirm()/alert()，浏览器拦截原生对话框时不会静默）——
 confirm-dialog.ts          页内确认框：原生 <dialog> + showModal（顶层/焦点约束/ESC），外观复用 .modal

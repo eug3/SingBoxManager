@@ -1,0 +1,262 @@
+<section class="sim" aria-labelledby="rule-sim-title">
+  <div class="sim-head">
+    <div class="sim-title">
+      <span class="ico" aria-hidden="true">⌕</span>
+      <b id="rule-sim-title">规则命中模拟</b>
+      <span class="sim-sub">输入域名或 IP，解析后先看 TUN 排除，再模拟命中的规则</span>
+    </div>
+    <span class="srcbadge" [class.draft]="dirty()">{{ dirty() ? '当前草稿（未保存）' : '当前已保存配置' }}</span>
+  </div>
+
+  <form class="sim-form" (submit)="submit($event)">
+    <div class="sim-field">
+      <span class="pre">目标</span>
+      <input
+        type="text"
+        name="simTarget"
+        [value]="target()"
+        (input)="onInput($event)"
+        placeholder="chatgpt.com 或 1.1.1.1（也可以粘贴 URL）"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="要模拟的域名或 IP"
+      />
+      @if (target()) {
+        <button type="button" class="clr" title="清空输入与结果" aria-label="清空" (click)="clearTarget()">×</button>
+      }
+    </div>
+    <button type="submit" class="run" [disabled]="loading() || !doc() || !target().trim()">
+      {{ loading() ? '解析并模拟中…' : '模拟命中' }}
+    </button>
+  </form>
+
+  <div class="sim-note">
+    域名先用路由当前 DNS（dnsmasq → sing-box）解析成 IP。每个 IP 先检查 TUN 的
+    route_exclude_address / route_exclude_address_set（若配置了 route_address 白名单也会检查）：被排除的
+    IP 不会进入 sing-box；其余 IP 用「域名 + 该解析 IP」共同匹配 route.rules。
+    端口 / 协议 / 来源等连接条件暂不参与，会单独列出；只读，不修改配置。
+  </div>
+
+  @if (!doc()) {
+    <div class="sim-empty">配置还没读到，暂时无法模拟。请先在「配置」页连接成功，或等配置重读后再试。</div>
+  }
+
+  @if (error()) {
+    <div class="sim-err" role="alert">✗ {{ error() }}</div>
+  }
+
+  @if (stale() && result()) {
+    <div class="sim-stale">配置已改动，下面是改动前的结果；请重新点「模拟命中」。</div>
+  }
+
+  @if (result(); as r) {
+    <div
+      class="verdict"
+      [class.ok]="r.status === 'hit'"
+      [class.final]="r.status === 'final'"
+      [class.bypass]="r.status === 'tun-excluded'"
+      [class.warn]="r.status === 'uncertain' || r.status === 'split' || r.status === 'unresolved' || r.status === 'tun-unknown'"
+      [class.stale]="stale()"
+      role="status"
+      aria-live="polite"
+    >
+      <div class="v-kicker">
+        <span class="v-kind">{{ r.targetKind === 'ip' ? 'IP' : '域名' }}</span>
+        <span class="v-target">{{ r.target }}</span>
+      </div>
+
+      <div class="v-context">
+        @if (r.dns; as dns) {
+          @if (dns.queried) {
+            <span class="ctx-chip">DNS 解析 {{ dns.addresses.length }} 个 IP</span>
+          }
+        }
+        @if (r.tun; as tun) {
+          @if (tun.present) {
+            <span class="ctx-chip" [class.ctx-warn]="tun.excludeAddressCount > 0 || tun.excludeSetCount > 0">
+              TUN {{ tun.tag || 'tun' }} · 排除 {{ tun.excludeAddressCount }} 条地址 / {{ tun.excludeSetCount }} 组规则集
+              @if (tun.includeAddressCount || tun.includeSetCount) {
+                · 白名单 {{ tun.includeAddressCount ?? 0 }} 条 / {{ tun.includeSetCount ?? 0 }} 组
+              }
+            </span>
+          } @else {
+            <span class="ctx-chip">未配置 TUN 入站，跳过 TUN 排除</span>
+          }
+        }
+      </div>
+
+      @switch (r.status) {
+        @case ('hit') {
+          <div class="v-main">
+            <span class="v-title">
+              命中规则
+              @if (r.hit; as hit) {
+                <span class="idx">#{{ hit.index }}</span>
+              }
+            </span>
+          </div>
+          @if (r.hit; as hit) {
+            <div class="v-dest">
+              出口 / 动作：<b>{{ hit.outbound || hit.action || '—' }}</b>
+            </div>
+          }
+        }
+        @case ('final') {
+          <div class="v-main">
+            <span class="v-title">未命中 route.rules</span>
+          </div>
+          <div class="v-dest">
+            将走 <b>final → {{ r.final || '（未设置）' }}</b>
+          </div>
+          <div class="v-desc">按域名 + 解析 IP 的条件没有任何前置规则命中，兜底到 route.final。</div>
+        }
+        @case ('uncertain') {
+          @if (r.hit; as hit) {
+            <div class="v-main">
+              <span class="v-title">可能命中规则 <span class="idx">#{{ hit.index }}</span></span>
+            </div>
+            <div class="v-dest">
+              若前面的不确定规则不命中，出口 / 动作是 <b>{{ hit.outbound || hit.action || '—' }}</b>
+            </div>
+            <div class="v-desc">
+              前面有 {{ r.blockers.length }} 条规则无法仅凭域名 / IP 判断；它们若先命中，结果会不同。
+            </div>
+          } @else {
+            <div class="v-main">
+              <span class="v-title">无法确定命中结果</span>
+            </div>
+            <div class="v-desc">
+              没有可确认的命中。前面有 {{ r.blockers.length }} 条规则无法仅凭域名 / IP 判断；若它们都不命中，将走
+              <b>final → {{ r.final || '（未设置）' }}</b>。
+            </div>
+          }
+        }
+        @case ('tun-excluded') {
+          <div class="v-main">
+            <span class="v-title">被 TUN 排除，未进入 sing-box</span>
+          </div>
+          <div class="v-desc">
+            解析出的 IP 全部被 TUN 排除。流量走系统路由，不会命中任何 route.rules，也不会走 route.final。
+            具体命中的排除网段见下方逐 IP 结果。
+          </div>
+        }
+        @case ('split') {
+          <div class="v-main">
+            <span class="v-title">不同解析 IP 的结果不同</span>
+          </div>
+          <div class="v-desc">
+            内核按客户端实际连接的 IP 决定是否进入 TUN 以及命中哪条规则。
+            @if (r.tun?.present) {
+              {{ r.addresses?.length ?? 0 }} 个 IP 中，{{ tunIncludedCount(r) }} 个进入 TUN、{{ tunExcludedCount(r) }} 个被 TUN 排除。
+            }
+            请看下方逐 IP 结果。
+          </div>
+        }
+        @case ('unresolved') {
+          <div class="v-main">
+            <span class="v-title">域名解析失败，无法模拟</span>
+          </div>
+          <div class="v-desc">{{ r.dns?.error || 'DNS 没有返回 A/AAAA 地址' }}</div>
+          <div class="v-desc">没有解析出 IP 就无法判断 TUN 排除与 IP 规则，因此不显示仅凭域名猜测的结果。</div>
+        }
+        @case ('tun-unknown') {
+          <div class="v-main">
+            <span class="v-title">TUN 排除状态无法确认</span>
+          </div>
+          <div class="v-desc">{{ r.addresses?.[0]?.tunReason || 'TUN 排除规则集无法读取或判断，见下方逐 IP 结果' }}</div>
+        }
+      }
+
+      @if (r.hit; as hit) {
+        <div class="v-evidence">
+          <span class="ev-label">匹配依据</span>
+          @for (tag of hit.ruleSets ?? []; track tag) {
+            <span class="rs-tag">rule_set={{ tag }}</span>
+          }
+          @for (line of hit.evidence ?? []; track $index) {
+            <code class="ev-code">{{ evidenceLine(line) }}</code>
+          }
+        </div>
+      }
+
+      @if (r.addresses?.length) {
+        <div class="addr-panel">
+          <div class="addr-title">{{ r.targetKind === 'domain' ? '逐 IP 结果' : '目标 IP 结果' }}</div>
+          <div class="addr-list">
+            @for (a of r.addresses ?? []; track a.address) {
+              <div class="addr-row" [class.bypass]="a.tun === 'excluded'" [class.unknown]="a.tun === 'unknown'">
+                <code class="addr-ip">{{ a.address }}</code>
+                <span class="tun-tag" [class.off]="a.tun === 'excluded'" [class.unk]="a.tun === 'unknown'">
+                  @switch (a.tun) {
+                    @case ('excluded') { TUN 排除 }
+                    @case ('included') { 进入 TUN }
+                    @case ('unknown') { TUN 未知 }
+                    @default { 无 TUN }
+                  }
+                </span>
+                <span class="addr-why">
+                  @switch (a.status) {
+                    @case ('tun-excluded') { 不进入规则 · {{ a.tunReason || '被 TUN 排除' }} }
+                    @case ('tun-unknown') { {{ a.tunReason || '无法判断 TUN 排除' }} }
+                    @case ('hit') { 命中 #{{ a.hit?.index }} → {{ a.hit?.outbound || a.hit?.action || '—' }} }
+                    @case ('final') { 未命中 → final → {{ r.final || '（未设置）' }} }
+                    @case ('uncertain') {
+                      无法判定@if (a.blockers?.length) {（{{ a.blockers!.length }} 条前置规则）}
+                      @if (a.hit; as h) {，候选 #{{ h.index }} → {{ h.outbound || h.action || '—' }} }
+                    }
+                  }
+                </span>
+              </div>
+            }
+          </div>
+          @if (r.tun?.present) {
+            <div class="addr-note">
+              TUN 参考当前配置的 route_exclude_address {{ r.tun?.excludeAddressCount ?? 0 }} 条、
+              route_exclude_address_set {{ r.tun?.excludeSetCount ?? 0 }} 组
+              @if (r.tun?.includeAddressCount || r.tun?.includeSetCount) {
+                、route_address 白名单 {{ r.tun?.includeAddressCount ?? 0 }} 条 / {{ r.tun?.includeSetCount ?? 0 }} 组
+              }。
+            </div>
+          }
+        </div>
+      }
+
+      @if (r.blockers.length > 0) {
+        <div class="blockers">
+          <div class="b-title">这些前置规则未能判定（{{ r.blockers.length }}）</div>
+          <div class="b-list">
+            @for (b of r.blockers; track b.index) {
+              <div class="b-row">
+                <span class="b-idx">#{{ b.index }}</span>
+                <div>
+                  <div class="b-why">{{ b.outbound || b.action || 'route' }} · {{ b.reason }}</div>
+                  @if (b.evidence?.length) {
+                    <div class="b-ev">已满足：{{ b.evidence!.join('；') }}</div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+          <div class="b-foot">
+            @if (r.hit; as hit) {
+              只有这些前置规则都不命中时，才会命中 #{{ hit.index }}。
+            } @else {
+              只有这些前置规则都不命中时，才会落入 final。
+            }
+          </div>
+        </div>
+      }
+
+      <div class="v-foot">
+        共 {{ r.totalRules }} 条 route 规则 · {{ resultDirty() ? '按当前草稿模拟（尚未生效）' : '按已保存配置模拟' }}
+        @if (r.ignored.length) {
+          · {{ r.ignored.length }} 条仅依赖端口 / 入站 / 协议等条件的规则未参与
+        }
+        @if (r.ms !== undefined) {
+          · {{ r.ms }}ms
+        }
+      </div>
+    </div>
+  }
+</section>
