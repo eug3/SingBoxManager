@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f17bbaf6a476c2aec25b8ded713ba5ea34d0da150be60e5674a46f108f9e959d",
+  "claims": [
+    {
+      "id": "claim_109306b8c8004eaf966e95c8d090aa87",
+      "statement": "POST /router/rules/simulate is read-only: it accepts {host, target, config?}, validates the target before any I/O (400 on invalid input), falls back to reading the router's own config over SSH (502 on failure) when config is blank, and returns ok/host/name/ms with the simResult fields flattened at the top level.",
+      "evidence": [
+        {
+          "resource": "repo://service/main.go#L37-L37",
+          "version": "repo-lines-v1:sha256:87549c875843cf4028655b0cbd4828f61370bfd7352bd15998f1e7731e8495f9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODc1NDljODc1ODQzY2Y0MDI4NjU1YjBjYmQ0ODI4ZjYxMzcwYmZkNzM1MmJkMTU5OThmMWU3NzMxZTg0OTVmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODc1NDljODc1ODQzY2Y0MDI4NjU1YjBjYmQ0ODI4ZjYxMzcwYmZkNzM1MmJkMTU5OThmMWU3NzMxZTg0OTVmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWZlMTU1YzA2MDIzMTEyZWRhOTA5OGQ0Y2QyMGQwNGI1ODhmOWQ1NzBhOTAwYmYzNzc2OWUxZTdmMmI4MDgxNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGI3NGZlZGY4ZWFlZTg5MzYyMTk2ZDlkN2E5NmQzMzQ3NzljYTMzZjQxMzM2NGVlODg1YjY2NzgyZjM1YjNkMyJ9"
+        },
+        {
+          "resource": "repo://service/rules_sim_match.go#L202-L222",
+          "version": "repo-lines-v1:sha256:b3a14d07823e8ce1f6f63f3964e033e88cb26b52e68cca313a358332a3d0eecd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyMGUxZGY2OTEyMWE0ZDcwMmNmMGQ2OWE3NzIwZjcyNTgxNTNiMjEzOTg1MjcyMDA1YzgyMTlmNGQyMTIzZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkODE4OTQ1NmJmZWYzMDgzOGU3MDEyMDUwOThhYzVlNWU1MGI4ZTUwNzQ0NDNhMDk1N2MyMTg4MzliYTRhMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2YjZlOTdlM2U2MDcwOWE1ZDdhMTMxMjgzYjliYzU2OTEwNjk1ZDFhZWFhOWM2NzkyNWJiMTJlODk1YTkzNzAifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L434-L455",
+          "version": "repo-lines-v1:sha256:0e5e9ff749da1f8eacfb3bce285c46e8eab46bfa7982c8d2ce51098809123141:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwZGNiMzI4ZmJmMWZlNTAxMDFjNjkxMjNmNmYyYWMwZjI0NWE0NjhiOWFmOWU2YmYxM2JlN2EyMmJkMjJhMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5ZjE5ZWE2ZGI3YzViNzExOWRkOWFkZWY5OGNmMDk0ZGI4YmM5MWZjMzFiMmUzZWIwZDYxYmFjYzA4NDEzZTkifQ"
+        },
+        {
+          "resource": "repo://service/rules_simulate.go#L51-L106",
+          "version": "repo-lines-v1:sha256:67d8095117a2c98c3c675c44188894af68b2eabfb3852575e15a4736fc4d4263:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExODY5OWY4YzQ4YzAwZTNiYzkyNWY0ZDdiZWNkYjM5NTdkMzZkM2ZlZWQ2ZjdkNTY1YzRiN2NkODUzMzQ1MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyODQ5ODQwZjU0M2I5ZTNhOTk2OWVmOGI3YmFlMWJjZmVkYTliZWI1YjExOWI3MmI1MTJmMDk2NDkxZjFhNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyYTkzM2JkMTUyZDE2MTYwYWExMDY5MTI0YzdjMjMzOWY4OWRmMGEwZjkxY2UyZDFiYzE1YTg1YTQ2MDRiNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4OGViZGFkNjE4YzZiYjVjMDRjOGQ5ODhhMTY0MTNhMmUyZGVkMjgxN2FkNGU5OWYyMDk0YzFmZjA3MzE3MjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f6164aa2f7d2457790e96134f82d6acd",
+      "statement": "Domain targets are resolved through the router's live DNS chain by running `nslookup <domain> 127.0.0.1` over SSH, where only Address lines after the answer header are collected, deduped and capped at 64 addresses; when nothing resolves the response is status=unresolved with dns.error and rule evaluation is skipped entirely (no domain-only guess).",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match.go#L202-L260",
+          "version": "repo-lines-v1:sha256:4a01fcceaebf32369e3a4db12ef629e53b42171566be7446abccddacdc05fdd6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyMGUxZGY2OTEyMWE0ZDcwMmNmMGQ2OWE3NzIwZjcyNTgxNTNiMjEzOTg1MjcyMDA1YzgyMTlmNGQyMTIzZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkODE4OTQ1NmJmZWYzMDgzOGU3MDEyMDUwOThhYzVlNWU1MGI4ZTUwNzQ0NDNhMDk1N2MyMTg4MzliYTRhMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxYzA0M2M2NmYyMGQ4ZjVkOTQzMzRmNjE2MTAyMGNlNGQxZjU4NTUxMDBiOGM2ODdjMjU2MTBiODc5YTNkOTgifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match.go#L466-L480",
+          "version": "repo-lines-v1:sha256:de70149f789c59148ed9f450bfe4a5f705e6d7dc7d7abc4def233f5da548c480:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwMmZhYzI5MzhjNTM2OWUxZGI2YzlhODNhMGMxMjQ1ZGZhNWQxYzEyNmYyYzNhYWM2OWI1M2U1YmQ2NDZiMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmZWRiMmE5YmI5OWM5MDFkNzc2NzY0OTJiM2FjOTRmNzI2YmQzNDc5NGUxMjJiOTVmNjhhNGM5MTgzYjI0YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwNzAwZDU3OTVmNWRmY2FkYWQwMmEzMTU4ZjNhNzBjNzIxNzJkYTZmNDFjNzVjYjY0YjA2OTBlMzA3ZTY3OWYifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L631-L642",
+          "version": "repo-lines-v1:sha256:da66aed5942d3f03cee7d0e4c2bfaa0327335e98910660e1a4a554fff32d8d11:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExNDBmZmI2MDJkNDMwYThlMDIwYzk0ZWFkYzk2ZDU5NmYxZmNkYjQxMDdmNzkyZWNhZTNhZWJmY2JmNzc2MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjMGFiY2FiMmQ5ZjFmZmUzZGE5MjAzMGQ3YzJlYTI3NGZkOTk4NGQxNzVjYzJlZGUxNmE3OWEzNzc0M2IzYjYifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L665-L692",
+          "version": "repo-lines-v1:sha256:f896961d2ea55c5d46cc774d9bcaf7b011d7ba1846e871c69cd61343b81355fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5YjI4NjE3ZGFmYzUwZjBiZGExNjA3OGY4MWM1ZjNkN2MzMDRiNTNiY2FhN2E1Njk3MzgwYTgwNjJmMWE5NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/rules_simulate.go#L184-L231",
+          "version": "repo-lines-v1:sha256:69a3192f8f41b762a5d8239fbab0d112dc7e98f6e40420d723a8ebda573579a4:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmOGI0YzNkOWI1NDExY2VjYjg2ODIwMjM5NjUyOTUyN2MxY2M4ZTY4MDdhMjBhMmM3MTA0Yzg2NmIzYjIwNzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhZDBiNTJjNmI0N2NlZWExYTEwMjg5NGQ2MjdkNTExZTU4NmNiNTVkOGRlYTZiYjMzMzQwMmY0ZDQ4ZjZmYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhN2Q1NjgwZWM1OGQxMDNhNTBkOTVlMDAwMGU1YmYwYzEzM2E5MGIxZjk4YTc3NGMwYmEyZDhmNjE0NzU1MTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_72ea52965372460b89111acc637829d4",
+      "statement": "The TUN decision is built from inbounds of type tun (preferring the one with auto_route) and evaluates, per destination IP and in this order: route_exclude_address* prefixes, then route_exclude_address_set rule sets as pure-IP evaluations, then the optional route_address*/route_address_set allow-list whitelist; it yields included, excluded, unknown or not-applicable together with a human-readable tunReason.",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match.go#L497-L620",
+          "version": "repo-lines-v1:sha256:e994a89b8fd947d0237bac2479a56913109cba171306b988f3ba7088681255c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1YTJhOTI1MTIzNzQ1MjFjZGI5ZTZhYWI1ZDIwMWQyYjllMjAyNDU2ZThhOTlhYTJiMzM3YTQ0NGRmODVhOWMzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzMmZkMjVlZjU2ZWM0NTg3ODJhOTJmM2EzNWQzODYzMzdmYjJkMzE4ODIxYjBmMWE0Y2EyYTRmYjdhMWVkNTcxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiMzgyOTMxODBlN2I2Yzg2MjAwYThhZmZjY2E0NGI2MDhhMDZhN2E5NGQzNDAzOTg2NGQ2NjUyNDlmM2UwMGFjIn0"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L534-L580",
+          "version": "repo-lines-v1:sha256:f95478a0d2d3204baf65c6f51c28bdee25a1f2cddaa1134b592bfb6a4b000c7c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkMTEzNmQ3OGNkOWQ0ZDA2YTg1ZTQzMThiZGUxOThjNzA4MTliNTU5YjRmNzlkNTU2MGY0MGU0ZmMwNDNmZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiYWIwNTUxNDk3OWFmNDVkZWM0OWQ4MWVhMDU5ZTg5M2VlMjM5ZmRkYTA5ODVjYmRjYWVlMjA0NGU5MDRlMDkifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L644-L663",
+          "version": "repo-lines-v1:sha256:998da13fcd3538c31a5a898cea13663257856e2223651dd6f68a4a4d6e53c551:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiODhlNDQ4NzQyMGVkNjQzOGYxMWIxNTVkNWY3NjM5MzQ3ZWQxYTgyMzUzMTM5ZmM0MmU3MTc3YjZkNDUwNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmYTJjNjAxZTcxNDFkNzhkNTBkMTRjZDc1NTU0NTEyZTJhYjJjMmY3Y2M1Y2U2MmQ0OGU2ZGRlMTcwNzM4ZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5476ef106df64271ad4e7c4fed97831a",
+      "statement": "An IP that TUN excludes or cannot classify skips route.rules completely and reports status tun-excluded or tun-unknown (so it never hits a rule and never falls to route.final), while an included or not-applicable IP proceeds to rule evaluation carrying both the domain and that destination address.",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match.go#L262-L316",
+          "version": "repo-lines-v1:sha256:0e77bb21bb3db3b80d23dd2caa1cc08def9c7d82ae8665309f71332ba5de0f12:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyYWM2MTFhZDY0NGMyMDY3ODk4MjMzNDJmMDhhYzEyMTM2ZWY3ZTM1Nzg0MmI3NTJmNTQ0MTA5ZTFkOTA4MzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyYmE4YzdlYzQwZjA3MmEwZTUwODUwZTI3ZDY2YTA4NzM1MjQxNDQyYzYyNjNlNjU0NDdlOTAzZjFmMmY1MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0MDJiNWZkNDNkZDZmNmRiYjNkNmFmNzBlNDVmNzZlOGQ2MDE4NmQ0N2Y1NmYxZDUwNWQ0ODA0NGQyZjVkNWMifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match.go#L330-L355",
+          "version": "repo-lines-v1:sha256:b5e29634bbb13fc51fbca8b1126f0344611ebf5d7b813eac9b00a7a14287b75b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMjRkY2I2MDMyYjZkY2ZiY2ZmOGZkM2FiYmFkYmYwNDNmM2FlYzJjZjRmOWUxNGI5YjIzMzQwOGMyNTQzMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjNGFiMjJiNzUwMmJkNGE5MTM3MGQ3NTE3Mjg2YTA2MGRkMTE5MDgxMTA5NmNmOTcxN2IyNzRhYzE4NjExNDgifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L534-L555",
+          "version": "repo-lines-v1:sha256:8a9fa1d566dfeb9d836c865f7e4a10275bc7e64cd83193b8ee35aad847fbafce:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkMTEzNmQ3OGNkOWQ0ZDA2YTg1ZTQzMThiZGUxOThjNzA4MTliNTU5YjRmNzlkNTU2MGY0MGU0ZmMwNDNmZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwYmQ3ZGFiZTU5YjhlNzljYzMyYjIyNGJiMDRhZDA0NTMwZmIzNDU4NWM3MzU4YjRhZmZjOGM0MDBkZjI4ODgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_15f518f36edd458cb0889063f8c3b5a8",
+      "statement": "Domain predicates (domain, domain_suffix, domain_keyword, domain_regex) and IP predicates (ip_cidr, ip_is_private) plus rule_set references all form one destination-address OR group, and rule-set members are evaluated against the same domain+IP metadata, so a resolved IP can satisfy a domain rule's IP branch and a domain can hit an IP-only bucket.",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match.go#L650-L771",
+          "version": "repo-lines-v1:sha256:11171ac7cf29be1192eb0f0fb96de27472cddf37e8ecc09205e73abab7bb595c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwYjM1ZjY2MzE3N2UyM2U0N2RlMjhlYTA4NjgwZDhkOTYzOTllYjE2MDI2M2JjZTJjMDRhZWNiZDY3YTc4YWNjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlZThkY2M2OTU0MTM5ZGE4YTkyYmRkZDUwNTM5ZGFmMjg4ZDdmZDQwYmE4ODFjNTk3NDZkZTM5ZWI5ODcwZjZhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1ZDQ4ZGU3MGEwMGQzZGExNWZlNjFlNGE1ODdjMjkwZDdiMjZjOGY0YjFhNDdkNjJmYjA5NTBkMjcxYTZmYzUzIn0"
+        },
+        {
+          "resource": "repo://service/rules_sim_match.go#L833-L900",
+          "version": "repo-lines-v1:sha256:ff9fdea60868453390da73ada34d405fc1fd511aaa6a24364f8872ffd7652bfc:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkOGZmMTMxMTdmNTYwNTZkMGUwMTc0ZjZlNDQ3ZjdlMjJlNDg4M2I2MGExOWEwOTY0NTk0YzI5YzUwNjY0OTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlOGRjYzY5NTQxMzlkYThhOTJiZGRkNTA1MzlkYWYyODhkN2ZkNDBiYTg4MWM1OTc0NmRlMzllYjk4NzBmNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiMzdkYWY5ZDg1ZjhiYzQ5OGRiZDFiMjZlZGVmNzY2NDY4YWJmZGU1YjFjYTQ4M2M5OWVlOTU1ODBiYjMxNWMifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L478-L532",
+          "version": "repo-lines-v1:sha256:a88ebe9eb1e8594af8fdfcd13a345fa7d324531ca0062a9bd1d1e520e912972b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkZTY3ZjAzN2E4NDQ0MzJmYzdhMzdhNzdhOGE1YzkwZmVjNTY5MWVkOTI2NDcxNmQ1ZTU2NjZiM2I1ZjMxNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlZTc0OGE1Mzg2ZjA3MzlmMTM2NGUxNDkyYzcwY2U0YjkxNzhhOWE1ZTY3YTRkMjA4NTJjNmUwYWM0ZDZjNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhMjE3M2E1Yjg3ODg4Y2FkMDVhMDRjYWIyY2MyYWRjMmFiZDkyMzYwYzBiMWJjZGRlMTJjMmJhMWRjNDQzNWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4b747bc1212445c28c7e9400e16e80f6",
+      "statement": "Rule walking skips non-final actions (sniff, resolve, resolve-pre-4_1, route-options, outbound-less bypass), records connection-only rules in `ignored` without affecting the verdict, treats unconditional rules as matches, and assigns per-IP status by precedence: any blocker yields `uncertain`, else a hit yields `hit`, else `final`.",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match.go#L1131-L1142",
+          "version": "repo-lines-v1:sha256:d9b04551cfc3bf13f3d7fcd194c83c310323c927c83da13d9d2a496eed30f414:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1OWYzMTllNTMxNmVkODEyYzQ1ZjQ4N2Y1ZWFlMWY0ZjEzYjY0N2ZlYWM0YzI0MWNhYWU0ZGEzZTI0MGZiNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxYWVkMWExZGQ4NGY5OThlY2IyNmZiNjZiYTc2MzkzZWVmNTVmYjNhODUyZjY2ZDI2MDRmZGU1NmQzMzZkZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwMjY3OWM0NjNmNjJkZmNmOWRiOTZlYmNhMTM3N2M4NDdmODc3OTdhOGM4MWU4NGIwMjEzYWY3MTlmMGJmNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjOTM1YzRiNDM2OTRlMWY4YzY2MjQwZjhlMTY3MWQwODExMTQ5YmU4NjY1OWM1MWRhODhlNmMzM2MwZGMyYWYifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match.go#L262-L316",
+          "version": "repo-lines-v1:sha256:0e77bb21bb3db3b80d23dd2caa1cc08def9c7d82ae8665309f71332ba5de0f12:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyYWM2MTFhZDY0NGMyMDY3ODk4MjMzNDJmMDhhYzEyMTM2ZWY3ZTM1Nzg0MmI3NTJmNTQ0MTA5ZTFkOTA4MzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyYmE4YzdlYzQwZjA3MmEwZTUwODUwZTI3ZDY2YTA4NzM1MjQxNDQyYzYyNjNlNjU0NDdlOTAzZjFmMmY1MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0MDJiNWZkNDNkZDZmNmRiYjNkNmFmNzBlNDVmNzZlOGQ2MDE4NmQ0N2Y1NmYxZDUwNWQ0ODA0NGQyZjVkNWMifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L142-L203",
+          "version": "repo-lines-v1:sha256:cc31492140b1fc8815b2154dc2510622278530a63599ab54dcca809f733e624b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZmJjZWIzMGIzOTA4Y2FlYWI2MWY1Y2QxZDk4OTRhYTgxZTc2MzFmMzNjNjkwNjkzMzk5ZWUzZjgwZjMxMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxYzM0NzhkMGE4M2JmYWRiNWRiZjE2MzZhOWYxN2FkYzU4NmVlYzIyZWNjZDgwZWIzMjU2MWVmMTc5NWU1ZGMifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L324-L341",
+          "version": "repo-lines-v1:sha256:3aba75da73a10e2e26049a7bd71be0bc766be050611e216b0cedbafe93dec33e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkNGUyMmI5ZmU5NTkyMDQ4OWQ4MzFmZDQxNTI2NjliNGRmNmZhMWU5MDMyNGNhNTRkYjhlYjYyNmIwYjAzNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxOWYzZGE1OGUxZmIzZGU4ZWM0ODA2ODIyMGU4MTYzZDg2NTVjOGNiNGJlZTNmYzIzN2Q4MDdlZjdkZWQyZmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3694b694ba654c67b7ec21e0cc34ceca",
+      "statement": "Rule matching uses tri-value logic (joinEvalAnd, joinEvalOr, invertEval) where any condition key that is neither a target key nor a declared action/control key becomes a triUnknown reason; such unknowns on a rule whose target conditions are already satisfied become `blockers` (pushing status to uncertain while still naming the later hit as a candidate).",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match.go#L1069-L1118",
+          "version": "repo-lines-v1:sha256:d545be8c5550bb39d16ed7da6a6b266917f4fec281dca2180fb17ca749bef003:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjNDVlM2NhYWY3MjhiYjJiMTI2Y2QxOTU4MDYzNjMyMTY4MjdmNDE0Y2E1ZWI0NzQ4ZWZmZmM3MDJiNDk3MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkYzMwYTU1YzNhMzc4Y2RlMzdmNjFhMWU1ZGE1OWJlMzAzNTJiYjFiZThjZWNlMDcwZDg1ODcxNWUzZmM0N2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3MjE2ZWY0NTg2YTgzZWUxOWU3MTNiNmI2NzNmYTRmOWE3ZjQ2OWJiMDBjYzcxMGQ2YzI2NTM1ZDI1ZGU3MTEifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match.go#L801-L831",
+          "version": "repo-lines-v1:sha256:82dd5032ed6da45e6545b2e25bf92a44b42985c3bede5e852b5a0be59e523c5a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMTcyMTM4NGYzMzU4OWM4NDQ2YTAxYWUxODUzNTczNjg3NjJkMWY3MGIyNzU2OTY3OGEzMTk4NGFmZjA2YjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxZDA0NjZkN2YxYTU5MmE4ZWQwZjkyODRmOWZkYWU5ODBiZjEwY2RlZmFlN2I0OTY5MWI4ZTkwM2Y0MjgxNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1ZWRkNGIyYWFhZDI3ZTVmNDk5ZTc5MzkxODIyNTUwOTYzYmVlNDlkMjNjNmEwNjdhNjdiOGNlY2UwYWJjMzcifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match.go#L992-L1050",
+          "version": "repo-lines-v1:sha256:c90af0e8089d02857b3cd4b4d15049a182441b83f8925e66be315c476f600ac4:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZDhkZmU0NTQ0YjMyNTNjOTk0MjZkMmZlNDYwMTg2MTNhNmY5MDcwMzY5MDFlMTA3NDE3MGQyMDZmODQ2ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiYzdiYmRlOWY2NjcyOTllOWQxNTBhNjU1MmQ5M2Q4NGNlOWNmNWU3YzRjNzkyZWUwZTIwZjFkM2E1ODc1MGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmODUzZjliZWMwMTE4NGEyODU2NDliMGQ2YWQyMzI1ZTc4ZWM0MTc3ZjVkZjExZDU0M2JkMzMxZjZiOTdiOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwODQwODIyYTM5ODEwZTg5ZGZmNTI4MTJmNDk1MmEzMWU5ZGVkM2U2YTY0ZDAzZmRlNjE0ZWQ5Mzg0MTQ4MzIifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L169-L202",
+          "version": "repo-lines-v1:sha256:2f393bc875108e9674af3926a5edeec501f9da6f626ba2c87457208e8984f60f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4YTYxYjBjNzlmMzk4ZWY2YzQ1NWIzNTg5N2Q2YTc0MWRhZmFjZThmNzhlNjRiYTE3MmVhYzhkMGMyZDA3NDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkY2E3MWM2NDgyZGM1ZjI3NzRiMWI4ZTI2MTU0MGI2OTZmYjljNjJkMmQwMjIxY2ZjM2ZjN2NlZjJhNjQzMWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bdab848632ad4f35ac140fa126e8fcab",
+      "statement": "Predicate semantics mirror sing-box: domain_suffix with a leading dot matches strict subdomains only while the undotted form matches apex plus subdomains, domain_keyword is a literal case-insensitive substring, an invalid domain_regex yields triUnknown, and ip_is_private treats private, loopback, multicast, link-local, interface-local multicast and unspecified addresses as non-public.",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match.go#L902-L990",
+          "version": "repo-lines-v1:sha256:47b4242c6c09345615dc3b1bb90f68bcd4c942aeebbba12ef1e8d9927f6f199f:eyJzZWxlY3RlZExpbmVDb3VudCI6ODksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNWFmNWY0Nzc4M2ViZTU3MGJiYTZjYzViNDU3OTExMzNmNTlkMjdjYmNmODRjYWM5MjljMDdiYTA1NDA1NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjZjk0ZTg0MWJkNjEzNjk3Y2JkMGY0MWZlMjk3OWY1NDRiNWYyOGU5NTEyMmRiNGY3MDZmNmUzYzg0NWU4MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiZDhlMTZhZjQ4OTI3OGYyODM1ODk3ODAxMDgxNTllMGUzNWIxMmNlZDUyODZkYzdhYTU0N2U2ZTIwNmIwZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3MjIzNzI1OWVjYmUzZjk2OWEwNDcxNjZlMzc1Zjc4NzBhNGIzZTI1YTcwMGMwNDE4ZWZlY2ZkZWRhMjc0NDgifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L267-L288",
+          "version": "repo-lines-v1:sha256:71b65092d7b7c83022fb81f8a818374d8b16f0a3dbc1cfb2a00a4f758bb0a4c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZTZmNzlkMjE4NTRmOWVmMTFhZjljZjM1NTZmNDVlMTEzNjU0ZTRmZGE5NDY3MjAwOTEyNDU1ZjcxNzA5MWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1Nzc3N2I5YjJhZmRhNzMwMDIwMmY3ZmI2N2RjN2M0ZmNlZDE1Y2JhMTdiMzc4Y2ZlY2Y3MmY1ZmIxZGRmMTEifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L94-L140",
+          "version": "repo-lines-v1:sha256:c2e24d9bb0779197ea68c35b3ccfd0b7a74f212852439c7c752a22248e123343:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1YTE3MWZlMTcxOTI0NTViM2VjYjg2ZjliYTI2OWM1NmNmOTMzMzk4MzUxYWUzMTcyM2Y4MDE4YjFjMDg4YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5OTlhZWU1YWViMTFjYTBmMDZiMmE2MWI3Mzg5NDBlNjIwMWQyYzViY2U0N2FkNmY5NGEwYmMxYzVhMDUzMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5OGE5N2I4YWI4ZjliMmNlMzVkODVlNDEyMmQ2ZmQ5MDMzZDcyZjQyOTRiMWUxYzY2OGMxYjc2ODFmZWQyMGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2f1b0cf27aa74010bc2ada3af3ef499e",
+      "statement": "rule_set references are resolved per evaluation by type: inline reads rules[] or source.rules; remote requires the URL base name to be a managed .json/.srs bucket (rs-* or bard-domains), reads <stem>.json from the NAS share with a <stem>.srs fallback decoded via sing-box rule-set decompile; local is confined to the router config directory with .json/.srs only and fetched over SSH cat; every failure is recorded in ruleSetErrors and returned as triUnknown (uncertain), never a silent false.",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match.go#L650-L784",
+          "version": "repo-lines-v1:sha256:a1ac5c952738677fa735d1abd0fc943bc73837cadb80323589109de534a95c0c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwYjM1ZjY2MzE3N2UyM2U0N2RlMjhlYTA4NjgwZDhkOTYzOTllYjE2MDI2M2JjZTJjMDRhZWNiZDY3YTc4YWNjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlZThkY2M2OTU0MTM5ZGE4YTkyYmRkZDUwNTM5ZGFmMjg4ZDdmZDQwYmE4ODFjNTk3NDZkZTM5ZWI5ODcwZjZhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjNWQzNDBlMGJhZTI1OTllMDIxYTFjN2ViZDI1NGU1ZTUzOGZmMzI3YjZiYjhmN2RkMDY4ZTcwNDU2N2VlNzQ4In0"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L290-L322",
+          "version": "repo-lines-v1:sha256:b59a23cfa5fcc58ccddac50cabc93a0e21515751d462df1f0defa7f55a38fa0b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYTg3YjlkNDM4OWQ5Y2U0NzU4NjU0MGZkYzc5ZDFlMWMwMmMwMmIxM2RjNjgyMjMwMjdiMjYyYTcyNDk0M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0OWY3YjgzOTlkMzA2ZGYwOTcyMWU5ZDYxZDExNTRjYzQ3ZDIwOGYxZWZmZTIxYmJlODZhNWFlM2VmZmZlZTgifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L343-L417",
+          "version": "repo-lines-v1:sha256:d7a686bc98720cb82c7fb72307ee137f2672922579d65a3c3e28243f0444ff19:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NDEzMzU0NWMzMmVhMWE0MjA5MGE0NTZmODFmYjQzMjY2ODRhNDQ5OTVkYmEzNjYyODM1MTI4MjFmNDkyOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwYjk5Zjg4MTBjNzJjMWU0MzMxZTQ3MmYzNWQxMjAxZjRkOTMyZGY4MmQ0NTNhMzU2ZjE2ZGJlYmM0N2E1ODUifQ"
+        },
+        {
+          "resource": "repo://service/rules_simulate.go#L108-L182",
+          "version": "repo-lines-v1:sha256:99498159e7c66c2a2e4488d79a187913aa9f02513a27888228115e949b1b665e:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2MjNiNjZlNTczMGQ2NjlmZDZlOTEzZGFjN2QxNzg5ZTFlNjk4NjgwMzI3N2FkM2M0OWQxOTY3ZjgzMmNkYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzc5ZDc0ODMwM2RhZGYwOTEzNGUzM2ViNDEzNjRmODUyYzAyMjQzZTZlMWY1NWE5ZjYzOTE2MjFlYWJlZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3M2QwZWE1MmQ1ZDcwYmNjMTNmZmMwNmQ0MWZhNzMwOTI1ZGRiMGFmM2ZmOTgzZGIyNzBkMWYyNmZjZDY0NzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmZDMxNWRjOGM4OWEwNWNiZmQ3NjFmNmI1ZWY5YjAxOTIwMjkxNjA2NzVmMzBjOGI0MWZkYjhkNjY1ZDg2NjQifQ"
+        },
+        {
+          "resource": "repo://service/rules_simulate.go#L233-L260",
+          "version": "repo-lines-v1:sha256:18d21d61cb5aff19bb2dc47bf6038e29bec31ae593d8ac6b5c1cf64a248373c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNWZjNzM0M2JlYmRjNWE0NjU5OTE0ZDU3MzE2MmJjOGY4OWRhMzFmOTk0MDc2ZWZiNzZjMzgyOTcxYmUwYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNDU2ODMzZWQ1MzcxMDBkYmI0OTA1ODM3YTcwYmYxYTExOTI5NDIyNWYyYzhkZTQ1YjRiNzIxZTMzMDljYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzNzUzMjdmZjMyMTI0ZjlmM2Y0YWMzMjYzYzQ4Mjg1ZDUyOTAzZDAzMzU4MjcwOGU0ZjRkN2FmY2QyM2Y1MDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e0f45ede12646bb8b1d6094817a8cb7",
+      "statement": "Multi-IP aggregation returns the per-IP breakdown in addresses[]; when every IP shares status and hit identity the top level adopts that status with evidence/rule-set tags unioned and blockers merged by (index, reason), but any difference yields status=split with hit cleared and blockers emptied, and tun-excluded/tun-unknown also clear hit.",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match.go#L357-L450",
+          "version": "repo-lines-v1:sha256:eccf0995692feccefd9c71d2326127c82c801477a116b39a32e1f9914005b3ef:eyJzZWxlY3RlZExpbmVDb3VudCI6OTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzNGY0ZTNiMTc3YjMxMTIyZWRjZjJmOTk5MWRhMWEyYWQwMDhkNjEzMzAzZDM2ZTg5MDBiOWVlMTQxYjJjNTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmZWRiMmE5YmI5OWM5MDFkNzc2NzY0OTJiM2FjOTRmNzI2YmQzNDc5NGUxMjJiOTVmNjhhNGM5MTgzYjI0YjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyNTY2ZTZmNTI5MzQ3ZGFjYzQyMzgzZDM4YjY0ZGRlMDIwM2ZkMDFiZjk4ZjI0OTQ2MDBiNGE4NmU2NGQ0NjIifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L581-L629",
+          "version": "repo-lines-v1:sha256:c245a34da0224fc44a4c0cb0778b64f5fe3bc31b4d01ee51e7eac3aa351c1b56:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2Mzk2MTRlYTkwYmI5MTQ2YmRhNTkzZTczODkyYjMyYTA3NTcwMGUzMDBmOTVjZGY1ZTUyZmVhOTkwYjZiMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmN2UxMTIzOWVkMzUzZmI2YWZiZGIzNTEyMjQzZTQ2NjFmMTQ0NjEwYWYxZjUwN2VmMGI1ZDliZjhjMjBiNDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_85765e0f3f5e4a6384c5d1866bfcd926",
+      "statement": "The console simulates against its own current config text rather than the router's file: backend-pane passes workDoc() (draft preferred over the loaded base document) into app-rule-simulator, which posts JSON.stringify(doc.root) as the request `config` and labels the panel as draft or saved config accordingly.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backend-pane.html#L163-L171",
+          "version": "repo-lines-v1:sha256:cada3158821d21c527bf3d23df2fc9268d9cb296862c5e10ab9e01f4c7cfee62:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjNjODQwMDVhZmQ2MjNlYjBmOWRhZGM2NzYyYzI3NDE3Mjc1NzMxY2NmZTdlN2U2YjUxODdjZTJkMTUxNmUxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmFhYmY0MjgxNDgyMGZiODJjNTY2YzFhMWUzNDlkNWE2ZTYxMzI4ZjczZDQ3M2I1NWY5MWQwMzRmNWY1NDJmMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDY2Mjc4OWExYjgxMzFhMTA1ZjdhN2I3NjgxZWIwMzc1YmJmYTkxMGRlNzBlY2VlNjk3MDliMmU0N2Y3YjA2ZSJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/backend-pane.ts#L398-L398",
+          "version": "repo-lines-v1:sha256:f41b117fe07c37123f50f0e8587b4d6cddf06d07ad8dc9b282c698fe12f59c1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQxYjExN2ZlMDdjMzcxMjNmNTBmMGU4NTg3YjRkNmNkZGYwNmQwN2FkOGRjOWIyODJjNjk4ZmUxMmY1OWMxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQxYjExN2ZlMDdjMzcxMjNmNTBmMGU4NTg3YjRkNmNkZGYwNmQwN2FkOGRjOWIyODJjNjk4ZmUxMmY1OWMxYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTEwM2NmYzAzNDllMDFmMzA2NWI1ZDBiZmNiZGQ3ZWE4ZmJlZGI3MDVlZjBmZTY5OGNmMWEwZmYzNjg3MDU3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjUxZGE5Y2Q0NjVhMTA0Y2E0OTk5MjliZTQ3MDdkZjVlYTU0ZjhiN2IwMTEwOGU5NDBjNDU3NzU4MGRiZGIwMiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/config-draft.service.ts#L34-L50",
+          "version": "repo-lines-v1:sha256:f0656551e06bd4e76e67125ad76cf1db9f2120429777aa812a01dfe436bcb200:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiN2VlMDVhYzFlMjU4YzBlY2E2MzliZjBjMzMxNGMzYTZmNWEwMTM3MGY4ODg0NWVmOGZlZGQ3OThiODBjOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlNDM4NzVmM2MzNjUyOTM0YWRhMzg3ZDQ5Yzg2MTA4YTQxMmE1YTg2MWRjNDU4YWZkOTdmNjBiOTNmODViMjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2NGQ0MGI4NzI3YjgzNDk2Y2U2MjE1ODcwZjE2ZGExZjgzYzNkNDIxNTZiNDRkMmIyZjM3NjVkOTk3MTY5MmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjZjFjY2Y3Nzc1NDUzODMzNTY3OTgxYzBjYWY0YzliZGE0YzdmMjIyZWE2YzI1NmFiOWVmMGJmNzNkYzc2MjUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/router.service.ts#L316-L326",
+          "version": "repo-lines-v1:sha256:01a59d5292d51c972f531cda9b68ef9111c21871e878b90efc68f2e1fc8bed08:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMmEyZjk5NmYwOGU2ODBiZDI5MjEzNWE2ZmE0OTc4YmRhMjZlNjAyZDg0ZjMzY2IxZDU5NDc3NWQ0MzA0YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTkzYTBkNmMzNzE1NGM2OGExMjJiYjkyM2I1NGY2NmVlNWNiODM0NDliOWViNGIyZDQxMjg4MGJiY2NjMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkYjNlN2NkMGMzYTYyMzA0NzY2ODE2MWQxMDRlOTlkODYyMDljYTNlNzc1NGEyNWIxMTlhNDkwNzg3ODA0MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYjNlN2NkMGMzYTYyMzA0NzY2ODE2MWQxMDRlOTlkODYyMDljYTNlNzc1NGEyNWIxMTlhNDkwNzg3ODA0MjYifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-simulator.ts#L96-L137",
+          "version": "repo-lines-v1:sha256:fce2d09aba02af414aab76f6b8413cf2cfbbc875fd9f008624b4bd69c004b549:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlNDYyM2QxN2QxNGUzYWQ3NWQwMjEzNzBkZGFkYTJjMDk3N2QwMzYzZTg4YTdmMDI0NzFmZjVmOWU3MmZiZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5Zjg0NGU1MmUyMzQzMTc1OTcxYWQyM2M0MjQxYjlmZDRiY2Y4ZjQ1ZDg1MGM1NzllNGExZWY5ODFlM2Y0ODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlODgyN2UzNWE0ZjkwNDg5OTBjYzMxY2NkY2EwOWU3MDk3Nzk3ODBhMGJiMTk2NzAzM2NjYzUzMmE4ZTEwNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzYWE1ZTgwMzhmNjkzOGZlNTIxYjRhN2RkZjZlMzliYzAzZGYwZGMyMWMzOTMyMjUyOWMwYjVkM2M1OWJiYzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a107fbab22cf4451a4e0ae272af1b05e",
+      "statement": "A simulation result highlights the matching rule row: RuleSimulator emits {index, uncertain} for the hit, backend-pane stores it as simMark and app-rule-order applies sim-hit (green) or sim-uncertain (amber) classes; results without a hit (final, split, tun-excluded, tun-unknown, unresolved) emit null so nothing is highlighted.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backend-pane.ts#L135-L135",
+          "version": "repo-lines-v1:sha256:d8402bec9e35566d658b598d5fa62fceed9e4726498b92a5ff570f8bb336e349:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDg0MDJiZWM5ZTM1NTY2ZDY1OGI1OThkNWZhNjJmY2VlZDllNDcyNjQ5OGI5MmE1ZmY1NzBmOGJiMzM2ZTM0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDg0MDJiZWM5ZTM1NTY2ZDY1OGI1OThkNWZhNjJmY2VlZDllNDcyNjQ5OGI5MmE1ZmY1NzBmOGJiMzM2ZTM0OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDBjZTlmNjc2MDFmYjFjNzc2NTc1NWMzY2ZmZmQ3ZTA0MGRkNzQxYWQ2NmQ0NzU1MjFmMzljZTE4YjUyZWI0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTllOTNjMDVhODU4ZWJhY2MxYzIxMzY2N2I3ZmE1Mjc5Mjg3YzU4OGNiZTJjZTZkMTRiYzJiMWI0MTM4ZjYxMiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-order.html#L38-L42",
+          "version": "repo-lines-v1:sha256:fe319f48c6debbee277a7ac927b2cb281557c77c48246b7abe4a93fd769d08de:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWVlY2ZiNzcyZTAzYzEyZTllNTA1MDZhMmUwMjRlMjFkODIyZmI3NmQwOWFmMjgyOWRmZGFmMzlmNzRhMDdjNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZiY2I5NDU3NzFkODVlZDY4ZjE5MWU1YTlmMjRiY2UxYzQ4MmE5YjVmMjI1MWUwYjljNjgwZjRmMzRmMTNmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzVlN2QwYzVkMjcxMjg0YTI2NzVhMmMyNzYyM2I4NWZiMTA0Yzg4YzJkMzEzNzQ3NzJlZTYzMDg3MzQ4MWU5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDk3ZjRlNmViYTJjODNiNmQxYWQzNGRjNjNiOGQ4NTg4ZmMyNjRjMTQ3Y2JmMTRkYmNmNGVkNGYzYTcyODJkYyJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-order.ts#L44-L48",
+          "version": "repo-lines-v1:sha256:cf6122126f3c217ff9d9e3dac2302991f0f7257de7bf66e268f7b04f6fab5449:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTMwZTYyYWM5NWI1YTczYzUzOWZlYmNhZjQzNGMyMDQ0OTE4MjE1N2JiZDhmNGY2Mjc1NmI1MjA4OWVhOTYxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2M4YTAzYjEzMDg4YWIwNGE1MGRkNDliNDhlNzYzM2RhNDk5N2NhYjE5YTAxMDViMjQ0ZTcxMzM2MDZjMjFhNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzc2Mzg1M2I1Y2FjMmVhYjYxNTY5MGY0MzhmMjMyMzk4OTRkNzc3MTdjNmExZWEzYmJmMzZlOGI1NGYxYTY4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVhZDcwN2RhMzI4MjlmMWJkZjU2YjU4NDgwYjNiMjc4ZjU0OTM4ZTljMGZjY2M3M2FhOTM3MTA4NjU3M2FhYyJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-simulator.ts#L119-L128",
+          "version": "repo-lines-v1:sha256:cdbd2c0f73ce88c63b86020c3f38088204818d2dc86fe6a4f3bc6f9b496bb9d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3NTk5NjBjOGI1ZDYwOTJiNzEyNGM5ODkzNDdjMjM0ZDFiNjBhNjkxOWE0ZWQ2ZTU0ZTNmNjZmMjgyZDJkNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MDFlMzk4MTMxYjk1NmY4MTkxYzRlODJiYmYwMTcxZjNlY2JkNmMzZDU2YzM3Y2Y2MTFkNzg3YmViNTUxMTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5MDg1ZTcxYTFmMDlkNWJjYjk3ODFiYWRjYzQyMzI3NWRiYTA1NGE1YTk2YzIxZWQwNjEzNWYzZTZlY2VhMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiNTlmMGE4YzU2MTQzZWI0NGQwZjVlMGZlNWNkN2MwNzFkMjdjYzRhMWEwNjg3YmE5MWMzMDA2MzU1MTA5ZTIifQ"
+        },
+        {
+          "resource": "repo://web/console/src/styles.css#L2138-L2145",
+          "version": "repo-lines-v1:sha256:7ac3ced7c24392ccc6f7afcaa0a5dc6cc6936b1da6e1a5dbc1636b078688d86a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ3ZTZlZjNmYTA0MTUwNmE0YjZiODM5OTZjMjZhNTViNTk1ODIzZDI4ZDMyMTQ5ODM3ODI2ZjgwMTNmZThkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTI5NmU1NWIxYjdiY2RjNDkyZDcxYzNhNmFlMDUwMGY2MjEzMWRmNmU2NWI4MjkyZjQxZGZmMjFmMzIzNTEyYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmYwNWIxNzU0NzZhMWYxOWM1YTVlOGQ3YTNlM2U0ZTQyZDA3NmNkNjUxYjRkNDFiOGU0ZjE0MzJiMGMwNGY1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODY4NjQzZDEzNDQ3ZGYyZTU2MGY0MTc0OWU1Njc1YmZjODllMWExMWM2ZDlmN2RlY2ExNWM5NDdkYWI2N2M3MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8e12cdc436e34f3e970aad1c3d6028fc",
+      "statement": "The console result has an explicit staleness lifecycle: a change of the config document identity keeps the old result but marks it stale and clears the row highlight until re-simulation, editing the target clears the result, switching backend or global key resets everything, and a sequence counter discards out-of-order responses.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backend-pane.ts#L215-L225",
+          "version": "repo-lines-v1:sha256:d6cf2d25e172c0bb676be8cdd7031f0253284bfc0a2d8ff65ac8788b6eda289c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5Y2M0MTBmMGVlZDhkNjU0ZWI1YTM5NWUyODk3MTAyOGMyNDAzZjRjYmMyMjg5ZGEwZmM0ZWVhZWM4YzkxNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMzJlN2IxY2QwOTgwMzVmOThhNTQ2OTIwODg1MDc1ODkxZWExYzQ0ZTQyYjUzOGEwMmY5MzA1Mjc0M2NjZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMDBkN2U4NmJlODBlMTg0NTEyNTZkMmY5YTQ2ODI0MzM4OWIxZmExZjNhYzE2MzFlZGZkZDgyNWM4YWZhMGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzOGI0NGI0MTYzNWY4ZjRjMmZlNDMxNjJlNDMzZTdkMDU1NjM2MmY3MzE3ODVkMzRiOGU2MmRlNTUzZTE5ZjkifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-simulator.ts#L140-L156",
+          "version": "repo-lines-v1:sha256:b826300d5d20f9f3743ff2b321ae49c20c945ff11b3ec6b0255601954296ff4c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzYzQwZmNhNzRjNGM5MTEyOWE1ZTUwNjU2OTA0ZTJkMjY1NDQxMWUwMmRjYmY0ZmQyZGQwZTVlY2JlYTgxMWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhMjY5MTVmNGE4NTllNzAxM2NjM2U1MDIxYjQ0ZjY0OTQ0NjY4NGI3MTEzNGNiOTVlNTkxYjMwNzI0NGVlYzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-simulator.ts#L60-L90",
+          "version": "repo-lines-v1:sha256:6807dfcb741e3602be13d2d0ca88a0534dfd2a7e33f196e24f9bbdb373714fb3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzZDA5MzQ3YWZlYTViYWNkYTQyNTViYTE2MDY5YzIxNmRmZmU1MzJlOWY2NTdkNDZlNjQ0MGE5ZjIzNzNiMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5NmU1YjY4NmNiMTNhNTI2NjY4NzY4Mjk2NTJhMDE5YzhiZWNhYzMwNDFmNmNhMDU1YTY2OTA3OTNiNWYyODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyYWY0YmU3MDVjODRkZTg3YmQwZDVlOTJjNzgwNDE5ZTYxNDVjMzE1NjI2M2I2MmUyYzkzOWY1OGU3YzYxNGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_301b04bf4e0641f2a41538b9fd348020",
+      "statement": "The matching logic is decoupled from NAS and SSH through simDeps (readShare, readLocal, decompile, resolve), which lets service/rules_sim_match_test.go drive the whole pipeline with in-memory buckets and a fake resolver covering DNS-derived hits, TUN exclusion paths, split, unresolved, rule-set sources, ignored/blockers and response shape.",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match.go#L115-L122",
+          "version": "repo-lines-v1:sha256:a72113056590e2bdb940ae97ebd0a7f5773c5542a7d9d9232cc32223dc8e2030:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGI0NzA5NzEzYmQyZjU3MGM3ODZlNmM2ZGU4OTAxOWIwMWNiMzQ0YzRiZDM1ZWUzZDc2NzEyZTZiNjEzMDdkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIzZTA0MjdhNjE5MzE2MGJmZjg2ZWNmNDg2MTJiNDE5ZDc0YTdlMjE2MWE1OGQ2YzVkZjQ2ZWNkY2MxMzkyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDZmZDM4MDM4NzlkYWI0ZTRlYjhkZDQxN2IwYzNjMTM2MjM0MjNlYmUwZGFjYTFlNjIzY2Q3NmQxNWQ0MzQzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjgyODY1NjNmOWI5ZjgxODAxN2U0ODdhOWI5ZmI0OTU5MmY5ZDUzYTA2ZGQ2Zjk1YjllMjJmYzI0ZGQ1MzcxYSJ9"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L12-L36",
+          "version": "repo-lines-v1:sha256:ece1f7eba21fed9d5243ea51df8f7ae0f97193ff7cb401d45c782c312d738420:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZGZiYjRjNDY0NGJmYjJjNWMyZWVlMDkxMWI0ZTBjYWRhMDA0NThmNjNhOTM4NmY0M2Y2MDhhODZlOTE0YjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZTljYzQ5MGMxMDE3OTYwOGZiMGI1MmViMjZkMDM2NGRiYjM3Zjg0YzMxYjQ1MDhmMzZlNjg3Zjk4YjhiZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1ZTExNWI5OTE5MGU2OTg5MTc3ZTExZDNkMGVjYWYwMDFiMTEzNjVmMDdhZmMyZWNjZjJkZDI4MGViY2NlZDgifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-24T21:09:18.983Z"
+  }
+}

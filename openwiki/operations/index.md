@@ -1,0 +1,4 @@
+# Files
+
+- [Deployment & Release Units](deployment.md) - How code reaches each runtime location — deploy_service.sh (Go binary + systemd + env), deploy_console.sh (Angular build + Monaco vendoring, no service restart), deploy_web.sh (public homepage to NAS), the docker-compose alternative and its volume/env constraints, router onboarding, and the state files the service owns on the admin host.
+- [Health Checks & Rollback](health-checks-and-rollback.md) - The observability and recovery surface — what GET /health, GET /share/health and the read-only files port report, how the login gate splits 302 from 401, every assertion scripts/check.sh and the deploy scripts make, the backup/rollback naming conventions for router config, dnsmasq, console build, service binary, sing-box binaries and buckets, and the recurring failure modes with their root causes.

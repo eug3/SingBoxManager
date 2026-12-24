@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3d12b97ed2fcd8a67c093ae1855c3a088bde35f210c69d088489604f3d1bc935",
+  "claims": [
+    {
+      "id": "claim_7afd4d48bbbb428c85bc35a9c452a491",
+      "statement": "The VPS ledger is the single authority for managed nodes: GET /pool projects each projectable ledger record into a read-only pool entry with id `vps:<host>` and reports the projected count, while POST /pool strips all `vps:`-prefixed entries before validation and persistence, so the pool kv record never holds a second stored copy of a managed node (manual nodes and the builtin entry remain in kv).",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go#L199-L261",
+          "version": "repo-lines-v1:sha256:8d504239f4a7885b62c55ec1f4093ae839bdcd5ee0e682fc8627b6f2e1c5760e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlMjM0NWQxODM4NDQwMzdiM2E0NjMwNTNiNGFlNjNlMTE2ODEzMjUyMDg0OTZlZjAzZjU0ZjE3YzAzMTYwNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlM2RkM2Q5ZjMwZThmYzQxNjQ1ZTFhYTFjNDZmYThjNDc1MDQ2NTMyYzFmZmYyOGJhYmNmNTgxZjNkNjk3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/pool_vps.go",
+          "version": "repo-file-v1:sha256:a7eceddaa4191351e5f7454ee3e237feee8e48647224b45d6b556a388167ab56"
+        },
+        {
+          "resource": "repo://service/pool_vps_test.go",
+          "version": "repo-file-v1:sha256:132cd50fbb66647b9d9c5d424f206e97f09301c2bbe89aff758363cbd7a4fb4d"
+        }
+      ]
+    },
+    {
+      "id": "claim_f53d0d6abdae42a3b392d05684352437",
+      "statement": "VPS ledger records with empty or unparseable `node_json`, or without a `tag` or `server`, are not projected; masque records have a historically corrupted primary tag normalized to `<base>-masque` in both the entry tag and the embedded node JSON.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool_vps.go",
+          "version": "repo-file-v1:sha256:a7eceddaa4191351e5f7454ee3e237feee8e48647224b45d6b556a388167ab56"
+        },
+        {
+          "resource": "repo://service/pool_vps_test.go",
+          "version": "repo-file-v1:sha256:132cd50fbb66647b9d9c5d424f206e97f09301c2bbe89aff758363cbd7a4fb4d"
+        },
+        {
+          "resource": "repo://service/vps_client.go#L109-L109",
+          "version": "repo-lines-v1:sha256:dac0f5648da045f240bc6efcdae16f4160e6f9b9f04ab68fdb5ac8d70000871c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGFjMGY1NjQ4ZGEwNDVmMjQwYmM2ZWZjZGFlMTZmNDE2MGU2ZjliOWYwNGFiNjhmZGI1YWM4ZDcwMDAwODcxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGFjMGY1NjQ4ZGEwNDVmMjQwYmM2ZWZjZGFlMTZmNDE2MGU2ZjliOWYwNGFiNjhmZGI1YWM4ZDcwMDAwODcxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGZlNmI5MDVmZDY2MGNmMDJiZWYxM2ZiZmI0NDdmZmQwZjRkNTc1ODQzMGZkNjFmNTYxYWVkOWFlODYxZWQyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjFlYWI2MjYxMDAxNzllMTFjM2U3YmVmY2UzOTZhZTkwNDlmM2M3NjE3ZjFmMmZmZTBhNGI5OGQ1ZDY5NGM5NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_78763cc279984f0f96d5b64cd76e8762",
+      "statement": "mergeVpsProjection places projections ahead of kv entries and drops three duplicate classes: kv entries whose id already starts with `vps:`, kv entries matching a projected (host, tag) pair case-insensitively, and kv entries matching a projected tag plus lower-cased server; entries sharing the server but differing in tag/type (e.g. a manual anytls variant) are preserved.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool_vps.go",
+          "version": "repo-file-v1:sha256:a7eceddaa4191351e5f7454ee3e237feee8e48647224b45d6b556a388167ab56"
+        },
+        {
+          "resource": "repo://service/pool_vps_test.go",
+          "version": "repo-file-v1:sha256:132cd50fbb66647b9d9c5d424f206e97f09301c2bbe89aff758363cbd7a4fb4d"
+        }
+      ]
+    },
+    {
+      "id": "claim_f17cf7b4f3834fb59fe0553239b12f63",
+      "statement": "TestPoolFollowsVpsRecord closes the single-source loop by asserting that changing `server_port` in the VPS ledger changes what the pool read returns, proving no second stored copy shadows the ledger.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool_vps_test.go",
+          "version": "repo-file-v1:sha256:132cd50fbb66647b9d9c5d424f206e97f09301c2bbe89aff758363cbd7a4fb4d"
+        }
+      ]
+    },
+    {
+      "id": "claim_7aa3e84a800a40c59b9ec9959d6e3096",
+      "statement": "The pool is persisted as one JSON record `{version: 2, nodes, rules, updatedAt}` under the kv key `shared_pool_v2`; POST /pool is a full-state replace, and GET /pool returning `saved: false` means no readable record exists and triggers the console's one-time migration of legacy localStorage pool data.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go#L150-L197",
+          "version": "repo-lines-v1:sha256:cf6724e97712cafb37ec87eedf5547440b00b4eb7e5d632d90c81804c2dcc54c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmYWQ1NmIyYjdmNDkwMmVmNjEwMTYwMmI4NzQxNmViNTk5YTI4M2YyYjZmYTY0MDljMjFlY2VkNDhiY2NmMTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMWZjMTg5NTJkMjAzZDRkZTllOWIwNjVkZmE2YWJmNTZlZDJmOTI3N2UyODc1MGM5YmViZGY5YzJiY2Q3NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkYzVlMTgzZjllOWE2YTk1ZDk5NTU2NGQ2MGExYzE3OWJhZThkYzczYzYxN2Q5NTViZGYxMjUzZjc4NzgxMWMifQ"
+        },
+        {
+          "resource": "repo://service/pool.go#L19-L51",
+          "version": "repo-lines-v1:sha256:be555d1e2b71330fd6baa2b17221fe4962136ab2438b148558e656f9b8006ef5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwYzRhZjkzZjNiYWY0NTAxZWUwZWI1NDIyOTM5Yjg2YmY5YjEzOTM0Yjk2MzRhYjBkOTdkYjgxNWU2NTJjOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NDM2MWVmNDVjMjY5YWQwZDdjYTc4YmU4YmJkY2UxNDJlNTE0ZGJkYjJiYjQyMmI2YTY2NzhkMWVkZmRhODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5ZWRkNzJiYTZiNDAwODNjZTk1MjY5ZmE1NmZjZjNhYzFiZDk4MjIxYWE2NjIxYTY4M2Y3ZDU2MzJiYjIxZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4N2Q3MGQ0ZGJlMTlhNWJkYjhkZmU5NzE5Nzc0ZDg4NmY2ODdiYmViNGVmYmZjNjVkNzMyNmZiMzE5OTZkM2QifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts",
+          "version": "repo-file-v1:sha256:eb446000670f88150a54fa133e0b7350294205046defebad3d352771e93119f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_17c5598f40134df5aeb48052fbf9981b",
+      "statement": "normalizeSharedPool rejects nodes without a non-empty tag or whose `node` value is not a JSON object, coerces kind to `endpoint` only for the literal value `endpoint`, regenerates missing/duplicate ids as `n-<ms>-<i>` and `r-<ms>-<i>`, requires every rule to have a group and at least one de-duplicated ref, and collapses duplicate groups in one request to the last occurrence; violations answer HTTP 400.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go#L54-L145",
+          "version": "repo-lines-v1:sha256:af3551f07514d6a5f1e0b69eb0a8860e68212fe691131170c0a37d01d7019d96:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2OGE3OTM1MjM0Yzg0MWNjZDc1MTYwZjkyNDhhNTI0MTUxNzcyMmRjZGEyZDdhMzFjNmZkZmE2MTQ0YjdjMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyNDVlNzk1MDczOThhZTZlNjkxZjMyMjg3NmUyYjRiOGVmZGYyOTAyNTdmYjI4MGYzYTBlYTNhMmFlNTZlNTEifQ"
+        },
+        {
+          "resource": "repo://service/pool_test.go",
+          "version": "repo-file-v1:sha256:ad1ff1b5a1451c5b20d0126c3b6a267082d9d51fb75d7e621963e630beb91f80"
+        }
+      ]
+    },
+    {
+      "id": "claim_d856001b8edf451d9330e950cd38e6ec",
+      "statement": "Saving an empty pool still persists a record, so `saved` stays true afterwards and a user who deliberately cleared the pool is not re-seeded from stale browser localStorage; both /pool handlers require a session cookie or X-Vault-Key.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go#L225-L261",
+          "version": "repo-lines-v1:sha256:001b90687ff7cde2ada935f621cfffc46e0088cb90480b5550b0e5b1138cbd07:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4NjQ3MWE1YTZjOWVhZGQ4NzVjNDY3Y2JkY2JkZjVlZDM0MDY1ZDY3YzI0ZDNkZDEzNWRhMzRmOTIzOThjZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzYzhjODdlNTc4NGY3YmM2ZDRhNTJkNTQ5YTdkZjQ3MGY5MmExNGNiYTdkNzkxNWI5ZWFjZWM5M2Y2NjUxNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/pool_test.go",
+          "version": "repo-file-v1:sha256:ad1ff1b5a1451c5b20d0126c3b6a267082d9d51fb75d7e621963e630beb91f80"
+        }
+      ]
+    },
+    {
+      "id": "claim_6347c51c1075427e902a60f5c44e3599",
+      "statement": "SharedPoolService is DI-free and attaches its transport via attachRemote (PoolApiService implements PoolRemoteTransport against /pool); mutations coalesce into serialized full-state POSTs guarded by a mutation epoch, and a failed push falls back to localStorage with a pending-retry flag until retrySync replays the push or re-fetches.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/app.ts#L160-L161",
+          "version": "repo-lines-v1:sha256:e4e90d2ac9cecaafad3c6140f917472edbb6bb6f91a9218827907ce3e326ce30:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTQwMmU2OWU3N2I3MjdlODM1MGRkNGY0NTI2NzAwODViYTdiNjViOThjYWYyM2E3YTk4NWIzODg3OGFmYzJhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2UxNjdjZWE2OTNhMGRhOWYxYWE4YTc2MmIyOTcwOTk4M2RkYjY4MmI4YzNmNjVkMDJkOWFhNzZiYzgxMzUyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODRlMjVmNTgyOWRlMjk4ZDI4MDNkZDJiY2FkMWQwNDJjOGFlN2VlY2RmYWM4Mzk1YWY3ZjE0MzU1ZDI0Y2E1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjNlZDBlNjk5M2VlMGY1MDg1NGE5MDkzOGEyZDg2YmFmYWJjYTk1ZjJjZjMyZmE3ZWM5MzUxZmE5ODdhMDUyYiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/pool-api.service.ts",
+          "version": "repo-file-v1:sha256:d7d523e58b66fa14713f0ee130e1b402575276ba82782490db14637c39603c99"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts",
+          "version": "repo-file-v1:sha256:eb446000670f88150a54fa133e0b7350294205046defebad3d352771e93119f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_dfb9f510b4154b289ce4ab6c8abba2f8",
+      "statement": "A builtin DIRECT outbound is kept in the pool as `{id: 'builtin:direct', sourceApi: 'builtin', tag: 'DIRECT', kind: 'outbound', node: {type: 'direct', tag: 'DIRECT'}}`, planted by ensureBuiltinNodes after each successful sync because addNode refuses direct/block/selector/urltest; its fixed id makes it non-deletable in the UI and it is the path for dragging a direct exit into a group.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-panel.html#L232-L237",
+          "version": "repo-lines-v1:sha256:18e07dea8fbe2c44ceab9a78ae838be2b44c358ddba784af1a92f1aadd92f4c4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQwMjMxOTE0ZjRhZWM0MWMwNmVjYzVkNDdiYzVmMDEwMzEyYzUzNjUyZmJjM2NiYTNiMjRiMDMzODVhMWQ2MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRjOGZlNmJmMTBmYjYxNzllN2Y1NzUxODk4ZTdmOTEyOGRlMDYwZWYxNzY0OTRmMjhmYjA1MjRjZGJmYTRhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGVjY2M0MmNlZjgyMGVkMjdkZGY4MGE2ZjkwNDI5NWQ3MmNlOWE4YWYzNTM5NzFhNjhlODA3ZTg5MDdjNzVhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGI2MTI2YzgyNDc5NmViNDYyMDQ5Yzk3NmQ3MDJjYzQ1YzMzNzE0NWIzZmI0OTU4MDY2YWZjMmEyMDMzMWMyNyJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L598-L598",
+          "version": "repo-lines-v1:sha256:89142c1738a7d41df1eb4ec2634f21b94adc317d718904872aa53a8c96c7b51c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODkxNDJjMTczOGE3ZDQxZGYxZWI0ZWMyNjM0ZjIxYjk0YWRjMzE3ZDcxODkwNDg3MmFhNTNhOGM5NmM3YjUxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODkxNDJjMTczOGE3ZDQxZGYxZWI0ZWMyNjM0ZjIxYjk0YWRjMzE3ZDcxODkwNDg3MmFhNTNhOGM5NmM3YjUxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODdhN2EzZGY3NjA1MGNjZTM2YzI1ZDdmZGVkMzZkMGI1NDhlNGM0Y2FlNDNkNjAyMGZjNDdkMjI2NThlMjJhZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjljNzE1ZTUyM2M5MDdlMjdhNGM2NzVhNzNlNGU3Mzc0OWQxMzEyMTlmMDJlNzBiYmUwMTZkNGNhYjgwNjFjZiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts",
+          "version": "repo-file-v1:sha256:eb446000670f88150a54fa133e0b7350294205046defebad3d352771e93119f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_00c94ca7a82140f4bbaee3bf2f05e31f",
+      "statement": "nodeFingerprint is a tag-stripped, key-sorted stable JSON identity prefixed with `kind|`, used to mark nodes already present in the pool and to block duplicating them; nodeIdentity is `kind|type|server|server_port` ignoring tag, and looksLikeSameNode requires all four parts non-empty so DIRECT/group/empty-field objects are never conflated.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/config-pane.ts",
+          "version": "repo-file-v1:sha256:dd4612faeeb66f5ca28586b43dc16ed496a40880ed7ed340a614cc8718949bee"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool-model.ts",
+          "version": "repo-file-v1:sha256:291e9f5769dbe082870fab89f5ac28bd3af79c399d78513cc92db3f8508a9080"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2c5c20718fd444ca5f87d1cdb103427",
+      "statement": "Dragging a pool entry onto a router row overwrites in place instead of creating a node: exact same tag and same kind applies directly, a different tag with identical type/server/port (like mode) requires explicit user confirmation, kind mismatches are refused, the target row's tag is always kept, and the result is staged into the shared config draft so the router write still goes through the normal save/apply channel.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L1631-L1697",
+          "version": "repo-lines-v1:sha256:e9d51d66f3407d945c3d54b349ad13235f23d7d49018effcbdf13ebd843e9764:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MmI5NWRiYWY0OGJjN2I3YzlkZTRmOWNlMGQ3ZGJhMGNkMTlmYzY0NGRhNDAwOTRhNGI1MWY1MjI2MWM0ZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMGY4ZTUwYWE0OWZlZDZjMjY4M2Q3OWI5NDliNGYxYzk4ZWI0OTUwNDQ3MGQyYTQ2NDRmZTI2YzEzYTUwNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjMjcwMDg3MWI4M2U3MmI4NjQ3ZDkwMmNhOWJhYThiZDRmMGNmMjJiMzM5NTkxNmM4OWI1YWJlNDI3MjUyMTYifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool-model.ts",
+          "version": "repo-file-v1:sha256:291e9f5769dbe082870fab89f5ac28bd3af79c399d78513cc92db3f8508a9080"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae18c2eaf8144fb683b3d45dd060be29",
+      "statement": "Adding a pool node as a new node on a router uses importInto, which clones the complete outbound object (avoiding the form so TLS/transport/secret fields survive), returns it to `outbounds` or `endpoints` according to kind, and assigns a unique tag via uniqueTagFor (`<sourceName>-<tag>` then numeric suffixes).",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/node-create-dialog.ts#L121-L144",
+          "version": "repo-lines-v1:sha256:83ea095e6a89c26a0ed2075ae27d6fc60250b5e9f8d86e0e99edabcfe05fee49:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OWFmYThmMjg4YTEyNTdjNGJiY2ZlMGUwMDA2MTY5NDk4ZTc2NzljY2IxMDVlZmQxYTJiZjVhZWQxODg0OGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5MzE0NGQ0NzAyNDk0NTFmYmE5YTQxZWZkMDliMzljMjBiNTI3ODc4OTI1NjE3ZWYzZjdmZjA5MmM4MDFmNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMzA1Y2NlOTk2Nzk5ZGFmMGQxOWMyODE5ZTJkZTAwMjkzNjc3MDc4YzIzYWE4ZDZhZDQ2NDUzY2JlMTVjNmEifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts",
+          "version": "repo-file-v1:sha256:eb446000670f88150a54fa133e0b7350294205046defebad3d352771e93119f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_edc82c2081b8468a83dfe630b401f1df",
+      "statement": "POST /pool/ping performs one TCP handshake (DNS included) per target from the 99 host with a 2.5 s timeout and at most 12 concurrent dials, rejects empty or over-200-target requests with 400, requires bucketWriteAuth, reports failures as string reasons (`timeout` for net timeouts, `端口不合法` / `服务器地址为空` for invalid input), clamps sub-millisecond successes to 1 ms, and is entirely read-only.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool_ping.go",
+          "version": "repo-file-v1:sha256:1250bae3d46c4b36e1e437bd67b5c803f17c49cbdf5b5a9be98465d6b236edbc"
+        },
+        {
+          "resource": "repo://service/pool_ping_test.go",
+          "version": "repo-file-v1:sha256:11d1442cc4a8b24655c610cd48ac5db2474dff2bfbf07e5db1106b03b8f74714"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e51a2eee7634ee0a4765a7bea283b19",
+      "statement": "A rule-pool entry is `group → refs` with at most one entry per group name (no source keying); adding a group or changing its refs resets it to applied=false and clears appliedAt, rulesList sorts unapplied entries first, and the console pings/pings-only affects nothing else.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-pool-model.ts",
+          "version": "repo-file-v1:sha256:291e9f5769dbe082870fab89f5ac28bd3af79c399d78513cc92db3f8508a9080"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts",
+          "version": "repo-file-v1:sha256:eb446000670f88150a54fa133e0b7350294205046defebad3d352771e93119f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_dfdf29172f2f4c5b8660d444ef3ce21d",
+      "statement": "Whether a shared rule is applied is computed from each router's live config: routerGroupRefs returns hasOutbound plus the union of rule_set refs for the group, groupStatus compares them to the pool refs by set equality, routers without a same-named outbound are ignored, unreadable configs are reported as unknown rather than drift, and isAppliedEverywhere requires every relevant (or unknown) router to match.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L217-L237",
+          "version": "repo-lines-v1:sha256:f43bf8599c172570ba113615d8b1b287cb2ee5ebccf42fe2bfc943b35087aef8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmZDJiMDg3OTg4NjQ5YjE0ODEzYTkxMDc4ZTU1NzFmZDRmZGI4MGFmMjJkNGE1MjE3NTlhNDhkMmJjNDY4NzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjMWUxN2ZjZTYyMjM2MzE1ZDMyMDZlMzFhNzQ3ODU2NDllZjExZjkwYzE0OTY1NDIxNjM4ODJkMzkzNGM3MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxNDY0N2RjOTgzN2FhZTE1MjlhYTFhMmI2NTg2MWRhNjU5ZTYyMGQxNmZiNGFmYmM2MzE3NDE5OGQ5MmM4YWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmMTY1N2UyZjNiM2NkZGQyZDliODNiNWRkM2Y1NjAzODMzNGFjNjdlZWRlYjlhN2Q4NDcyZmY3ZTJmMWE3OWMifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool-model.ts",
+          "version": "repo-file-v1:sha256:291e9f5769dbe082870fab89f5ac28bd3af79c399d78513cc92db3f8508a9080"
+        }
+      ]
+    },
+    {
+      "id": "claim_bad4867ca1674327a0cd4dfa0cb20009",
+      "statement": "applyGroupRefs only recognizes the same group name: it rewrites the first rule_set-bearing rule for that outbound with the target refs and merges the rest away, or inserts one `{rule_set: refs, outbound: group}` rule after the last rule_set/action rule when the doc has a same-named outbound but no such rule, and refuses when no outbound/endpoint/builtin tag matches; exception rules with extra match conditions, the outbound itself and group members are never modified.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/config-pool-ops.ts",
+          "version": "repo-file-v1:sha256:5224d9e32a90ac11923b1cead3b59408725033cd61261c0ef6de2c49bf90e6db"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e62c15c03d64c55a78c622580cd4477",
+      "statement": "detachGroupRefs removes only rules for the group whose rule_set set exactly equals the pool's refs (sorted join comparison), leaving customized variants on individual routers untouched.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/config-pool-ops.ts",
+          "version": "repo-file-v1:sha256:5224d9e32a90ac11923b1cead3b59408725033cd61261c0ef6de2c49bf90e6db"
+        }
+      ]
+    },
+    {
+      "id": "claim_b1c6e733d99c4f8c8f547aa94245223d",
+      "statement": "Rule-set definitions are maintained as part of applying a rule: ensureRuleSetDefs appends missing refs as `{type: remote, format: binary, url: <prefix><tag>.srs, update_interval: 1m}` using the most common existing remote URL directory as prefix and fails when no prefix is inferable; staleRuleSetDefs flags definitions whose URL bucket no longer exists on the NAS; unreferenced stale definitions are pruned by pruneRuleSetDefs while referenced ones block the apply because sing-box predownloads every definition and would fail to start, unless the user opts into dropBroken, which strips those refs and removes rules left without a matcher before pruning.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/config-pool-ops.ts",
+          "version": "repo-file-v1:sha256:5224d9e32a90ac11923b1cead3b59408725033cd61261c0ef6de2c49bf90e6db"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-apply-batch.service.ts",
+          "version": "repo-file-v1:sha256:b8e7426738175ea9ac5fb31e603081465d96f444dfa232da165c09b256d2d280"
+        }
+      ]
+    },
+    {
+      "id": "claim_cab78226cb774056893adaa7d1fad8f8",
+      "statement": "RuleApplyBatchService.plan is read-only (it transforms a clone of each router doc and classifies steps as pending, skipped-already-consistent, skipped-not-applicable, or fail), and run() executes only pending steps one router at a time with a full chain of read config, apply/detach, sing-box check, and router apply; failures stay isolated to their own row, cancel marks remaining steps skipped, and the batch flow bypasses the shared draft by writing directly after a single user confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/rule-apply-batch-dialog.ts",
+          "version": "repo-file-v1:sha256:4f2d6cbfa61df9e658d065f65297fa09e90d0b227b6f9fb75368b6d1290048ed"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-apply-batch.service.ts",
+          "version": "repo-file-v1:sha256:b8e7426738175ea9ac5fb31e603081465d96f444dfa232da165c09b256d2d280"
+        }
+      ]
+    },
+    {
+      "id": "claim_972d57912b1244588b7ff2abc25ae21b",
+      "statement": "After a batch finishes the panel force-refreshes every router's cached config (refreshAllDocs(true) clears the doc cache first), so the status column reflects what was actually written rather than the pre-apply cache, and a successful detach also clears the pool entry's applied flag.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L1799-L1823",
+          "version": "repo-lines-v1:sha256:94e27b90e0ce8151961dcba79b29c357fdb2a4e77bdf2185632bdceb098d6b78:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNTg3ZjM2NDcwM2ZiOGY1MDI2MjI0YjFmOGZiOTViZDA1OTkyZmIzNDQ2NzJjMTI1YWVmN2QwNjFmYmUwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhYTcwNjU2MGI2OWU2YmI2OTQwOTczYjIyNzhhNzg0ZjMyMGNkNDJlMzE4MWJmZmRjNmQxNmIzY2NiZWFiMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2YjgzN2QwZGRiN2FiNDBlMWVhNTBlOWM2Nzc2OWZmOTJmYTRjNDdlYmNhNzY1MjhhNjU4NDdmYTA2MDMwNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmODdjZTE0NTlmZWM3MWM0YmU4ZDRiNWRiNDUxM2E4NWVmZTFkY2RhZGNhMDA1NTA5M2NiZDU3NTQwYjI2MTIifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-panel.ts#L534-L545",
+          "version": "repo-lines-v1:sha256:d43fe1cf1139e5bcae9bd99acc55bcdd6a2da0c069aefcd3213aee575f0a9d12:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3OWYwNzVlODkzYzIzYjVhOTI0Yjc0MzY2ZmI5YjdkMDAzMmE0Y2YwNzlkNmE2YjRkYjhiMTA4M2FiYjhhNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0MGM2YmRiZjhiYWFlNjZiZjYwNTY4YTllMjc0MzA0ZDZmN2VhNDE3ZjdlYjI1N2I2NWU4NzAxMjJiNjVlYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMjlhNmFiYjk5NzQwNGUyMTllNTVjZjc1MzY5YTBlNjY5MWVlM2ZiNjRlYTAyMzUzM2Y0Nzk0OGE1OWM5OWUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-24T21:09:18.983Z"
+  }
+}

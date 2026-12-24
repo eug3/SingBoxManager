@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3363920b0e639c017b538f4a809e11eb98875a1034cebb4ccd968efdd8474f8c",
+  "claims": [
+    {
+      "id": "claim_d3316e82fb6a461b8fdbaf6d581a03b7",
+      "statement": "BackendsService stores the backend list and global key in browser localStorage (clashBackends, vaultKey) while synchronizing only names and API URLs with GET/POST /backends in SQLite kv ui_backends; mergeRemoteBackends keeps server order/names, reattaches local clash keys by normalized API URL, retains unsaved drafts at the tail, and POST /backends mirrors names into routers.name without ever receiving keys.",
+      "evidence": [
+        {
+          "resource": "repo://service/backends.go",
+          "version": "repo-file-v1:sha256:f6909c4f9d43910777f92db83579c957b4f5af7aa5ba5a3c1f8f8e5464cdb6f6"
+        },
+        {
+          "resource": "repo://service/backends_test.go",
+          "version": "repo-file-v1:sha256:c29499e7a0a832f46850f7d3bae99eafb860ae85dc763be67778aa4d15b5658d"
+        },
+        {
+          "resource": "repo://web/console/src/app/backends-model.ts",
+          "version": "repo-file-v1:sha256:78c53aabdb8256ee6c894eb42d40930c4d527eb272d13954e2c4c751febffe19"
+        },
+        {
+          "resource": "repo://web/console/src/app/backends.service.ts",
+          "version": "repo-file-v1:sha256:e90d4cb3b5c6bc357d198726d10f470c90998e48a7a06c262df9365a00687f4e"
+        }
+      ]
+    },
+    {
+      "id": "claim_9facc5895a814504946cb9abaf94d761",
+      "statement": "ClashService calls clash_api directly from the browser with Authorization: Bearer <keyFor(backend)> for REST and ?token=<keyFor(backend)> for WebSockets, exposing reads /version /proxies /connections /rules /configs, WS builders for /traffic /memory /connections /logs, selector PUT, delay probe, connection DELETE and PATCH /configs.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backends.service.ts",
+          "version": "repo-file-v1:sha256:e90d4cb3b5c6bc357d198726d10f470c90998e48a7a06c262df9365a00687f4e"
+        },
+        {
+          "resource": "repo://web/console/src/app/clash.service.ts",
+          "version": "repo-file-v1:sha256:1593eb954a9e46fb06900584767e2ba92005229e0f6e58baea996b36ac75bfd2"
+        }
+      ]
+    },
+    {
+      "id": "claim_a6889f920ed1409d8e04ac61619f19f8",
+      "statement": "LiveStatService is the console's only REST /connections poller: subscriptions refcount consumers, the timer interval is the minimum requested interval across active subscriptions (header/connections 2 s, flow 1.5 s), tick polls the backend of the most recently registered subscription, a busy guard skips overlapping requests, epoch checks discard stale responses, and the last unsubscribe clears snap.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backend-pane.ts",
+          "version": "repo-file-v1:sha256:9180761363f8aa0e0f0a8249be3c1253c10c7dc58b13fb60c676e94e9eebce36"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections.ts",
+          "version": "repo-file-v1:sha256:01d3f4a330f79dc388a349f1621f167a1aa3a1dadd60cd724489e0c213918c69"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/live-stat.service.ts",
+          "version": "repo-file-v1:sha256:1936dda17e0291d96f76d991046ff9e631f14e31c889b56703eafba38860c94d"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c735fb4be1e4164ae2889fae8303b71",
+      "statement": "Each LiveStatService snapshot carries api and at plus conns/count/down/up; consumers filter by matching backend API and skip a snapshot whose at equals their lastApplied, normal ticks are skipped while the document is hidden (visibilitychange triggers immediate catch-up), and refresh(force) bypasses both the timer and hidden check.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backend-pane.ts",
+          "version": "repo-file-v1:sha256:9180761363f8aa0e0f0a8249be3c1253c10c7dc58b13fb60c676e94e9eebce36"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections.ts",
+          "version": "repo-file-v1:sha256:01d3f4a330f79dc388a349f1621f167a1aa3a1dadd60cd724489e0c213918c69"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/live-stat.service.ts",
+          "version": "repo-file-v1:sha256:1936dda17e0291d96f76d991046ff9e631f14e31c889b56703eafba38860c94d"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-order.ts",
+          "version": "repo-file-v1:sha256:646f2627c9e16ad4f922162f630e6ffad3176b308c1d28577dd7277b053e2eb7"
+        }
+      ]
+    },
+    {
+      "id": "claim_275db04a2f144a48be64e4e10b683a01",
+      "statement": "ConnTracker diffs adjacent connection snapshots: rates derive from byte deltas with a 0.2 s floor, byte growth refreshes moveAt which drives idle time, connections disappearing become closed (age/idle frozen at lastSeen, sorted by lastSeen, capped at 500), and active/closed/all views are derived locally.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/connections-model.ts",
+          "version": "repo-file-v1:sha256:107d17c88ed3a0f042ddb3794d618b41f869b12ea0187fd00fbe1d5706c3e223"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections.ts",
+          "version": "repo-file-v1:sha256:01d3f4a330f79dc388a349f1621f167a1aa3a1dadd60cd724489e0c213918c69"
+        }
+      ]
+    },
+    {
+      "id": "claim_e8d8298db92c4be3b984adf50bdbf166",
+      "statement": "The connections browser compiles whitespace-separated search terms as case-insensitive regexes with escaped-literal fallback, applies quick-hide before other filters, supports source/net/outbound/age/idle filters, sorting and grouping, persists ten view-preference keys in localStorage, updates a 1 s clock, and pause freezes snapshot application without stopping the shared poller.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/connections-model.ts",
+          "version": "repo-file-v1:sha256:107d17c88ed3a0f042ddb3794d618b41f869b12ea0187fd00fbe1d5706c3e223"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections.ts",
+          "version": "repo-file-v1:sha256:01d3f4a330f79dc388a349f1621f167a1aa3a1dadd60cd724489e0c213918c69"
+        }
+      ]
+    },
+    {
+      "id": "claim_e8db8e6db42c422e91d260ff74b3b32e",
+      "statement": "Overview opens three clash_api WebSockets (/traffic, /memory, /connections) on backend change, keeps 600 one-second samples per series, buckets them into 2-second cells over 1/5/10 minute windows (default 10), and renders line or mirrored bar charts through AreaChartComponent with fixed default 1000 Mib/s bandwidth persisted in rateBandwidthMib or automatic peak scaling; WS failures set a banner and are not auto-reconnected.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/area-chart.ts",
+          "version": "repo-file-v1:sha256:e249e30462b10091631e40f398c5dab7deb492256ce05d367b2e3183274e485e"
+        },
+        {
+          "resource": "repo://web/console/src/app/overview.ts",
+          "version": "repo-file-v1:sha256:0021eef36a4317e1e435771760cdc413f77446b777c0930ea6dbf6289f8bd29a"
+        }
+      ]
+    },
+    {
+      "id": "claim_72eac37626ed45a5896fe55b4135b08f",
+      "statement": "Overview writes its four series plus window and chart mode to localStorage under sbmHist:<hostname> every 2 s and on destroy/backend switch, discards caches older than 600 s, reads mode/mode-list from GET /configs, polls GET /proxies every 5 s and /router/apistatus every 30 s, switches mode with confirmed PATCH /configs, and runs delay tests at concurrency 6 with manual results timestamped against stale history.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/overview.ts",
+          "version": "repo-file-v1:sha256:0021eef36a4317e1e435771760cdc413f77446b777c0930ea6dbf6289f8bd29a"
+        },
+        {
+          "resource": "repo://web/console/src/app/router.service.ts",
+          "version": "repo-file-v1:sha256:34c98f66a57e6eca5034e0a144e20200b618ff9934a20625fc98e1160f05b1aa"
+        }
+      ]
+    },
+    {
+      "id": "claim_47b7964ae5dc46dea5c78a6fb1cfeb0f",
+      "statement": "FlowAnim merges static config from /router/config every 30 s, LiveStatService snapshots every 1.5 s, /router/clients roster every 30 s, /proxies delay history every 5 s, and locally computed byte-growth activity; config/clients/delay timers and normal polling skip hidden tabs, and separate /traffic and /memory WebSockets feed 60-point mini-charts with 3 s reconnect.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        }
+      ]
+    },
+    {
+      "id": "claim_c1c484df00df4d5bb7c1cc4b4f1977a9",
+      "statement": "stepActivity treats a new or byte-growing connection as active, marking every edge and node on its path until now plus 4000 ms while structural edges never activate; FlowAnim emits fish particles only for new or growing connections, with 2600 ms re-emit, 1800 ms lifetime, 180 particle cap and 120 s seen-id expiry, and markActive applies active flags after buildFlow.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-graph.ts",
+          "version": "repo-file-v1:sha256:6c1e187e77c71285262f0faed1755a658790e75e8f1118583ecaf0637200d67e"
+        }
+      ]
+    },
+    {
+      "id": "claim_2950ec30cf914cf89fcdfda94b32f306",
+      "statement": "The flow model has six columns pc, router, rule, group, node, cloud with caps 8/1/80/48/400/1: pc devices group by roster MAC or source IP, rule tiles aggregate route rules by rule-set bucket or condition, group cards map selector/urltest groups plus an extra direct/block band, node rows are one per (group, member) pair, cloud is one node with target tooltip, and connections with empty chains short-circuit from rule to cloud; config changes rebuild from the last connection sample.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-graph.ts",
+          "version": "repo-file-v1:sha256:6c1e187e77c71285262f0faed1755a658790e75e8f1118583ecaf0637200d67e"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-layout.ts",
+          "version": "repo-file-v1:sha256:980b2a23e57f4276f10d6f91a43294adc3851e8ae3f3051ea6f2b764c4f841e5"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-static.ts",
+          "version": "repo-file-v1:sha256:4e513af308d168b008993d8bb4583cbda68596ae6e5f0fcdc177968fd08f6571"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-types.ts",
+          "version": "repo-file-v1:sha256:8923c52e3d7915d4170abf993419e62ff75855ff8a4cbfdcef5d01b7c1e6befc"
+        }
+      ]
+    },
+    {
+      "id": "claim_fd0987eddd5d404aa8e3b8b53203e8cf",
+      "statement": "Flow column ① infers device type from hostname patterns, managed router hostnames and nameless LAN gateway IPs, with manual overrides resolved MAC first then IP; overrides are cached in localStorage sbm.clientIcons.v1 and persisted via GET/POST /client-icons into SQLite kv client_icons_v1, validated to pc/phone/tablet/router, dropping auto/blank entries and capped at 2000, with local data migrated up when the server has no saved record.",
+      "evidence": [
+        {
+          "resource": "repo://service/client_icons.go",
+          "version": "repo-file-v1:sha256:de5faf4a253a2af8f2967389d5e93b49dbd37cf6ac9cd1908f77b92893cf239c"
+        },
+        {
+          "resource": "repo://service/client_icons_test.go",
+          "version": "repo-file-v1:sha256:eb92ff98b038821db0adf5abfc491bcdf566c5c3dc39c257755fdc1c76efe6a6"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-types.ts",
+          "version": "repo-file-v1:sha256:8923c52e3d7915d4170abf993419e62ff75855ff8a4cbfdcef5d01b7c1e6befc"
+        },
+        {
+          "resource": "repo://web/console/src/app/router.service.ts",
+          "version": "repo-file-v1:sha256:34c98f66a57e6eca5034e0a144e20200b618ff9934a20625fc98e1160f05b1aa"
+        }
+      ]
+    },
+    {
+      "id": "claim_47784d15b7b14a118aa21fb5cad6d2df",
+      "statement": "LogsPane opens one /logs WebSocket with the selected level passed as a query parameter, parses JSON type/payload messages, keeps the last 300 lines in memory, pauses appending without closing, auto-scrolls only when pinned to the bottom, and closes on destroy or invalid backend.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/logs-pane.ts",
+          "version": "repo-file-v1:sha256:7e2197e3da667f7ac4574e5d1a580aed87f6fec483248af7fb569794c2f9ab40"
+        }
+      ]
+    },
+    {
+      "id": "claim_44600bad90d8424ebfb23ebef358d93d",
+      "statement": "Selector switching uses PUT /proxies (Selector only, URLTest rejects); setting a default uses setGroupDefault to write outbounds[tag].default then POST /router/config/write (expectSha check, sing-box check, backup and replace without restart) followed by PUT /proxies, keeping the written default even if the runtime switch fails; other writes are PATCH /configs mode, connection deletes and delay probes, while structured config edits use the staged apply chain.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_config_write.go",
+          "version": "repo-file-v1:sha256:0dbbd8e602553a7f8503558467c1a52d35615bf03b8b1a6b12f7fe517a1fb2b0"
+        },
+        {
+          "resource": "repo://web/console/src/app/clash.service.ts",
+          "version": "repo-file-v1:sha256:1593eb954a9e46fb06900584767e2ba92005229e0f6e58baea996b36ac75bfd2"
+        },
+        {
+          "resource": "repo://web/console/src/app/connections.ts",
+          "version": "repo-file-v1:sha256:01d3f4a330f79dc388a349f1621f167a1aa3a1dadd60cd724489e0c213918c69"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/group-default.ts",
+          "version": "repo-file-v1:sha256:c563bc55f2e3edf7dccd762a7b587aa4d10e0c87a98b728dcfc325a907d0db71"
+        },
+        {
+          "resource": "repo://web/console/src/app/overview.ts",
+          "version": "repo-file-v1:sha256:0021eef36a4317e1e435771760cdc413f77446b777c0930ea6dbf6289f8bd29a"
+        },
+        {
+          "resource": "repo://web/console/src/app/router.service.ts",
+          "version": "repo-file-v1:sha256:34c98f66a57e6eca5034e0a144e20200b618ff9934a20625fc98e1160f05b1aa"
+        }
+      ]
+    },
+    {
+      "id": "claim_b950d72ce84b4833b17b81feeaa3496c",
+      "statement": "SharedPoolService persists locally under sbm.sharedPool.v2/v1 until PoolApiService attaches GET/POST /pool backed by SQLite kv shared_pool_v2; the first sync pushes legacy local data when the server has no saved pool, a mutation epoch prevents stale fetches from overwriting newer edits, queuePush coalesces rapid saves in a dirty loop, and failed pushes fall back to local storage with retrySync eligibility while syncState drives the badge.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go",
+          "version": "repo-file-v1:sha256:d6c2b97c2261b77b62d6ce2344e3c49187219bb163a66a19af71f85dad27213a"
+        },
+        {
+          "resource": "repo://web/console/src/app/pool-api.service.ts",
+          "version": "repo-file-v1:sha256:d7d523e58b66fa14713f0ee130e1b402575276ba82782490db14637c39603c99"
+        },
+        {
+          "resource": "repo://web/console/src/app/shared-pool.service.ts",
+          "version": "repo-file-v1:sha256:eb446000670f88150a54fa133e0b7350294205046defebad3d352771e93119f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_d59469f8395c4984b19c371782993e74",
+      "statement": "scripts/mock_clash.mjs serves a fake clash_api and the built console for router-free acceptance: ~420 connections with churn, zombies and kill/growth dynamics plus REST and admin fixtures, but it implements no WebSocket upgrade so /traffic, /memory, /connections WS and /logs require a real router.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/mock_clash.mjs",
+          "version": "repo-file-v1:sha256:0dc093cc8108349c9d48069a1a5052dd55d39bcecef93bf697779e309f93248e"
+        }
+      ]
+    },
+    {
+      "id": "claim_1313bd6862734027bf0811106b31a862",
+      "statement": "Console ops tests (web/console/test/ops) cover backends-model merge/export, group-default transforms, flow-device inference/override/layout and shared-pool behavior; Go tests cover /backends, /client-icons and /pool handlers.",
+      "evidence": [
+        {
+          "resource": "repo://service/backends_test.go",
+          "version": "repo-file-v1:sha256:c29499e7a0a832f46850f7d3bae99eafb860ae85dc763be67778aa4d15b5658d"
+        },
+        {
+          "resource": "repo://service/client_icons_test.go",
+          "version": "repo-file-v1:sha256:eb92ff98b038821db0adf5abfc491bcdf566c5c3dc39c257755fdc1c76efe6a6"
+        },
+        {
+          "resource": "repo://service/pool_test.go",
+          "version": "repo-file-v1:sha256:ad1ff1b5a1451c5b20d0126c3b6a267082d9d51fb75d7e621963e630beb91f80"
+        },
+        {
+          "resource": "repo://web/console/test/ops/backends-model.mjs",
+          "version": "repo-file-v1:sha256:750066d2c574f6b3a70eb383f1f8be6b73be303c376c6b96625fd577c615b94f"
+        },
+        {
+          "resource": "repo://web/console/test/ops/flow-device.mjs",
+          "version": "repo-file-v1:sha256:46e36af374824109117d26b7150a4a9211f70dac7c9c92e0fb1ac9e67c340365"
+        },
+        {
+          "resource": "repo://web/console/test/ops/group-default.mjs",
+          "version": "repo-file-v1:sha256:d1224f68a1f330580a8df873415f18214ad5990df869f53462795d1a458cb155"
+        },
+        {
+          "resource": "repo://web/console/test/run-ops-tests.mjs",
+          "version": "repo-file-v1:sha256:36b7b34598f22db4c76fe3cedaa19f0ba22add2075b35ce725be76f0ffbfd4c9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-24T21:09:18.983Z"
+  }
+}

@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:55af6934da26410974cf1e38f73cd2eead3fc6f3bb5dc8d536422b271ba160a4",
+  "claims": [
+    {
+      "id": "claim_cf6c18d085f04fdf9a472aa1a9d77b31",
+      "statement": "AGENTS.md is the machine-owned agent brief: it declares that source code and tests are authoritative, that the generated `openwiki/` index is optional just-in-time context to be used through retrieval tools, that `openwiki/quickstart.md` is the fallback entry when retrieval is unavailable, and that generated pages must not be hand-edited.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L1-L16",
+          "version": "repo-lines-v1:sha256:3f65427f27766385406120665601b3866f854937467101977cfcd5ab695bd575:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmMTgwZjljMTI2OTAzYmNjMzMxYWE5NTQ1NmU0OTQ0NGE3ZDRkMDExZThhMmE4M2Y1ZGM4NzAyMzkxODEyZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5Zjc4NzE0ODkzYWE3Nzk0MmNlYTFjNGEyZTAyMzFkYmI3ZmEyYTQxYTcwYzgxNDYwYTNjNjc1NjJkYTNhYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_62759ce35e114b05b1391c969e434c25",
+      "statement": "All `docs/plan-*.md` files are dated Chinese-language design notes whose authority is subordinate to the code: each records its own intent, implementation record and acceptance run, so where a plan statement disagrees with `service/` or `web/console/`, the code wins.",
+      "evidence": [
+        {
+          "resource": "repo://docs/plan-flow-v2.md#L1-L14",
+          "version": "repo-lines-v1:sha256:6881c27f76aeef1195db272645ecd0851835bda06f2f9394a1aae0e463200b45:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZjViZjk4MTI0NzNiN2YzYWExMmE4OTBhYTljOGQxZDM0MGNjYmU4MzJmNDY0MWNhNTg1Mzk4MGE4ZWYxMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjMTM4YWU3ZjQ2MzI4ZGY3MGRjMjU0NjYxYzAyNTVhMzk2MTlhNzEwNjBkMzM0MTNkODhhYjQzY2YzYWQyOTkifQ"
+        },
+        {
+          "resource": "repo://docs/plan-group-board.md#L1-L8",
+          "version": "repo-lines-v1:sha256:6946b6191c30d826eb18222cef9164eff65a5f47b962acbd8f14345f27767487:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjc1NmZmOWNjNDBiNDEyNDE4OGFhMWY4NzM2ZTM1OWQ5YzBjYzc2ZmIyZGQxZDMyNTVhOTZiZmE3ZTExN2MwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQxNjlhMDE4ZDAyZmUwM2FmMTkzMDYyODdhNmE0ZThiY2I2NGE3NzM2ZjVjYmZiMjMzNWI5NGVlN2E0YjkwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmYwOWU2NmI2NDE4Mzk4OTkzMDQxYThjZmNmMzk4MmY0NjhlOWIzZTA5Mzk2MmQ0ZmU1MmQwZTEyMWZiMDNhNSJ9"
+        },
+        {
+          "resource": "repo://docs/plan-rule-simulator.md#L1-L6",
+          "version": "repo-lines-v1:sha256:abf0dfdce4c183f65cee86ccc8f871aab5d48743b729c9d0612c37fe60103ed5:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDU1YzcxODg2NTU2NGIwNzZiODVmMTNlMTM5MzRmOWMxOTNkMjcyZjFhMDE5MGIzY2YxYjlmNDI5MjZhZGY3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc0ZDAyMWI1NDFmZjAwYjZiMzI1MjNmYjY3MGFiZDQ5YzQxZDUwYjMzYTNmOGQ2M2E5YTIzNmRkYzkyNmRiMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDA4ZGEyMDJmZmQ0MzAwNmE4YjZlMTliMWFmYzI2YTQ1NThhYTJmNjZjNjQ3MjkwMjdmZDc2OGQ2YWQxYjBkYSJ9"
+        },
+        {
+          "resource": "repo://docs/plan-subscribe.md#L1-L6",
+          "version": "repo-lines-v1:sha256:e5a3cb616494c5f845ba6fa28927f999e297632af74d2e06da4540473c4db26f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGEyMjRiYjYyY2Y1MjE1NDQwOTU2MTcwMDkyMjVhNmM5ZmUwMGEwYTI4NTBiMjk4ZmQ3M2EwODYyYzliMGY0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjE1OTE0MGNhNzE3YjQ2OTU4MjU4YzNlMzUyYWM1MjQyNjE3MWM4NTljZGMyMDYyZjgzMmM0MTE5YTBiZTdjZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a85f160000b41aabfbece3944b2b390",
+      "statement": "README.md, docs/runbook.md and docs/deploy.md state that every hostname, IP and domain in those documents is an example placeholder (`console.lan`, `nas.lan`, `router-a.lan`, `rules.example.com`) with real topology kept in internal ops files — but the convention is not honored repo-wide: the real public domain survives in code defaults (`PUBLIC_BASE` in service/sharecfg.go, `SUBSCRIBE_BASE` in service/subscribe.go), in .env.example, in HANDOFF.md and in docs/plan-subscribe.md.",
+      "evidence": [
+        {
+          "resource": "repo://.env.example#L16-L17",
+          "version": "repo-lines-v1:sha256:e352823ea1943e4689d95e9c4dc9920ca6062d2da1d6068406ef7426fb5e2e92:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTYxNWI2MjYxMjVlNjg3NWUzOGQzNDExNTQ5ZGYyMWE0NDczZDE3YTQyZGE1ZGUxZmU3OGZkODYxZWQ3NDRkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWRkNWY4NmQ5NjgxZmNjMmE0N2NlZGEwNmFhNDNkODU1MmVlOTJkODhjMmVlNDMxMDcwMGIwMGVmNDlkMWI4MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTY3MWYyNTFmMzczYmMyZDFiZGM1MmJlMjJkZGNhZjQ5NjZkNDliMmFjYzc0ZTZhNTZmZDlhNDcwYjAyNDU3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTYyNTUzYjQwOGU5Mzc1ZTdhMGE2OTI1MmY3MTE2YWM2Mjc2NDkwZWNmY2EzZDE3YjYxZmIzMjI2M2VmZWRhNSJ9"
+        },
+        {
+          "resource": "repo://README.md#L8-L8",
+          "version": "repo-lines-v1:sha256:c0669b70b1ce6b3ae50f285792f1ea5773186ac188627f528d94068a92198dd5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA2NjliNzBiMWNlNmIzYWU1MGYyODU3OTJmMWVhNTc3MzE4NmFjMTg4NjI3ZjUyOGQ5NDA2OGE5MjE5OGRkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA2NjliNzBiMWNlNmIzYWU1MGYyODU3OTJmMWVhNTc3MzE4NmFjMTg4NjI3ZjUyOGQ5NDA2OGE5MjE5OGRkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWZmYjNhNDIxZTRkNjQ4MzU3NWZjNTAzNTE0M2Y5MDU3YjVlODE3YmJiNjgxN2I5YjU3OGM4M2ZlYzQwZDEzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNhNTU1ZjE1MmVmMzU2ODUyODM4MjNlMmY1MDFlMjkyODBjYTBkZWZmMTkzMzEyMGFiNmY4ZGY1N2U2YzUxNSJ9"
+        },
+        {
+          "resource": "repo://docs/deploy.md#L6-L6",
+          "version": "repo-lines-v1:sha256:4f376d6b94ea48a607f5361a028109521ae41a9bacb41d542acd86a9f41bbeb2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGYzNzZkNmI5NGVhNDhhNjA3ZjUzNjFhMDI4MTA5NTIxYWU0MWE5YmFjYjQxZDU0MmFjZDg2YTlmNDFiYmViMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGYzNzZkNmI5NGVhNDhhNjA3ZjUzNjFhMDI4MTA5NTIxYWU0MWE5YmFjYjQxZDU0MmFjZDg2YTlmNDFiYmViMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTJjMDE1YTExOWJlNmRkZjhmZjY4NmIyN2QzN2JlNDA1YjBkMDU5Njc2N2U0MWRjMzNmNTY1MTA1ODFkNjY0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjQwMjYyYTk0MGI5ZmY1YjkxOWU2ZjE2MTkzOTgwZTA0YTA1ZmZhMGUwNjNjYTU3MTBkZWRlYzgyMGQ0NDViMCJ9"
+        },
+        {
+          "resource": "repo://docs/plan-subscribe.md#L38-L38",
+          "version": "repo-lines-v1:sha256:4f7686581236275fa39c574ecec087dcba12d1a8907f0d40ac60c45548c0f321:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY3Njg2NTgxMjM2Mjc1ZmEzOWM1NzRlY2VjMDg3ZGNiYTEyZDFhODkwN2YwZDQwYWM2MGM0NTU0OGMwZjMyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY3Njg2NTgxMjM2Mjc1ZmEzOWM1NzRlY2VjMDg3ZGNiYTEyZDFhODkwN2YwZDQwYWM2MGM0NTU0OGMwZjMyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTg5MTg2YmE2ZGY2MDI5OGRkYThlMDExNDNlZWZmZGFjZjEyY2VkM2EyYmEwZGEyMmRjMjI3MzgwZDc0YzhjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTJmNWQ2MjNkN2I0NDFjYzg4N2VjNjg2NmE3YWRjMGU2OGE0ZDg1NmE0Mjk5Y2JlZjc1MGEyMWZhYmJiMWIzMSJ9"
+        },
+        {
+          "resource": "repo://docs/runbook.md#L4-L4",
+          "version": "repo-lines-v1:sha256:5dced3ee2d140c62c7f0de8aeb13bfdc3c125822d8b42978a48a529e53f486d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRjZWQzZWUyZDE0MGM2MmM3ZjBkZThhZWIxM2JmZGMzYzEyNTgyMmQ4YjQyOTc4YTQ4YTUyOWU1M2Y0ODZkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRjZWQzZWUyZDE0MGM2MmM3ZjBkZThhZWIxM2JmZGMzYzEyNTgyMmQ4YjQyOTc4YTQ4YTUyOWU1M2Y0ODZkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdkZDQzMDA2NTNlNjIxN2U0NTBkMjlkMGE3NzAwZThkOWVkMTg4MTBiY2M5NTA2OGMwZmI4ZDA5YzhiZTM3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWFjMDdmMzE2ZjMxNjc1MDhkMWJlMzNmNDdmNGM3MTYxMDkyYzAzNTA2NmMyNGJhODNhNjBmZDU0ZTE4NjVkMyJ9"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L101-L101",
+          "version": "repo-lines-v1:sha256:231ce2a846e8443b5ba388ed37ba01fd5cfee89b9cae5d56c9ed193d5ef4373a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMxY2UyYTg0NmU4NDQzYjViYTM4OGVkMzdiYTAxZmQ1Y2ZlZTg5YjljYWU1ZDU2YzllZDE5M2Q1ZWY0MzczYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjMxY2UyYTg0NmU4NDQzYjViYTM4OGVkMzdiYTAxZmQ1Y2ZlZTg5YjljYWU1ZDU2YzllZDE5M2Q1ZWY0MzczYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI4OGYwOWRjOGRiMzFhNjZiYWU4ZTcxMTM2NjJlMGUzZTY2MzkxNzhhMjg4N2FmNDQ3OTA2ZjMyNzY1MTdhMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmVmNWZkMGYxYTMxMmFmZmEwYTk2NWQ1ZThkYzkzYzJmMzlhY2FhY2RhZWQ0NjEwOTkzMzFiYzhhNWQ0Zjk4YiJ9"
+        },
+        {
+          "resource": "repo://service/subscribe.go#L44-L44",
+          "version": "repo-lines-v1:sha256:193b1c1f615a91a4e5e889c8bb4865e28677e1bfc343c247b302ec2bfa7bd215:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTkzYjFjMWY2MTVhOTFhNGU1ZTg4OWM4YmI0ODY1ZTI4Njc3ZTFiZmMzNDNjMjQ3YjMwMmVjMmJmYTdiZDIxNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTkzYjFjMWY2MTVhOTFhNGU1ZTg4OWM4YmI0ODY1ZTI4Njc3ZTFiZmMzNDNjMjQ3YjMwMmVjMmJmYTdiZDIxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTBjNjViNDlkOTc4YjYxNmM5OTZjYWJlOTM2ZmI4YWMyZGQxNGMyMmUwMzBkMGY5NDAyNmZmNDM1Yjc0NzI4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTViYzIxYzgxNzFlYTMxMzVkMjZkYjdkNmQ0Njg3YWRkZTI5NWZmYmEwZGU5OTM0NjZjOGUwYmYwM2M4MzUzNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_79a66b01d7824110aa0fbe3c6af7e998",
+      "statement": "docs/runbook.md is the fleet operations manual that HANDOFF.md tells every successor to read first; it owns the live bucket inventory in route-matching order, the edit→publish→verify flow and per-script release steps, the per-feature config-channel notes (§4.5–§4.10), the pitfall list, credential pointers, the pending-decision list and the rollback naming rules.",
+      "evidence": [
+        {
+          "resource": "repo://HANDOFF.md#L3-L3",
+          "version": "repo-lines-v1:sha256:bf20c2ba18aba9d0e3d58c1801b7cb7becc8c3b45ecef90a5e25279eca881ca6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYyMGMyYmExOGFiYTlkMGUzZDU4YzE4MDFiN2NiN2JlY2M4YzNiNDVlY2VmOTBhNWUyNTI3OWVjYTg4MWNhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYyMGMyYmExOGFiYTlkMGUzZDU4YzE4MDFiN2NiN2JlY2M4YzNiNDVlY2VmOTBhNWUyNTI3OWVjYTg4MWNhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDkyNzk3ZDJkMzk4MTAxOGQ1YzJhMDk1YWQ5OGYyNWU2OTIwNDRkZTQzMDVhYzVlZTAwOGJjYTVmYTMxY2M2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTI1NzgzM2E1YzU1OGVlNTljMjQ1MDgxNmY4OGM5ZGQzOTQ2ZmJhOGFiNThkMWVlNDQwNDA5YjA4NDMyYmUwNyJ9"
+        },
+        {
+          "resource": "repo://docs/runbook.md#L319-L355",
+          "version": "repo-lines-v1:sha256:5e549dcda0ba693c6842e2093fd7036afe72b5a1f3d65c6e503ae766fce84de4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmYTM2M2M2NjAyNjE1NjM3ZWJjYWQ2ZmI1NDM3MjhhMjEzNmQ5MTRiOTQ4NmY2MTU0NmM5Njg4MjkwZTc2ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhYzEwMGMwYjJiODU0OTk4NzZhZmYwMDM2OTRiYjg1NmE0MTdlZmEzZDdiMDNhNzBjNTdlMWZhOWZlZDY3NGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://docs/runbook.md#L50-L75",
+          "version": "repo-lines-v1:sha256:b5ed51b4f6bd133ee9cbc56d3161279f4c906b01baa53776271023cd584d171e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwYzliOTRhYjFiYWUwYzcxZmQ3ODM0OGI3ZWNiOWJkMTA5Njc5NzZkN2FhMTI3Y2NmNTM3YjViMGE0MzkzYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwODVlNjRjMGJhNTY3MmU1Y2QxNWY5Yjk3OWU3NWZhNzJlNjJhMjY3ZTE2MTJhMzkxNTdjZTA0Y2FiZmMxNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwYjQwMTdhNjJjNzA5MjQyZDM3YWU5NGVlMzQxNTZjYzBhMmRjMzk1ZDFkZmNjYWM1OTNjZThlY2NhZWQxODgifQ"
+        },
+        {
+          "resource": "repo://docs/runbook.md#L6-L49",
+          "version": "repo-lines-v1:sha256:1804711e95f6cae5a196e5c9c5af4c9d8b40531a6b369393cc569290de649392:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZTZhZDQwYzMzZWFlNTRkNmFmODdiOTVjNDM0ODM1ZWExODA5YjcyNzk1M2FiZGE3NGU0NTJiZjVlZDgwNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4OWFmZDA2NGFhNDI3NWRhOWFlYmM1MzQ1ZDYyY2EyM2FlMjlmYWY4ZGM5NjFkZWMzOTc4MjMwYmY2MTI4OWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjNTQ5NzE2NjAzZGI5YWU4MGNhMjExZWJhZWU4ZDM1MDViMmYxZTQ3NzM5MjdmNmZjZGZjNjM3ZDhiOTIyZTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a205752ca2854d2f8f5cafb7b227f7fa",
+      "statement": "docs/deploy.md is the from-zero deployment and upgrade manual for the three independently releasable units (Go service, Angular console, public landing page); its prerequisites match the tree (Go floor 1.27 while service/go.mod pins 1.27.4, Node ≥ 24, sshpass) and its §11 container-deployment section is explicitly not production-validated, matching README.md's caveat.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L101-L101",
+          "version": "repo-lines-v1:sha256:cd0ace98ff8bfccb632ea85ce3d1e04166450bd690ddf475aa745345c8df15ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2QwYWNlOThmZjhiZmNjYjYzMmVhODVjZTNkMWUwNDE2NjQ1MGJkNjkwZGRmNDc1YWE3NDUzNDVjOGRmMTVlYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2QwYWNlOThmZjhiZmNjYjYzMmVhODVjZTNkMWUwNDE2NjQ1MGJkNjkwZGRmNDc1YWE3NDUzNDVjOGRmMTVlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTczNmVmMGRkNDIyMTlhMmQ4YWYxNTMzM2E5NmEwMmRiNmQ2ODVmNjJhMjA5MTdmMzgzNWMxOTIyOTNkZDRhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjI5YTliZGQ4YTYxNmRmZWMzNjA5NzA0ODcwNzBjOTM2YzRkMDg4M2U1NGEyOGFkMmMxNmUxNWRmMThkOGE2MyJ9"
+        },
+        {
+          "resource": "repo://docs/deploy.md#L14-L26",
+          "version": "repo-lines-v1:sha256:f8c861fa1532aed40844a5b6be077cde0696eb95e1dbbe44afe1c0aaf57b95a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMTBmMDNmMjQwODVkZGEzMGFjMTc5NGVhY2Y4ODE2MDJhNzA1ZDUyYTZmNjAwMzM2NGRiYjE0MmFmZWQwNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3MzI3YTU0MTFiNDQ1ZjlmOGI3NGZlMTc1NGEzZTliZmVhZWU1YTNiYTA4OTFjZDkwM2U2YThjMThjNTZhOTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3Mzk1MWI0NDNjMDI3YmQzYjc1MmUxMjU2MmM1YzkwYzM3ZjQ1MWQzOWExYWJhMDczY2Y3ZGU2YmZkYzY4NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYzEyMjc1MmE1YWY3ZWFjZGE3MjUwYTc0NDA3YzYzNmUyYWJjNjgzNDlhMzNjMjUzZmE3M2RhNmI3MWI0NjcifQ"
+        },
+        {
+          "resource": "repo://docs/deploy.md#L356-L360",
+          "version": "repo-lines-v1:sha256:b021a9fb905328eb45a553384e4ea54e13d9c313a875188b2d0f52fbb9960599:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RiMDRjNmFmMjJiZjIwYTUyZDRhN2VmNGNkYjIyOWIwMTBmMzkxZjk4YTExZmY4MGZhNDM2YWU5M2U3ZThiMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRlMmY1MzI4ZWU2ZTgwNTBlOGFhZmQ4ZGM4NjlhMDY5Y2Q5NTg0ZWRhYWY1NGZlNTg5ZDczYzNiN2RjZDc5OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmMxOWI2ZjBiYjhkMTdkY2Y0NzA5Yjk1MTNmOGFkMjkxNjJiOGEyYzE4MTRmZTljNzkxMTk3ZmU2ZGMyMWVlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRjYTA4Y2ZjY2RlMTkzZTRjMDVhNzAwNmYxMmI0NmY2MzAxMzVhNWZhOWQwNjE1YjRjNzQxYjMzOTgyMjk4OSJ9"
+        },
+        {
+          "resource": "repo://service/go.mod#L1-L5",
+          "version": "repo-lines-v1:sha256:d8b977445ce10f31bcaa0df558cd1ab474c607a857a4543d589eab09cc8b4233:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWNjM2FlZTRjMGQxN2YwMGZlMmU2Mzk0MTk4YTA5YjE0NmI2NDhmZTJmYWRkOWM1NGE2MmM3NjU3NjY4NDI4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM4NWNlZDlmNjhhZjE1OTJiZTZiMzFjNDgyZDY0NmMwYzBjN2ZkOTEzZTA1YjI3MzhiOTRkOWYzZTk1ZmQ1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjEzNDNjMzQ5NzZmYjc0ZDRkNzkzY2IwNzgzYjA0MGRmNTNjOWZmZmM1ODJhZjcwYmM0MzM0ZWU5MmUwOWY5NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9f95a60b86c24dbeac06adda8fa8c9bd",
+      "statement": "docs/architecture.md is the module-and-data-flow map written after the 2026-11-21 refactor; it defines the three releasable units and the two write channels (`POST /publish` for NAS bucket content, restart-free and VAULT_KEY-only, versus `POST /router/apply` for the router's whole config.json, restart-bearing and authorized by VAULT_KEY or the router's clash secret) plus the console component/service/pure-function inventory and the verification bar.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md#L131-L190",
+          "version": "repo-lines-v1:sha256:c0021b16b7826cda09b488339f5a18e14c5b8019bebb0c194e9cd73a8d3cb185:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjYmEyMzg4MjFjNzg4NmM1NjhiZWExMDhmZWZjMmZjNTI2ZGY5MDI2MzYyMWQ1NGQyOTk2YjZkNjg4YzU2MDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyZGEzYmUxZDcxZTBlNDdmN2ViMzVhMzI0YTA0NWFiNTM5NTM4MDljNjVhOTZmOTFhYzRiMWZjZmFhY2M2OGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ZjcwNWY5Y2E0MmM2NTE2M2MxMDdiYjc2OTRjZGQ3ZjVjZDVjN2FjNDUzMTk0NjgwNGZiMWE0MjFhNjAxYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlODVhYjE2NTQyZTczOGU0MTFmNmU5YTVkY2Y4YzA5ZTgzZWM0ZjhkYmUxOTZmNWJiMDkyYzgwYmRiOTZiZjcifQ"
+        },
+        {
+          "resource": "repo://docs/architecture.md#L273-L278",
+          "version": "repo-lines-v1:sha256:976851fd5a49d4dc1eb8a692160fa03200443e585f53f2901fedd3f75185b30e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmRiOTI1ZDM1YTNkMDY1ZDgxMGZkMjVmNzQ5NmJhNzYwODZmMjk4MmI5YjBhOGY3YjdiYmM0MThiZjcyY2M3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk2OGU5YTZiNjI5Y2VlZmIwOGQ5MGJhYzdiM2U2NjlhNjg5ODY3YTA3MWRkY2NmYjM0NjYxOGE2YjA2ZDkxNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmFjNTA1MGI3NDgxZWMwYzZjNWMzYTAwZWI4ZThjNzJmMTc2NTIzMThhNzZhZDc1NmExMzJlZTg4MmI4Y2E3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://docs/architecture.md#L48-L65",
+          "version": "repo-lines-v1:sha256:1cf1d0871dc0cedb3d136828c844097947ef8fc748d78606b38beb88a3ce6638:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzNTUzNjg1YWI3YTE3OTRhOWVhNGJkYTZiZjFlMGJhMTQ5NGQzYjAwMmUwZjE1YjAyMzAxM2NkNWI5NmNiNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0MWM3NDhiNmJkNWRkMGU1MGY2ZTdkOWJkMzNlZjUxNDM2ZWJkM2UxMjBkODE0N2NkMzVjZjg5NjhmNjg5YTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlYzhmZmU3NTk3NmUyZTFhMjUwZTUyZDEzMjA0ZGI3MDNiZjBlNTFlMWQ4ZjUyNzU2YWMxZmE1OGYwZDJmNGIifQ"
+        },
+        {
+          "resource": "repo://docs/architecture.md#L7-L22",
+          "version": "repo-lines-v1:sha256:29413095aba297b68570e52c20856339d2298e94d935470c355ad970f000ecb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZGJiZDJlNDRlOWZkNTQ4MjU1NmMxOTZiZTRiZTEyZDEzZTdlOGJhYzAzMTZjOTMzYzdiYWFjY2Q5OTg5NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4MDk2ZTNhNjFjMjg3YTYzZTJmODNmZmNiMGU2ZmNkNWE5NTg3OTRlNGUxMmUyYTc3Y2U5NTUwNzQ3YjY5ZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4OTQ0ODJmNTI1MzNmNmJhN2Y1YmE5ZTgzZjM3ZGFlMzYxNzcwMGNlMzFmMTJjZWYyOGYxMWEwMzc5MTQ1MzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b637219c9e443f88ca03797a24fed67",
+      "statement": "Drift: docs/architecture.md §2.6 still places router SSH credentials in `/etc/vault-edit/routers.json` (contradicting its own §2.4), while service/router_store.go makes the SQLite `routers` table the store and keeps that file only as a one-time migration source, with allowed hosts constrained by the `ROUTER_HOSTS` whitelist.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md#L120-L130",
+          "version": "repo-lines-v1:sha256:80116ec691bb35a1d1e1864e8568e7a4abeec56b9a3113f3c252f6953a200198:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmNjM3YmNiOGEyZTJjNzdkMDM5OTBkNDFmOWZiN2ZjNzNiZmM4ZTYwYzk0NDE2NTE4YmM2ODcwY2JiYTFjODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkYWIzM2JkNGExZmVhZWE2M2VmZDFmYTQzMjM1YzljOWRlYTI1NTUxOTBjYTYwOGFkODk3NGE3ZGNlNzQ0MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0M2I5NzYzM2IxMjQ2ZjVhMjk2NTljNDkwYzM0NjM4NzE4MGEwODBkNWRiM2ZjZDhlNGZhOWZiMjYyNDU2ZjYifQ"
+        },
+        {
+          "resource": "repo://service/router_store.go#L1-L9",
+          "version": "repo-lines-v1:sha256:9aae8b5bf53be9bf02b9546656786c3183dd0c497f44a48e3dd49b271d735416:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGYxZDAzNmNiYmYzZGY0NmUyMDQ1MDcxZTA4MjI0NWVjZTIwNGM3ZjUzZWNmMGE0ZTAyMmJmZjliYjIyOGY0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDAwNmJkNmFmNGE5NjU1MjVlNTUxNzA2ODUwYmUwMWYyZmRhZmQ5ZGU3NWVhZTkyZmIzMGM5ZThiMjVjYjEyMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQzODNkZDczMGRmNWNjMGJjMGQzMWUyNzU4Yjk4M2YzNzdjNThhMWJjY2VkYWViMzYwMjU5NzJiOTE5NmQxOSJ9"
+        },
+        {
+          "resource": "repo://service/router_store.go#L48-L58",
+          "version": "repo-lines-v1:sha256:34967c1ec86289e47e875049d3faa384d70c48cdf3f9486fb40a4f4ceba6c234:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwNWYyYmQ3ZDMwYmI4ZDdjYzM4NmZmNzUyZGFlYjZmMzU2MWJiODhlYjM0M2U5NTM1ZGQ4NzJkMmU5ZDdmMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4ZGRjNTA4Zjc1ZTY0YjA2MDNjOWM5MDg2YTFhYTZiMjJmYmM1OTllYjQyMTYzNGYwMWY0NDMzYjI2Y2ZiNjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2ZGI3NWJkNDRjZjg0ZDg4ZTQxNDg2MzFkMjdkNjRkYTEwNmExYWNmOGIwNWIxZDMwNGVkOGQ4OTg0MTk1Y2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7a1c9fedfb2e47ab9ab4f978a3252d9d",
+      "statement": "Drift: docs/architecture.md describes the read-only file port (`:9098`) as mounting only `/rule-set/` and `/health`, but service/files_server.go now also serves `/subscribe/<name>.json` — GET/HEAD only, with `Access-Control-Allow-Origin: *` — alongside the rule-set files and a minimal health endpoint.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md#L31-L32",
+          "version": "repo-lines-v1:sha256:5f9bf1005149196afd65bdb4be4eef095bfd3f2365cef51c4d67cd70c99ea4af:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU0M2QyMDU5ZDJlYmQ5YTZmYmUzZWZhMzZkMzY1NzAzYjJhM2RmZjBmOTA5MTNkNzVkZGJhMzEzNzVlYzA2NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzMxMTQ5Njg3ZTc5YjRkZDY5NjU4OGVlZTUzNWZkNjA2OTFjZTc0OWRhMGM4NjUwOWFkNjU4ZjQ5ZWFiYzE3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTI2OTM2M2YyZTM4NmFjNTY0OTRlNDhlYWE4NTliZTcxYWIyNjJmMzEzOTY4MDM1OTc4MzA0YmRmZmZhYjVjZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2M0NmFmZjBlNTgyMTRmNDkzYzIxZDY0ZmM1NDUwYTg1MjEyNzM3ZWFlMzk2ZDNhY2IwODhjYTg1NjM5ZGE3ZCJ9"
+        },
+        {
+          "resource": "repo://docs/architecture.md#L89-L92",
+          "version": "repo-lines-v1:sha256:61969d34c9f57b3e43e40e54e39b92e673258b2fe8c4a23ef10fb3fe9dc3bb0a:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ1MTRiZDcwYjExZjhkYzNjYTgwNmZkZmI1MTU4YmIzNzAxNTMzMjIwOTUwMTJjODEwMjU5NjNiYjE2MzM3NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGRmMTZjZDMxMmJmOGM0OWYyNzgzNGY4YjM0NzM1NTY2MTM5MzY1YjY2OGFiN2ZkMGIyMTJlMWJhZmJkZmRlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2U3NzFkZmY5ZmNiMzljZThkNjMwODliMTdiM2NlOTg4OTY0ZDYyN2UyZDNhODM2NmYwZDEyNGU1ZGFkYTNhZiJ9"
+        },
+        {
+          "resource": "repo://service/files_server.go#L1-L14",
+          "version": "repo-lines-v1:sha256:2cf03e11d68a87a92bc4399be6c2dee4fe42b73fde043031d20b0059163a39b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWQwMzZjYmJmM2RmNDZlMjA0NTA3MWUwODIyNDVlY2UyMDRjN2Y1M2VjZjBhNGUwMjJiZmY5YmIyMjhmNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkZTg1YjkwNjE5MmFmN2M2MGY4N2IyNDJiYWQ3MmRlOWYyZWJhZDdjYmVmNjZiNGNmYzcyNDY1M2U1ZTNjOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1ZjQ4MThlNDZhMmNlYTVmNTRiYjExOTMwMGUyODNkNGY0NjdlMmEzZmUyMDVhNmE0YTgwM2IxYzlkNTU0NTkifQ"
+        },
+        {
+          "resource": "repo://service/files_server.go#L58-L80",
+          "version": "repo-lines-v1:sha256:e74cd2a36390acae9964806b07ebbcdfd9017310f5623d0683ab669b23fa27a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2NmEzNDI0MWRmZDdkZTIyMzg2NTY3ZDE1ZWUxN2RlZWIyZmY5NGY0YjExMzQwMWVhNzY1MzJkMmEwZDk1N2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkMjk4MGFhNjdlNDlmMjViYTM1ZmUwMGEyNWRjNGUxNmM3YzIwYzI1ZDQ0NDQ2OTE4OGIyMDc1ZmEzMTEyYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3ZGI0OWVhMzRiN2NkNmM0MmM2NTNhODM3Mjk4YzY3MTNjOGVjODc2NGE2NGRjZTJmMTc3ODY2MGNjM2JhN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyNTRkNTc5OWIwN2NjN2Y1MWY4MzA4OWU4OGEyOGExNWRkOTE0MzEzZDVlMmJhMzBlNWIxNzMxMDEwNWM3MzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d879f9e0235a4b08a60c32f612bc21cd",
+      "statement": "Drift: docs/architecture.md §2's Go module list is a 2026-11-21 snapshot that omits roughly half of today's package (login.go, router_dns.go, router_config_write.go, router_apistatus.go, ssh_console.go, subscribe.go, pool*.go, backends.go, buckets_dedup.go, client_icons.go, geoip.go, version*.go, vps*.go); the route-table header comment in service/main.go is the current endpoint map.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md#L23-L47",
+          "version": "repo-lines-v1:sha256:b5a547bf720c2ab9e4fd6d730d6e3076d59b0071f497475845f19efe7e6cdbdf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwYTUwYThlZGJmZWRiZmUwNThlZTFiNTg4NmZmYTkwNGJkY2YzOGNiYjA0NWE0MDE3YWI1ZDRmYTJlMWVhYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5ZDFlZTliNjA1NDVmYmY2YjJlZDRjZWM2NGM1NWFmNTlmYTg0YmNkOGUyNTZiZTcyMDA5YWU4ZDgzODA3ZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjNWMwYzQ3YzE0MWFmZjBjNGY2YTA4YTZlM2ZkNzBmMzNjYWEzMjc1ODFmODg4MmU1ZDE4MzBiMWNjMGUyZTEifQ"
+        },
+        {
+          "resource": "repo://service/main.go#L1-L60",
+          "version": "repo-lines-v1:sha256:8699d668e79e647e27c5d943d49feba0522ad3ae85e9020b8e18c30edd6c7cf7:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWQwMzZjYmJmM2RmNDZlMjA0NTA3MWUwODIyNDVlY2UyMDRjN2Y1M2VjZjBhNGUwMjJiZmY5YmIyMjhmNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkOTkzMWNkNmUyNDhkY2MyNmYwOGViMWNlMmU3OTc2ZWZlZDZhODFmZjg1ZmQxNmYyMmNhZTQxMTczODBlNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhNmJhZDczOWEzMzc1YjQxYWIyODRmNjg3NTVlNzcyYjMyNDE1ZmNmYjhiZDZmZjQ3MDdjZmYyYzdjZDMyYzMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a38cdde6694e457d8a32959045d1b629",
+      "statement": "Drift: the console pure-function modules that docs/architecture.md §3 describes as monolithic are now re-export barrels — config-ops.ts re-exports config-core/config-tun/config-tag-normalize/config-regroup/config-pool-ops, and flow-model.ts re-exports flow-types/flow-static/flow-graph/flow-layout — and the §3 inventory predates the VPS, version-manager, in-browser SSH terminal and subscription panes and services.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md#L131-L170",
+          "version": "repo-lines-v1:sha256:71a089cccb370b26cdada33cf078a6532eb0698399393043f7151562872a2c42:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjYmEyMzg4MjFjNzg4NmM1NjhiZWExMDhmZWZjMmZjNTI2ZGY5MDI2MzYyMWQ1NGQyOTk2YjZkNjg4YzU2MDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzMjQ4ODcyZDRiNzQ5N2Y0ZWUyZjYwMGVkNmZmNzA0YzBjMjM0NDM2ZTM0M2QzYzhiZTU4MDg1MmIwZjJhNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ZjcwNWY5Y2E0MmM2NTE2M2MxMDdiYjc2OTRjZGQ3ZjVjZDVjN2FjNDUzMTk0NjgwNGZiMWE0MjFhNjAxYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiOGUwZmJhYmE3OTBhZjc4Yzk2NjVkMmY5ODA4YWJhY2JiY2ZmOTMyYTBiMzczYzYwYmJkMzQyYmE2ZDAwODYifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/config-ops.ts#L1-L10",
+          "version": "repo-lines-v1:sha256:ddac8be03ff2d10cd145717f0fb1946521abdde28a38e532a241bc3174eb4b95:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmOTU1NzdkNzZhMzA0OTk5NGY0MjA3MjcxYTMxNWM0NGM1Mjc2Njg0NjZiNGVhYjg5MTE3ZDRiZTFkY2QzYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/flow-model.ts#L1-L9",
+          "version": "repo-lines-v1:sha256:60a16c4c87d24e5cade3df45072c70fae13be48b2eca8525e6ae026e1e445003:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZThlNDU5MmU2NWMxMzNjMzhmODFhNGJlYTA3M2Q0YzBkMDA3MzQ4NjgyMzU3MGIxMGEwN2ViZWE4MmZkYzJlNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_60d56fccdca84de1a55ae4c529d55539",
+      "statement": "Drift: docs/runbook.md §1's console tour lists five backend sub-tabs and calls the rules sub-tab a read-only `GET /rules` view; the console now exposes seven sub-tabs (概览 / 分组与节点 / 连接 / 流向 / 日志 / 规则 / 配置) and the rules sub-tab is a draggable order table topped by the hit simulator.",
+      "evidence": [
+        {
+          "resource": "repo://docs/runbook.md#L37-L46",
+          "version": "repo-lines-v1:sha256:75daf4ab50f2e51e0f6e11e65d7895dbc71fe332c162faaeb6560367c58f9179:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiMDM0MzkzZjFkOWM2NGQ4MmJhNzM5N2Y2YzhkYTBjZGY1NTk5YTEwNjhmNjE0N2JmMTYyMmIyZjU2ZGVkMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjZWNmYTJkOWQ0NzM0MGNkYWMyZmUyYTcyMWRkOGJhNTI0MjNkODZiMjdiYjc3N2I1MTRkNjM1MWEyZDYyNjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiYzNiNDNkNmFmMDBmMjM1NjBmZmI3YTQ4YjVjZDMyZjZkZWJlOWZmMGM2YTJlNmVkZTI0MDM4MzNmYzkxMDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwODVlNjRjMGJhNTY3MmU1Y2QxNWY5Yjk3OWU3NWZhNzJlNjJhMjY3ZTE2MTJhMzkxNTdjZTA0Y2FiZmMxNzAifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/backend-pane.ts#L1-L10",
+          "version": "repo-lines-v1:sha256:67e1259b9cccac951b023fcd590d65d39114e998e214df4032b0aa0e7b51a586:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MjAwOTY0YTk3ODYzNTUyMmIyYWIwOTBjNjUwNjVkOGVmOGU4NWM0NzMwYmIyZWIwNDYwZDM0YzY3N2RkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjYjg0YzhjMzJjMTEzZDFlY2ZjZDMyYjJlNjYyY2UxNWZjYjZkNmZjZWQyMWZkMDRiYWQzZTgxMGMzNzI2MmIifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/backend-pane.ts#L160-L170",
+          "version": "repo-lines-v1:sha256:c14dbfdf8e8904dc9b662438765eaa44b95072a7ff1dd85105e782563afadde9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwZDY5OGUyOTVlODJkNzgzZTI2NWJkOWE3ZGRjYmIwYTJkMjZkOGFhM2E1YjBhNDE2NjY3OGI2ODg5MjdmY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMzFhNjJkZGNiNDdjM2JiNGIwNDBjN2RhMDM2MTdkM2IyMGZlODgzM2ZmMDJmZWI0OTM4MjAyMGU0ZDkxODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwNjc0YWMxZGZiZTQzNjBjZmE4OTI4ZmNiNzM3YmM0N2QzMzMyMjU1ZDAxYmI3ZTg2M2M4OGE5NDBiNTk0ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViODg3NDZlYjk4ZTQyMDllMGQ4YWUyNzE5MTg4NGIxNGMzYTc3OTY1NDlkMzZkNThkODJlMDAzNjg2MDkzZTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_547088f023a54874bac35c5ea8c9be65",
+      "statement": "Drift: HANDOFF.md's repo↔runtime table says `web/edit/index.html` is deployed to the admin host by `scripts/deploy_service.sh`; the single-file console is retired and deploy_service.sh now uploads only the Go binary, the systemd unit and the env file, with pages shipped separately by `scripts/deploy_console.sh`.",
+      "evidence": [
+        {
+          "resource": "repo://HANDOFF.md#L30-L38",
+          "version": "repo-lines-v1:sha256:40f5bd47c810aaa595b1245b8d7261e7a4def6a3b40fad4f629ee3b107501cce:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzI5NzM0YTMyZTcwYWJjNzM0Yzg5NmVkYTBkOTFlYmZmOTEyMmQzZTYzZjdlYzNjYWMxZWZlYjM2MmM2MWJmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzg4ZjA5Y2UzNTk0OGFmZGVhODgzYTIwZjM1YTIwNDM1ZTFlOTU4ZDUxNWI2YTdiNjJkNmMxN2E4MTZjMDg1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmZlOGE3NTNjZDAzNmY5YjY5NzFlNGJhMWQyNGYwYTdhNTAzN2VjZDNjNzk3ZjcxMjRmZGI3ZTMyMTYwYjE1MSJ9"
+        },
+        {
+          "resource": "repo://README.md#L44-L44",
+          "version": "repo-lines-v1:sha256:6807145401f44cd58ec6f7bef2183ee3a7e1d758dff06f5fcfa53d0032ea39de:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgwNzE0NTQwMWY0NGNkNThlYzZmN2JlZjIxODNlZTNhN2UxZDc1OGRmZjA2ZjVmY2ZhNTNkMDAzMmVhMzlkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgwNzE0NTQwMWY0NGNkNThlYzZmN2JlZjIxODNlZTNhN2UxZDc1OGRmZjA2ZjVmY2ZhNTNkMDAzMmVhMzlkZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2EzMGY3MzA5NDc0ZWQzMmQ2M2ZlMmIwOTg1OWI5OGUxNTQ5ZjNkYWY5MTU3OTUwZjk4NjdlNTQ0MzY3MWUyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzA2NjEyOTUyYjJhZDE4ZTRlODE1MmZjMTE1MjkxZjk0NWQxNzU0YmQ4OTM1YWY3YWQzMDRlYWM3YWU0NmI3NyJ9"
+        },
+        {
+          "resource": "repo://docs/runbook.md#L88-L94",
+          "version": "repo-lines-v1:sha256:d13c87f72e3c3a18440290a2901f3a92590075352bd5f40b7696af499b3c48e5:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZhYmQyYmE0MWJhOTcxMDlmM2QxYmUzYWJhOTU5ZmVmMzY3YjEzNDI1N2IxMmI2YzU4ODg0ZmI5ZGZlNmE0NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDI2MmY5YTFjMjI0MjdlMTIyY2MwZWNmNDgyNWZkN2UxNzRkMDQ2Y2RiZDE2ODdmZDJiZTk2MTRmMWM5MjJjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q4M2EwZTgzOGM0YjQ2NzJjMzUzYTU3OTBhN2M4MzA4MzU5NmU3ZmE4OTgzMGY5MDhhZjRmZDFkZGIxYTNkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmVlN2UwMGRkZjdiMjI3MTg0NDA4ZGY2NWNhM2ZlMzJmMWM0MTA4NGRkYTM0M2I0MjgwZDU1YjAyNjE3MjQ5NCJ9"
+        },
+        {
+          "resource": "repo://scripts/deploy_service.sh#L1-L3",
+          "version": "repo-lines-v1:sha256:5a3633fee7d1d772911e182e0acffa6809fcd927f11b9f9b1a69f41515b60b58:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg3NWY5Mjg1NDZhZWU3ODU1Y2IxZGI5YWZjOGFiM2YxYThhMzRkNDNkZTViYmQ2MmY3MDc2ZDdiYTlmMzkxNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzUxYzZhNGNiMzYzNGY3YWNiOGE3NzhlYjBmM2UzN2ZmZWY3ODAwNjQ3MDgwOTA4YmEzZjM2Y2E4YzdjYmNmZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQ3ODc5ZjBlN2MzNmMyMzI5NzhmZDNhMzFhNzE1MTNhNTVjYmMwNDllOTE4MDYxODYyZjhlMmVhZjNlOTAwYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ebe77fe78e5c46a4840b5cd47ccc1b77",
+      "statement": "HANDOFF.md is a dated 2026-11-21 session snapshot: its fleet counts (rules 183/185 → 35/37, 23 buckets plus bard), repo↔runtime mapping and to-do list are superseded by the later 2026-11-21 bucket merges recorded in docs/plan-flow-v2.md and by the rewritten docs/runbook.md §7, which pins the key-leak path to commit 0853993 in the deleted service/vault_edit.py.",
+      "evidence": [
+        {
+          "resource": "repo://HANDOFF.md#L1-L20",
+          "version": "repo-lines-v1:sha256:a35373d4fe7e54bab76872b91ded7f627f9a93407b3283130160ebc148fab045:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNDM2Y2Q4ZDllZTk4ZTUxMzAxYmQzZTgyMmMzY2Q0MDI4NmQ5NTUxZTY0YzcxZTMzMTc0NzA5NDRjNmU5N2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiOWZjODc0MmI0ZjE0NDU2NDU4NTk1MmE2NzgxNjBlZWNmZDIyZjY5MzVlNTkxYWEyYmJjMGU5ZjExOWM3NjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwNTZjMWIyNTgzZDFkMTg1ZjkzODAwNDg2MTdhYjAzNDE4YzhlZGUyYmJmNjg1YmVlNzFjNjBhZjhjMjBhNzgifQ"
+        },
+        {
+          "resource": "repo://docs/plan-flow-v2.md#L136-L153",
+          "version": "repo-lines-v1:sha256:4131cd582bb428eae69870240b9716f6d08c756860ea5f0c92cb8ada51ea2fd6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiYTA2Y2JhMWRkMTViMTRiM2JiYjljZTU3ZDg0NDRmMDkyMTZkZDgyMzBhM2ZlNTc2NzBhYzBmN2E4ODY0ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNDY5MGJmMmQ1NjgyZjQzODBmMjY5NDljOTBjZGViYWE2N2YxYjBmYTkyZTk0NmE4N2MwOGZhODNiMzFkYzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhOTYxZjE3NWI5YTI1MWEwOGFlNzU4ZDFhNjIzODc5MmViYmE1MjgwOTNlODQ3NTJlODU4MjhkNWYzYTg0NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://docs/runbook.md#L328-L345",
+          "version": "repo-lines-v1:sha256:393d1c2038e16d629fcbb66dccdbf978e3f50ea1deb02518b6caf1c3472212ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllODA3NDk5OGI1YWI1YzhlZGYxZWI4NWNhOTYwMTIxMGQxYjcwZGI0NDRiZTJkN2Y1NWNkZjI5OTMyOWY1MWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxMmMwMjIxMDdmMDg4MGU4Y2M4MzVlNjBkNDhiNjQ5MTE5ZGI4NGYyNzIyY2U1YWQ4MDI0YmNmYTI5NGI4ZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmMTI3NzhlNDBhZWViMzA0MDY4OWQyODg4ODYwNDJlODUyZmE3YWRlZTYyYWIwZGU0NzI3NzVlYzExZDkzYTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_375a0666ea694cfdab84a8272854f39c",
+      "statement": "docs/plan-rules.md outgrew its original subject: it starts as the rationale for the two write channels and continues as a running design log of console rule editing and shared pools through 2026-11-30 (rule selector and ordering, draggable rule order table, rule split/merge, outbound-tag formatting, shared node/rule pools, rule_set definition maintenance), while docs/plan-vps-masque.md gained a §12 covering the VLESS + REALITY inbound panel and its 443-reassignment phase.",
+      "evidence": [
+        {
+          "resource": "repo://docs/plan-rules.md#L1-L45",
+          "version": "repo-lines-v1:sha256:2c69fc583d03ef28970cac957bff39d08c4c58b98b5f49cf363ba7f3432d36e5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5M2MxYjdjN2E3ZjJiNzczOGJhYTg3ZDNiMmRiZjk5Y2ZjYTI0Y2VlNWQzYTU4MDRkNDcyNTVmN2ZkYzNmMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjNDk5YmQ4MTA4YTEwZTg0NGE3MWU2NTkzZTJjNmI3NTlmZThmM2VhNDUyMWYxNTRhMmRhMDJkM2RiNTgwNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjYzQ1MGRjYzU4YzhmNDBhNDgyODA0OGM2M2YyNDVkNDVkZTI0ODU0ZWMwMjlhMGYzZDU5ZmU5YTg3NDM4Y2IifQ"
+        },
+        {
+          "resource": "repo://docs/plan-rules.md#L610-L638",
+          "version": "repo-lines-v1:sha256:9a568dc30bff84ba878563d77e6c2fea3a18b265aa3c316d57813089557018ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMzczNGU3ZjUzN2ZlODdiNzE1YTdkMmIxYWNiZTFkMjcwM2U0Yzg4YWQ3OTU5MWRkODcxMzdiNGIzMmFjZDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhMDFkYTVmODY0NWRmNTZiNjc2YzdmODczZTczYzFlNDA1NDBkNzdkMTc0YjA1NjkxMDg4YzJjNzAwODg5MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://docs/plan-rules.md#L85-L130",
+          "version": "repo-lines-v1:sha256:90afb6790e9d89bd125f91ed2d86f99d18c833d6efe7fb657f6f7523f3191d23:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1NTVhZDU0MzM2OTRjMzZiZWQ0MjJlYzViM2ZjN2FkYzg1ZWNjYzkxZGZjOGQ1YWNkMWM1Y2EzYzQwYWFhNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2OWI1NTRhNGMwMjI3MmFlMTJjNjgxYmNhMDkwZjRjYjMwNWVhYTM2Y2E1MGI5YmVhMTg0NWFiNTlkOTI3MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmOWZiZGY4NjI1YjU0MDc0ZmMwMWY4NWJjMzkzY2M3MGUzYWZiODdmYWM2NmNlZmVjMjMwNjAyYjNiNTY5NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkZTM0ZWMzNzg5OTAzZmJjMmMyNDg2ZTRiMGVhM2IyNTQ2NzA3NTQ0NDAyMWJkMmQ2NWEyMTZmNmZhMWI1NzQifQ"
+        },
+        {
+          "resource": "repo://docs/plan-vps-masque.md#L160-L217",
+          "version": "repo-lines-v1:sha256:868db757650f71461d3c3ce2c0cabbf2fd97c042c4789bdab2cc44f816e8ee5b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkNTEzNDM5ZWQ3MDJlYTMyYWM3NDQwNGY4MTY4NDIwZGExNzIyMjIxOTRjYTZjNTUwYzM1MmVkNjJkNmFhZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1N2ZkODEyNGRlOWYxYWEzNjc3ZjVkZmI3YmM1ZTNhOWMzOTUwMTM2MzIyZjliNWJlZWY5NTk2NzdiMDA5ZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5NjRmNjNlMjY5ZjkwZGU2NTFhNjQ5ZjRjMGZkYTIxNWYyZmUzOWI3NjhkMzIyZjQ2MWYzZDExODdjYzI0ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_57157f5ebf8440bca19237eaaf2b71fb",
+      "statement": "docs/plan-rule-simulator.md (2026-12-15) is accurate against current code: the `POST /router/rules/simulate` route is registered in service/main.go, domain resolution is performed by running `nslookup <domain> 127.0.0.1` over SSH on the target router, TUN exclusion is evaluated per resolved IP, and evaluation is implemented in service/rules_sim_match.go with service/rules_sim_match_test.go as the regression suite.",
+      "evidence": [
+        {
+          "resource": "repo://docs/plan-rule-simulator.md#L1-L65",
+          "version": "repo-lines-v1:sha256:67a3a34fd64f1c1de7ffc1259108a237611cd491f05f833f59b64b545f7f6f8a:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1NWM3MTg4NjU1NjRiMDc2Yjg1ZjEzZTEzOTM0ZjljMTkzZDI3MmYxYTAxOTBiM2NmMWI5ZjQyOTI2YWRmNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwZGU2NjAwOWY0YTE5MzI0MTQ3OTJmOGJmZmIwZmVlMmJkMWU0YTM4ZmU4YjIyMDMxMTNlYTA4ZThiNzdkNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/main.go#L195-L195",
+          "version": "repo-lines-v1:sha256:1edd0cc884d1b20eaf2f0c2bec8f036d17a4f35016e5000650a5754b34233822:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWVkZDBjYzg4NGQxYjIwZWFmMmYwYzJiZWM4ZjAzNmQxN2E0ZjM1MDE2ZTUwMDA2NTBhNTc1NGIzNDIzMzgyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWVkZDBjYzg4NGQxYjIwZWFmMmYwYzJiZWM4ZjAzNmQxN2E0ZjM1MDE2ZTUwMDA2NTBhNTc1NGIzNDIzMzgyMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDBiMTM2MmVmZWZjZjE1YjJjMGNlZTUyNmRlZWRmYmJlOWM5NGNmMDY2NWVkOTMyNDA5Yzk1NTM0NmQ3N2U5YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTIzMDEwZWRiMjYxNjZjYzUzM2MzZTY5ZGJlN2FjNGViYTIyMDRjZWY1MDk1Y2IwMjEwMDdjYzA1ZTEzZGYyNCJ9"
+        },
+        {
+          "resource": "repo://service/rules_sim_match.go#L95-L110",
+          "version": "repo-lines-v1:sha256:7079a8ca88b7dae4d3474132904eea9c76e1c0ee8aca1633540c571dc156b983:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMTNmMzgxMzFhZDcxN2I3MjliYWE1NzgwNjk0NDhlMjRmM2M4ZDg3MWVlODRmNzlkYTgxMjcyNDczMmU1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2MDI2Y2MzODVhYzY2NDBkYjhhYjQ0MTZhNzI3NWUyOTZlNGE5OTIwNDJiYmJmY2EwNmU2ZTBjNTViYWU2OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3ZWRkYzNmZGY5Yzk2ZTJiNGQzMzBiM2Y4NzQ5Mjc5NWZmZDQ4MDIyMDE2MWIxYjc3YzVlMzQzMzliMjM1OTIifQ"
+        },
+        {
+          "resource": "repo://service/rules_simulate.go#L176-L214",
+          "version": "repo-lines-v1:sha256:dc5162b9cf32f15a540c7a0228143e5ad6d53877520277b6c0e04a232ddddb52:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMmUwOThjOTJjYTJkMzU2OThlMDYyZDIyZDg5YTJhODU2OWIwMDZmOGRiMGJiMWY1MTc5NDJiZGVjODc1N2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMDI5NmFmYmRjNzQzNzQzMzM0MjIwN2Y2ZTFlNTk2YTFkYjA5ODFjOWExZGY3YWU0NGY2NGY4ZDMwZGUyODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxYzAyODU5M2YzZWM2MmFhMWJhOWFlNzZkM2FmYzY2NjE2Y2YyNjBlYzQ4YTQ2ZmZhNGIyNjVjOGQyOWViY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlYTBjYWZmZTViYjQ0NTdmNjJmZDI2NjU4ZmIwOTgxMTljY2M1MDhiMDZiOTVlNzcyMGNlMjRhOTk2ZTczOTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_00db60a252fa421bb1aeb652a4677d38",
+      "statement": "docs/plan-subscribe.md matches the subscription plumbing it describes: the subscription directory is derived from the active share config by `subscribeShareConfig` in service/sharecfg.go (name overridable via `SUBSCRIBE_SUBDIR`, whole path via `SUBSCRIBE_STORE_PATH`), the public URL prefix comes from `SUBSCRIBE_BASE` with a default in service/subscribe.go, and the read-only file port mirrors `/subscribe/<name>.json`.",
+      "evidence": [
+        {
+          "resource": "repo://docs/plan-subscribe.md#L27-L54",
+          "version": "repo-lines-v1:sha256:d45e2289279c54d7b218f1912620cbdf2c26e12fec7e847fcc8e70dcfb722b24:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1M2FhNGJjZjg4MzUxZjY4NTQ0NTAzYzJhNmQ3ODdhYmJiMWFiMDU3OTkyNmI3Y2Q3NDVhN2NjOGVkOTEwYjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwN2UwZDBjYzBkMjJmMWY5Yzk3MWQ5ZTZjNmE1NjQ1YzA4ZTUxMWZlNzhhM2Q4NDRmNWNkOGI4NjIyOGQ5YWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4NjZiNmI3Y2NkZDU2YjFiYzhjMWUxYjVkZGQ2YzMxMzRlNzBiZDBjYWU3NjcxYTU4OTc2ZGZjYzI3OTYyZDUifQ"
+        },
+        {
+          "resource": "repo://service/files_server.go#L58-L80",
+          "version": "repo-lines-v1:sha256:e74cd2a36390acae9964806b07ebbcdfd9017310f5623d0683ab669b23fa27a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2NmEzNDI0MWRmZDdkZTIyMzg2NTY3ZDE1ZWUxN2RlZWIyZmY5NGY0YjExMzQwMWVhNzY1MzJkMmEwZDk1N2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkMjk4MGFhNjdlNDlmMjViYTM1ZmUwMGEyNWRjNGUxNmM3YzIwYzI1ZDQ0NDQ2OTE4OGIyMDc1ZmEzMTEyYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3ZGI0OWVhMzRiN2NkNmM0MmM2NTNhODM3Mjk4YzY3MTNjOGVjODc2NGE2NGRjZTJmMTc3ODY2MGNjM2JhN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyNTRkNTc5OWIwN2NjN2Y1MWY4MzA4OWU4OGEyOGExNWRkOTE0MzEzZDVlMmJhMzBlNWIxNzMxMDEwNWM3MzEifQ"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L191-L220",
+          "version": "repo-lines-v1:sha256:ed5dbc68354cc0eeff887d89f58be2ac882becb0c8f31554bacb5b772ce3ae9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0NmEzYzE2ODM0OGI2ZTMxY2VmNjBhZTkwMzQ2NTY3NTljMzgxN2NmMTU5ZDc2ZjkwZGY0Y2M1YTc0YmNiMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZThkNGJkY2E3NzhmOGY3YjE2ZjY2MDg2NTdmY2NkMTc0NjgzMjBiMmIxMWE2OWM5YmQzNWIzZTE3MjdhZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzMjRhMjkyNzA1YWVjMTBmNDc4YjhmOWZiNjBkZGE2Y2U2ODEyNGEyZWEyM2RkYmUzYmJmYWQwYTg0YzQ1YzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiYTBmMTU4YzUzMjY1NzExMDkxMTEyMmUwOWRhNjNkNjM5NmYxNjZkNDVjZDc4YTEzODE2NzhkYjc0N2I1NzEifQ"
+        },
+        {
+          "resource": "repo://service/subscribe.go#L1-L30",
+          "version": "repo-lines-v1:sha256:6368909252d4db3c09a3e8c4cac0c0f6fb204661445a6e85521c1047cdf2af6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMWQwMzZjYmJmM2RmNDZlMjA0NTA3MWUwODIyNDVlY2UyMDRjN2Y1M2VjZjBhNGUwMjJiZmY5YmIyMjhmNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZTM3YjZjZDQ4YWQ0NzdjYmIxMjYyNGI3NTdlZTFkYzQ5NzU3MTFiNzgyMzdhODVmNTA4YmZkZDcyM2FmNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwZGI0Njg3Y2I2YjBkZmIxNWU2Y2ZhNjAxM2I5MjVkYjA1MjQ4NThmMGI0NzI2NGI0NzQ5YjY5NmNmZGZhMWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_920c8a7a61c340b7881086c6d225515f",
+      "statement": "Drift: docs/plan-subscribe.md's regression note cites only `test/ops/subscribe.mjs`, but the subscription feature has since grown a compose/graph editor (subscribe-compose-model.ts, subscribe-graph.ts) covered by test/ops/subscribe-compose.mjs.",
+      "evidence": [
+        {
+          "resource": "repo://docs/plan-subscribe.md#L67-L72",
+          "version": "repo-lines-v1:sha256:60cb96e3e940a0769377a61e8a90e1d5d65a3e7a9d14a1eebb418d8219498c71:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRmNDI4ZTkzOTYzZWQyODgyYjk5MGM2MGQ2NjI0ZGU1NWE2OGM2ZDBjNTdmMzk1OTY5NzE5MzAwODgyM2U0NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjcwMDIyYTA1NzI0MmYyNTZhMTBhZmIzM2ExZTFmODZjZDVkZDlhODhiOTdiYjBkZGRjOTQ1NzdlMWQ0NzNjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc4MzY2ZWIwMjdjNDZkZDkxMGYyZjkwZjE1Y2ViYzg4YWZiMzhjNTJjMjY5ODQ3ZTgwZDNhOTQyNThjZWIzMCJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/subscribe-compose-model.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:f280fed0532a8b53e0508982ae045eae5b523bc6e22081d08bac2049303be32e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1YzdkZGY4ODkxMWU5YThlMmJiYjQ3YjMyMDIxMzVlMjAzNTA2YmM3OTZkYWZiOGVmNDU1NzI5NmYwNTI1YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3NTI3ZGIzM2E3ZjgxYTI3ODIxNWNlOGI1YWVlNzk2NzIxNTM5Mjk4MjJmNzQ3ODJjMDk3MWM3MTEyYzhlMDkifQ"
+        },
+        {
+          "resource": "repo://web/console/test/ops/subscribe-compose.mjs#L1-L6",
+          "version": "repo-lines-v1:sha256:22f631ce82b7cbd539919547228fd3e2698138aceba2eb5d2793f9e5f946eca7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdlODFkOTRiMjBjODg2ZjkxZDA0YWQ3OWY5MWY3MzQ1NTMzNTg0ZWY4ZWJiODY3MzRhN2M3YWZkOWQzMTc0NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg1OGE1YTI5OTFkMjBlYzRkMGRiMzEyMGIwN2E4MTU2ZWMyOWFjMTg5NDkyMWNjOGFmZWI4OTUzMGM0MjRlYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjJhZTliNzcxOTFjYjU4N2I2NDFjMjdjMGE0MGUwN2UyMGZmY2M1M2YwZmRhMTNhODUzZGI2ZmU3OTVhZmY4MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e28599f1d56b46d49e697603168dacbf",
+      "statement": "docs/plan-flow-v2.md's six-column flow-graph spec is superseded in part by its own later sections (v4 removes column frames, v5 switches to Sankey bands, v6 merges column ③ by outbound and narrows ③④), and docs/plan-flow-anim.md opens by declaring its five-column record historical and appends a v2 rewrite that duplicates plan-flow-v2.md.",
+      "evidence": [
+        {
+          "resource": "repo://docs/plan-flow-anim.md#L1-L8",
+          "version": "repo-lines-v1:sha256:237cb018cc720bf561406ee82376ac4cd27d64bdbe90d46e324a2101d25411f1:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY0Y2E3MDUwYTg3MWE2ZmUwYzc5OGQzYzJkNDAyZjE4NDdjZDg3N2U5MDg4YWUxYmQwOTlkNTExN2NhZTE0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc1ZDZmMDdmZWVhNTY4NzU5ZWY2ZDI2OGQwZmIxYWQ1N2Q0NGE4ZTJmNWMxMDRiZWFjNjRjNDU2YjljMTEwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTY3NGU4MjQ0MzMxZDZlOTQ3MDRjZGVkYWJhNmE2YmViNmU4ZWQ4MDY4ZWJmNmU2OTQwZTQ3MWQ4MmFjYzJiNCJ9"
+        },
+        {
+          "resource": "repo://docs/plan-flow-anim.md#L71-L76",
+          "version": "repo-lines-v1:sha256:e7dac866fab7b9d84e555f8403ad84406380a99abe300bd823a28f9a86a8abdc:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWExYTg5NzcxMmQ3ZTg2Y2Q2MmY4Mjk5MzFhYWM3ZTI5ZmJjYzAxNmNhMTI5NmY3NzkxODA3YjRmNGUzZmRjNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWVlNDJlMTA0ZjY4MDk5ZDE2ZWY2ZWQ2YWZmNjY4ODM5MWUwNzU1YWI1NTdjMGRlMWY5ZjM4YTQ0OTNlOWY0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmE4NmQ5NWY0YzQyZjdkYjBiODY4YTViMTZhN2M3Nzg3ZDc2MTQ1YmU2ZWNhNGFhYWM4NGU5ZWEyYWU4ZDNlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWZiZTc2ZjQyMzJmMDI1YTZkNTUyOTBlN2U4MzA4MDhlOWZiNTc2NWY5MTJmZmZjYTIxMWJhNDI5YTEzNjVhOCJ9"
+        },
+        {
+          "resource": "repo://docs/plan-flow-v2.md#L102-L135",
+          "version": "repo-lines-v1:sha256:bbe09591eb0094496546255ad54a67c2a8e59a7b8e2dbe0e22cd215d4d2e5ade:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NjUxYjNkNjc4MGE3MjcwNGNiYjQ3NjYyYWIyYTliMzhiYjllOGM5NjM4YjI0NjY0NDlhYzg0MzZkNzRiYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI3NDlmYzVjM2VlYTE0YjY4ZWU5NjA5OGY0YzU4ZjdiNDBlOTI0NjRjNzAwNzQ3NTU1YmI4OTc5YTE3ODQxMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5YmY4NTU2YjhiZDFmYTBkNDUyMzcxZjk2NjMyZGJhNzg0NGQ4YTljM2JkYzYyYTQyMzA5OTQ5NDY2ZmJkZjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_436870f4aa58440199ddeeba1fb495fc",
+      "statement": "image/README/1796181174088.png is the only image README.md embeds (a screenshot of the sanitized public landing page); the sibling asset image/README/1795328056666.png is referenced nowhere in the working tree.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L12-L12",
+          "version": "repo-lines-v1:sha256:45432d5a706c8675c56b32fbd72613ef3d7e1012c7eae6042a03c0b71f53d12d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU0MzJkNWE3MDZjODY3NWM1NmIzMmZiZDcyNjEzZWYzZDdlMTAxMmM3ZWFlNjA0MmEwM2MwYjcxZjUzZDEyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU0MzJkNWE3MDZjODY3NWM1NmIzMmZiZDcyNjEzZWYzZDdlMTAxMmM3ZWFlNjA0MmEwM2MwYjcxZjUzZDEyZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWNhNTU1ZjE1MmVmMzU2ODUyODM4MjNlMmY1MDFlMjkyODBjYTBkZWZmMTkzMzEyMGFiNmY4ZGY1N2U2YzUxNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAxZjJlYzE3NTkzYzEwNTRlYjQ2MzY3ZDg0NTNlZjI0YTE3M2NlOTZiNzExN2Q5MWY5YTY4ZDQ0ZmVmOGIwMSJ9"
+        },
+        {
+          "resource": "repo://image/README/1795328056666.png",
+          "version": "repo-file-v1:sha256:b183d431528454ac729b688a93487f8603c56b306c00d37a0b3bf907c4d069a3"
+        },
+        {
+          "resource": "repo://image/README/1796181174088.png",
+          "version": "repo-file-v1:sha256:43f27ca18194c62e628cbd8f1dbe82bc0d27857ee4679b8d4f716b90715104d7"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-24T21:09:18.983Z"
+  }
+}
