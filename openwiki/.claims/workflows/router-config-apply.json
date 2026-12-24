@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:44f744b629d963e84aa4cec378b89589be39f9c74342c625b6755d10774cac98",
+  "claims": [
+    {
+      "id": "claim_9dc1c25bcb7e4f729cac949d61798177",
+      "statement": "All router config mutation is orchestrated from the admin host over SSH (upload the candidate to /tmp, execute an inline `sh -s` script, use only stock router paths/binaries) because sing-box exposes no reload or write-config API; router paths are env-overridable via ROUTER_CONFIG, ROUTER_SINGBOX and ROUTER_INIT, and the clash port via ROUTER_CLASH_PORT.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L30-L46",
+          "version": "repo-lines-v1:sha256:1f2e4e2aee5437d1b12fb9d493a25e27e152e0195e1b184352822bd7a133ff45:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2MTlmYjE0OTJlZmZmMDkwOGRlYjJlYmUzNDJhN2RiZDRlY2QxNTJkODA0OWEwNDhkMzdmM2Q3NjIyODIwNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2NjRiZDAzZTRlM2QxNWYxNzBjODhmMGI4MTJiZjVlN2ViMmUwYmIzYzNmYzFlNmQ1MmQ2M2Y2ZTExMzFlNTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a106a75829b4ccda8893dba9e684909",
+      "statement": "Host-scoped /router/* handlers run preflight → readJSON → requireRouter, and requireRouter calls pickRouter before routerAuth so the 400 \"未配置路由凭据\" text stays available to the console's connection gate; routerKeyValid accepts either the 99 VAULT_KEY or a secret the target router's clash_api accepts at /version.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_http.go",
+          "version": "repo-file-v1:sha256:e9fa3b6aa084ad8d86022dd543968e88d2168ab598a61907636284fd9f9480b7"
+        },
+        {
+          "resource": "repo://service/router_store.go",
+          "version": "repo-file-v1:sha256:300eac68aba7d4f184c2f482bac4bd91c2a4c134d12c2a671051820e0a72a411"
+        }
+      ]
+    },
+    {
+      "id": "claim_2dabe9189cbf4d48adeaa67e38c69a6c",
+      "statement": "remoteApplyConfig performs optimistic locking by reading the router's current config sha256 and rejecting a mismatching non-empty expectSha as STALE before any write, and short-circuits to changed=false (no upload, no restart) when the candidate's sha256 already equals the current one.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_06778306bf5449ba809504923686e922",
+      "statement": "applyScript runs the full remote sequence — sing-box check (exit 13), cp -p backup to config.json.bak-<ts>-before-apply (exit 14), cp+chmod+mv atomic replace (exit 15), init restart, health wait — then on unhealthiness restores the backup, restarts again and reports ROLLBACK_OK or ROLLBACK_FAILED with exit 16; the candidate body never enters the script text, only the generated tmp path and new sha are interpolated.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_d701059f200b48c98329c9b3582bce7e",
+      "statement": "remoteApplyConfig decides the apply outcome from output marker words in the fixed order CHECK_FAILED → ROLLBACK_OK → APPLIED and only then falls back to the SSH exit error, because CHECK_FAILED and ROLLBACK_OK are failures that must be tested before any success marker.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_3cf2856d58574dedb948e293eab8b2f2",
+      "statement": "handleRouterApply maps errors to HTTP 409 for STALE, 422 for a failed sing-box check and 502 for all other SSH/restart/rollback failures, and on success records an apply_log row via logApplyWrap carrying sha_from = the caller's expectSha, sha_to = sha256 of the applied config and the backup path scraped from the script's BACKUP= line.",
+      "evidence": [
+        {
+          "resource": "repo://service/db.go",
+          "version": "repo-file-v1:sha256:b6ae89532f33b59e557907d09f23192e4c1f36f4d857f258a5fb0ee3673a5445"
+        },
+        {
+          "resource": "repo://service/router_http.go",
+          "version": "repo-file-v1:sha256:e9fa3b6aa084ad8d86022dd543968e88d2168ab598a61907636284fd9f9480b7"
+        }
+      ]
+    },
+    {
+      "id": "claim_4469b6487ec04f369794c5102583404a",
+      "statement": "The health gate requires both a changed sing-box pid (ps for 'sing-box run') and the clash port listening on the router, polling once per second for up to 60 attempts; the shared healthSnippet is embedded by both applyScript and restartScript so a lingering socket from the old process cannot satisfy it.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_99a19b395dea491893a3919bd36e4c88",
+      "statement": "SSH command execution keeps stdout and stderr in separate locked buffers (x/crypto/ssh silently drops output if they share a writer, and the timeout branch leaves sess.Run writing concurrently), merges them stdout-then-stderr, and on timeout signals SIGKILL and returns the collected output with a timeout error.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_160e80719ee84ae1996cb5df46c7be5d",
+      "statement": "SSH dials retry up to 3 times with 400/800/1200 ms backoff but remote commands are never retried, because the remote scripts use non-zero exit codes to carry meaning and a re-run both loses the original output and can repeat non-idempotent side effects.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_1dd2b5f25e3c4286a859326f70052fc9",
+      "statement": "SSH connects prefer IPv4 and fall back to IPv6 only on non-auth failures; authentication errors ('Permission denied' / 'unable to authenticate') return immediately without retrying the other address family, and dual-stack failure preserves both reasons.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        },
+        {
+          "resource": "repo://service/router_ssh_dial_test.go",
+          "version": "repo-file-v1:sha256:85f19a737cdb0b34acf525a5799b7a72e75897eb1ca727b844c633d4dc091737"
+        }
+      ]
+    },
+    {
+      "id": "claim_cd68b8bf0277431488b3efbb8ae85ba4",
+      "statement": "OpenWrt/GL.iNet busybox has no `install`, so both applyScript and writeScript install the candidate with cp -p + chmod 644 + mv, a rule pinned by router_config_write_test.go which rejects `install -m` and any restart wording in the write script.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_config_write.go",
+          "version": "repo-file-v1:sha256:0dbbd8e602553a7f8503558467c1a52d35615bf03b8b1a6b12f7fe517a1fb2b0"
+        },
+        {
+          "resource": "repo://service/router_config_write_test.go",
+          "version": "repo-file-v1:sha256:b97038b0611b87021a4c5cf028736bd28250e8cc46e33ce7365bf332fe11af1e"
+        },
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_31c3e58a40e34489be07e702383654b3",
+      "statement": "POST /router/config/write is the restart-free write channel: same expectSha/NO_CHANGE lock semantics, sing-box check performed in Go before upload, backup to config.json.bak-<ts>-before-write, atomic cp+chmod+mv replace, then a sha256 re-read that reports SHA_MISMATCH; it performs no restart and no health check, returns a note that the field takes effect at next start, maps STALE to 409 and check failure to 422, and writes no apply_log row.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_config_write.go",
+          "version": "repo-file-v1:sha256:0dbbd8e602553a7f8503558467c1a52d35615bf03b8b1a6b12f7fe517a1fb2b0"
+        }
+      ]
+    },
+    {
+      "id": "claim_31bb77fcb8f741729864fa82fc615a43",
+      "statement": "For the no-restart channel the caller decides how the runtime catches up: 「设置为默认」 uses setGroupDefault to write a selector's default via /router/config/write with the read sha256 and then issues a clash PUT /proxies so the runtime switches immediately, reporting a failed runtime switch separately without undoing the written default.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/flow-anim.ts",
+          "version": "repo-file-v1:sha256:48c5bb91bddec801b1bdd1d49c8447468b41217a432c9e694ace284a12d491b6"
+        },
+        {
+          "resource": "repo://web/console/src/app/group-default.ts",
+          "version": "repo-file-v1:sha256:c563bc55f2e3edf7dccd762a7b587aa4d10e0c87a98b728dcfc325a907d0db71"
+        }
+      ]
+    },
+    {
+      "id": "claim_fcfc346c0e5a40ad83142778b26fe4c9",
+      "statement": "The DNS takeover exists because a firewall redirect forces LAN queries into dnsmasq, so an ISP plaintext upstream poisons resolution as soon as that resolver is excluded from the TUN; pointing dnsmasq's upstream at sing-box's 127.0.0.1#5335 inbound makes resolution local and independent of route_exclude_address.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_dns.go",
+          "version": "repo-file-v1:sha256:6ed3735beabd924259a5c7290dcf7a68546e8992b1d3f289c3a4405fa4d92809"
+        }
+      ]
+    },
+    {
+      "id": "claim_63816f4b23bd4b389634336c50b63ae7",
+      "statement": "/router/dns/takeover backs up /etc/config/dhcp to /root/dhcp.bak-<ts> with the path recorded in /root/.sbm-dhcp-backup, sets noresolv=1 plus server=127.0.0.1#5335 through uci, restarts dnsmasq and self-probes with nslookup; a missing DNS_TAKEOVER_DONE marker triggers dnsReleaseScript automatically and a 502, and the handler refuses with 400 (carrying the status object) when sing-box is not already listening on 5335.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_dns.go",
+          "version": "repo-file-v1:sha256:6ed3735beabd924259a5c7290dcf7a68546e8992b1d3f289c3a4405fa4d92809"
+        }
+      ]
+    },
+    {
+      "id": "claim_80ba7484b33f4da18e9161b7c277e670",
+      "statement": "DNS release prefers restoring the whole recorded backup file over guessing old values, falling back to noresolv=0 plus deleting the server list only when the marker survives without a usable backup, and requires the DNS_RELEASE_DONE marker to report success; /router/dns/status classifies a live nslookup probe as ok / poisoned / nodata against Google ranges and considers a router taken over only when noresolv=1 and an upstream contains 127.0.0.1#5335.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_dns.go",
+          "version": "repo-file-v1:sha256:6ed3735beabd924259a5c7290dcf7a68546e8992b1d3f289c3a4405fa4d92809"
+        },
+        {
+          "resource": "repo://service/router_dns_test.go",
+          "version": "repo-file-v1:sha256:b0c359b8c7888db97d964f3b6e1173be4cbb48134d839389aee9e263dcd6abc8"
+        }
+      ]
+    },
+    {
+      "id": "claim_a0ea8d54073244bea18b93e8c8e1f447",
+      "statement": "The console pre-flights DNS takeover in dns-inbound.ts: takeoverBlock classifies taken / no-inbound / clear, and addDnsInbound appends a direct inbound on 127.0.0.1:5335 but refuses non-JSON configs and configs whose dns.servers is empty (sing-box would fall back to dnsmasq itself, forming a loop); config-pane then applies that plan through /router/apply, re-checks that 5335 is listening, and only then calls takeover.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/config-pane.ts",
+          "version": "repo-file-v1:sha256:dd4612faeeb66f5ca28586b43dc16ed496a40880ed7ed340a614cc8718949bee"
+        },
+        {
+          "resource": "repo://web/console/src/app/dns-inbound.ts",
+          "version": "repo-file-v1:sha256:95e9b8aea9510ede047e6c2256ccd5b8640bbadec2dcd57e9885f22052a1706b"
+        }
+      ]
+    },
+    {
+      "id": "claim_7983c4c0d0444c46a71e540968a8a0cb",
+      "statement": "ConfigDraftService is the flow-page staging chain: load records originalText/originalSha/baseDoc, dialogs stage a single in-memory draft, and save pre-checks /router/credentials before serializing with serializeConfig and calling apply with originalSha; after a successful apply it re-reads the base up to 3 times and downgrades a re-read failure to a non-fatal warning so a successful write is never reported as a failed save.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/config-draft.service.ts",
+          "version": "repo-file-v1:sha256:cdb8fe84e8803b3ab4afb92b457e97c00567dfa0be6e360c65749d5cd45b6b5d"
+        }
+      ]
+    },
+    {
+      "id": "claim_e61538fc4f334b628405a2f108376a33",
+      "statement": "ConfigPane gates config-page edits behind connection credentials, staging, /router/check and validateDoc, blocks apply outright on JSON syntax errors and asks for confirmation on structural issues, and passes the read sha as expectSha; its save-progress dialog advances steps by estimated time because the backend apply is a single blocking SSH call, and classifySaveError derives the failure title, step, hint and footer from the error text (network, STALE, check, rollback, credentials, upload).",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/backend-pane.ts",
+          "version": "repo-file-v1:sha256:9180761363f8aa0e0f0a8249be3c1253c10c7dc58b13fb60c676e94e9eebce36"
+        },
+        {
+          "resource": "repo://web/console/src/app/config-pane.ts",
+          "version": "repo-file-v1:sha256:dd4612faeeb66f5ca28586b43dc16ed496a40880ed7ed340a614cc8718949bee"
+        },
+        {
+          "resource": "repo://web/console/src/app/save-progress.ts",
+          "version": "repo-file-v1:sha256:eeab12acd5be8a40b0acf17d9cd26404ec520c72672b471c1e0f0b0ca5f930c9"
+        }
+      ]
+    },
+    {
+      "id": "claim_42aed2203b744b6fa3d59121478239e9",
+      "statement": "Batch flows (rule-apply-batch.service.ts and rule-editor.ts) reuse the same per-router chain — read config, transform, serializeConfig, pre-check with /router/check, then apply with the read sha256 — and surface the server's NO_CHANGE as 'content unchanged, not restarted' instead of skipping client-side.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/rule-apply-batch.service.ts",
+          "version": "repo-file-v1:sha256:b8e7426738175ea9ac5fb31e603081465d96f444dfa232da165c09b256d2d280"
+        },
+        {
+          "resource": "repo://web/console/src/app/rule-editor.ts",
+          "version": "repo-file-v1:sha256:fe2a265cc30998b99d66b87f00693cb7c3d6167a3b7130ef1232238b8b138355"
+        }
+      ]
+    },
+    {
+      "id": "claim_2473ed086ecd4c8283824d98c332536e",
+      "statement": "Companion router endpoints share the same transport: /router/check always answers 200 with a pass/output verdict, /router/restart runs restartScript (RESTARTED vs RESTART_UNHEALTHY) and logs an apply_log row with changed=false, /router/credentials stores SSH credentials in SQLite behind a ROUTER_HOSTS whitelist without ever echoing passwords, and /public/rules/apply rewrites remote rule_set URLs per router through remoteApplyConfig.",
+      "evidence": [
+        {
+          "resource": "repo://service/public_rules.go",
+          "version": "repo-file-v1:sha256:564378e8416a88c0201b22d62c91cc0589482bb3022908a871d9313d0c1df513"
+        },
+        {
+          "resource": "repo://service/router_http.go",
+          "version": "repo-file-v1:sha256:e9fa3b6aa084ad8d86022dd543968e88d2168ab598a61907636284fd9f9480b7"
+        },
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        },
+        {
+          "resource": "repo://service/router_store.go",
+          "version": "repo-file-v1:sha256:300eac68aba7d4f184c2f482bac4bd91c2a4c134d12c2a671051820e0a72a411"
+        }
+      ]
+    },
+    {
+      "id": "claim_ed0e3969c0a74fe394b6a19d6b8a4a37",
+      "statement": "router_dns_test.go pins the DNS scripts' contract — backup before uci mutation, the marker path, the probe markers, and nslookup parsing by Address: lines with pure-IP filtering — alongside classifyGoogleProbe and parseDnsStatus behaviour on poisoned and taken-over captures.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_dns_test.go",
+          "version": "repo-file-v1:sha256:b0c359b8c7888db97d964f3b6e1173be4cbb48134d839389aee9e263dcd6abc8"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-24T21:09:18.983Z"
+  }
+}

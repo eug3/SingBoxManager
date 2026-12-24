@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1e8844cf2fb3980ac93407efa4a5757f655bff72fc93082f0f9616331a39496e",
+  "claims": [
+    {
+      "id": "claim_2be9deac1bc64ed3b63afbd8df7df367",
+      "statement": "The admin host (99) owns both the sing-box release cache and the router deploy orchestration: service/version.go registers GET /router/versions, GET /router/versions/available, POST /router/versions/download, POST /router/versions/deploy and POST /router/versions/remove, and every handler authorises with the X-Vault-Key scheme (requireRouter for the per-router deploy), so routers need no pre-installed scripts.",
+      "evidence": [
+        {
+          "resource": "repo://service/main.go#L204-L208",
+          "version": "repo-lines-v1:sha256:599cddcd65b57664170bbe3f4f7c9f696cfdbb7a3ce7dd780f536f8a2ccd9ca3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRkMmNjOTAwNzY1YWY0MTYwYTE4ZDA3ZGYyMTlhNDYwYWMyYWZmZDVkYWMwMTExN2VhMzZmMTRjODg3ODkyYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzY0ZmRlZmJmZDBlOGUzN2M0OWRmNWFjYTA5NmUxODEzM2YwYTVlOWJlMjI2MGIzNzA1ZmE2NGU0NjVjYzJhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTZiYzY4NGQ0ZGIyZDM2NDAyMTQ3Yjk1OTVhMzM0ZDZlNDQyZDM3NzQ3YmQxZWI3NzAwZDFiNTkyMGMxOGJmMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTkxZjcyMmY5OWEwZjUxODZlY2UxNzEzMWRlZWVkMTI3ODRhNGNmYWMxYmNiOTViZGEyOWVlODNlZTE0NjU4MCJ9"
+        },
+        {
+          "resource": "repo://service/version.go#L152-L210",
+          "version": "repo-lines-v1:sha256:770ca9b7459a9856e8565544bdcaaaea8b747e7e7b4ce146ff0da656a625c879:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MTBhYWRhNWIxOGJiOWRiMDQ3MDgwYWQzNTM4NGM5NmE2NTY0ZDg5MjJmNjE4NGY2ZTJiNGQ1NDZmMDYxZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhZDZkYTNmYWFmYzMzNTRkMDY5OGNiMzA4MjIwMTUzOTcwYmZjYjQ5MjNmNGRhOWY1NGRjOWE0YTA4OTk0YzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2NGUzYzBiNzgyOTg4OGU0MGE0MTk0NjViYzFhMWE1NjkwYTE2YWE4MmU2YzMxZDY0M2JmMWI1YTNkYzBlZGEifQ"
+        },
+        {
+          "resource": "repo://service/version.go#L281-L300",
+          "version": "repo-lines-v1:sha256:5ec34182fa2b9eb4fb818188d89373925f81472158afe8e67ab9946fcc5bd72c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4MGViMWYzYjg5OGFhNWE3ZDBjOGUwYjlmYmI0MzllZWMyOTgxMTBjOWJhNzQxMGFiYzgzODA5MDU2Y2U0MjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYmJmZGIxNmYyOGQxNmNlYWJiMWM5ZWZlYmY4YzU0NWNiNzAwZGMzN2RmNDhlNjZlY2JjOTVmMmM3NzI5ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5ZTQ2ZDcyNjcyNWEwNmNkY2NlNWI3OGY3ZTM4ODQ4NjcwN2FmYmEwYTAzNjZjNGEwNTcwY2ViMGMyOTJmZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0NTBiMDFiNGQyMDNiNmQ0NzBiZWIyNzUxMWRiZjU3NTFiZTU5YTcwMTVhM2NmMTkyNjQxMjNmMWI0NDQzZGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ea7ca7b362e14b7f934d06b68426f2c6",
+      "statement": "probeRouterVersion gathers arch (normalised by unameArch), running sing-box version, binary size, partition free space, .prev.gz backup presence and libc in a single marker-delimited SSH command with a 25-second timeout, reporting failures as a per-router error field instead of failing the request; handleVersionList probes all configured routers concurrently with goroutines and returns the cache directory, its disk space, the scanned local packages and the mirror list.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go#L38-L88",
+          "version": "repo-lines-v1:sha256:83de932d9dfe888969646f4f64eac72fd60fb07115880dc8055f4bbbb21ab9a9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3YmQ0YzJhYmU0YzE3M2Y4NzViNzIxNGVjOGE0NjdmNTJhMGE0YzI2MmE2ZDFjOTlkOTk5NDhmMjQ1OTRkN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4NTZiM2E1YTg5OGM1ODdmMDdlYWNiODZhOWQzYmM3Y2Y0OTZmMDBmZTAxODZmNTk5YjZjOWMxZWExM2E3MzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiZjViMGNhNmRmZTU5ZjhiMjliNmNmMjJkY2ViYWYxNjhkZTQzNWQwYmQ3NzllNjRkNzNjYjNjNjEwNzM5ZDAifQ"
+        },
+        {
+          "resource": "repo://service/version.go#L92-L126",
+          "version": "repo-lines-v1:sha256:d37ffbedf67145befa005370b472e7b6cfdc1000a78444acf98078bd8e967a68:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhNjA0YmM2ODg3ODc2MDhmN2Y3YWI5YjJiYTM4YTVhZWYyZmUzODdmNzUxZmJhMDFkNTE0NjgwOTk3YjllZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiZjViMGNhNmRmZTU5ZjhiMjliNmNmMjJkY2ViYWYxNjhkZTQzNWQwYmQ3NzllNjRkNzNjYjNjNjEwNzM5ZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5MzZhMWFlNTQyMTI0MDRlMGNkZjg5MjUyNTRhYjhiZGE2ZmVjNGY1YTM0ZTVkZGYyNWNkMjA4OTFmOTk4MjgifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L61-L83",
+          "version": "repo-lines-v1:sha256:c1fc768e4a8623bd71394d8c005a7efd3e43c1b07f62af92ec4858c08248325d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2NDJkZDE3ODgyZGNjZmY3NDkxMzg3MTQ4NzQ2NjQ5ODAwNzYyZjA0YjgyNThlN2Q3YjJjNjM3M2MxZTU3OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5MTE4MGI0ZWNiYjg5ZDQzM2IzMzZmNmQ0MzAyZGZkMjM1MDQ3NGViNzgxNDkwNzRmMjA0YjVlZDNiNDBiYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyYmI5OTA4MDM2YmI2NmQ0MjNkY2EyYWFjZTk0YzljYjk3YjMyZWI2OTcwYjExNTEyODI2ZGEyMDFmNjFjNDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac0aba01c6e943d1b4ba538243a7bf94",
+      "statement": "The upstream release inventory is read from the GitHub tags endpoint rather than /releases, kept in a 10-minute in-memory cache (refresh=1 bypasses it) with an optional SINGBOX_GH_TOKEN, and a failed refresh returns the last successful list plus a warning string; entries are sorted numerically by compareVersion with stage ranking alpha < beta < rc < stable.",
+      "evidence": [
+        {
+          "resource": "repo://service/version_cache.go#L180-L270",
+          "version": "repo-lines-v1:sha256:1cc186852c43bb1fa1cc5e05d70a7374a452bd46358e079419343158090f0e33:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0MzQ0MjQ3OTgwMTYzOTdkZjRhMGRhMWZlYjJjZTYzZWNhZDczMjA3NzBjYTkxNDg4YjM3ODQ3NDU3MjIxM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhZmY4OTRkNWMzODQzNjYxM2FmMDI4MDkzNDI5MGIwZWE0YTM5NmFkMTY4MzZkNmE0ZmFiNzBkMWIxNjgxZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjNGFjYWU1MzA5ZjNhNzQxMTY4NDQ5OWZmOWZmMjVlMTA2ODNlOTI1MGUyYzg5MTUzZGMzYzdiNTUwZmRkOWUifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L294-L355",
+          "version": "repo-lines-v1:sha256:a83207d059d8edc4bb56bcc9b21d8616ec11e0f01c7bbb23418df2acd88df9bb:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhMzI3MzRmZjI2NjZiMGE5ZjVlN2M5ODk5OWUzNzViYWIxZTA1OWRlZDZkNGY0ZjEwMmUwODY2ZGI4NGQ0ZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxYzRkOTM5NjIwZjI3MWEyNDkwMmI1YjNjMDhhYjlkZTQ4ZTRlMzgyMTk5NGExMGZiYTRhMDNlM2M3MjQzZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmMTM4MzQxZmZjZTA1MTEzMWM4Y2RjZjQ4N2U3ZmFkNDhlYzA3ODJkYjdkNDNmODNlMjkzZGU5OTA0NGM5YmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d64d473413654cc59f178ed1618f865b",
+      "statement": "versionRe (^[0-9]+\\.[0-9]+\\.[0-9]+(-(alpha|beta|rc)\\.[0-9]+)?$) plus the versionArches and versionVariants whitelists are enforced before a caller-supplied version, arch or variant is interpolated into a cache directory, asset filename or download URL, which is what blocks path traversal and arbitrary-URL downloads.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go#L281-L300",
+          "version": "repo-lines-v1:sha256:5ec34182fa2b9eb4fb818188d89373925f81472158afe8e67ab9946fcc5bd72c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4MGViMWYzYjg5OGFhNWE3ZDBjOGUwYjlmYmI0MzllZWMyOTgxMTBjOWJhNzQxMGFiYzgzODA5MDU2Y2U0MjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYmJmZGIxNmYyOGQxNmNlYWJiMWM5ZWZlYmY4YzU0NWNiNzAwZGMzN2RmNDhlNjZlY2JjOTVmMmM3NzI5ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5ZTQ2ZDcyNjcyNWEwNmNkY2NlNWI3OGY3ZTM4ODQ4NjcwN2FmYmEwYTAzNjZjNGEwNTcwY2ViMGMyOTJmZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0NTBiMDFiNGQyMDNiNmQ0NzBiZWIyNzUxMWRiZjU3NTFiZTU5YTcwMTVhM2NmMTkyNjQxMjNmMWI0NDQzZGYifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L30-L51",
+          "version": "repo-lines-v1:sha256:76b9bff25d7857bc94faa7e5c2e411c9b47c2a9c290b85a051b6ac1d8f723d04:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzMjU0MmRjYTU4OTY3NTQ2Yjg3MDUzYWE2YjRhNjI4MjYyZDg0OGNkYjc5ZWNjZjI3MTlhYjQ4MDYzZmFkNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwNmMwZTIxNjQ4Y2VlOWRiYTYwM2E0NWM0ODc1NGQ0NDg5ODJkZTcyYzBlMzQyYzFmMDhhMjViNDM3Yzk3OTcifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L380-L400",
+          "version": "repo-lines-v1:sha256:eace1e1ecf20bb34e7d28be901fc332fca3d2910a15d56818f5781a2c2bca54c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYzRkZTVjZTk3OTNjOGM5Y2U3ODkxMGZhNjMwNjI2YTgwZTFjMzg4NzVkYTZiYjBjMjE1YjNhODgzODUwMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhNDUxMTFmYjM4YzM1ZDk3MjdhNDQ1NzE1ZDdhMDUyOGJkNjlmNTJjZmViNWY4NDFhOGYzYWJiZTJiY2JkMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlMGZiYjc4OGI1YmFiYmZlMmNiMjEwYjg1ZjVhYWU1NGE2MTc0ZWM5ZjdkOGZlMzcyY2ExYzhlZGI2ZTg3OTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0M2ZmZmM1ZGIxMTdhNzQ2YjdlYTgzMTZhYTU5YjA4MWMwYTE4MWM1NzkyMDYwZjc2ZjUxZjg5YTViOWQxZjMifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L98-L120",
+          "version": "repo-lines-v1:sha256:a0a5fca2ab66cf76e7a61fd7e75af2ed2d5b0d7761d4e1a5c180a5175f632bab:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjNWVlNmJhNzcyNzhjZTMzYmU3MGJjYWIyYTVjYWZiZjJiMTkzZmU5NDg3NWRmYmViZmExNGQzYmQ4ZWFiMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3Mjk0OWZhN2U1NmZhYzAwNzQ0ODMyYTg4NzdlZjQ5OGUzMDBjODA3ZWJiYTAwZGVlYjk4ZWVkOGQ4NDgxY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhMzFkMWNlYmVkODMyMTRhNjVhNDAzMzQ5OGRiNmI0ZmZiM2I0OGE5NGQ3ZjUxYTlkNTFlOTBmZmJkYjA4MjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlYTZmYTdlOTQ2MTNmYmU5NTViMGM5ZDJiZjk5OTBjZWYxNjUwMDBlM2Q3NGEwMjM3YjcyM2NiM2IzNTMxZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac25fd8b500848f3af9bc9b0d525228e",
+      "statement": "Packages are cached at <SINGBOX_CACHE>/<version>/sing-box-<version>-linux-<arch>[-variant].tar.gz with a sidecar <arch>[-variant].meta.json at 0600 recording sha256, source, size and timestamp; the version directory is created 0700, and scanVersionCache tolerates missing meta files while returning packages newest-first by numeric version.",
+      "evidence": [
+        {
+          "resource": "repo://service/version_cache.go#L137-L200",
+          "version": "repo-lines-v1:sha256:611ea8f05746eefd2e804faf349ef3a7f81b4915ba2a4e64544dce34d5f62baf:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiODhmZDcyNzcwNThiZjc5ODExNDhhZDVkMGExMjM4ODgyN2E2ODU1ZmIzOGEzMjdmZjYxY2JhMDA4NzMzNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiOTZmNzQxYjVlY2ZiZTllZjQ2OWYzZDJmMWY5OGYyODYzZjkyMjZlNzI3MzNiOTIyMWM5ZDU4ZmE2YmQ4NTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhNGRiMTA4NjZiZDY4NDFlMzU2ZDAzN2ZhOGZkMDBhNDE5MTlhYjZkNDhlNmM3YWNjNTFhMDYwNDMzYzU0MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5NmY0Yzg4NTYzNGEwMDIzYWM2NjI5NjY5NjJkOTA2NDNlNjZjODI5YmNiZDAzODU0MGU3NmE5NDhmZWVlMWYifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L85-L120",
+          "version": "repo-lines-v1:sha256:9131ae58da4d78089759853877980242ddcbde86ccb349a12ed63bf55ab22cfd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiYzQ5YTdjYzFjODljMmJiMzI5MjdkYzJmNTc0NGIyOTVkMTIwZTgwMzRjNmQyYWYyMGU4MDBjZTVmMjUyMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3Mjk0OWZhN2U1NmZhYzAwNzQ0ODMyYTg4NzdlZjQ5OGUzMDBjODA3ZWJiYTAwZGVlYjk4ZWVkOGQ4NDgxY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxYmY4MzQzNTc4NWExZTk1NWVhM2E2ZTNkOTMzZDA2MDU1NWE5MGRkOTJmMzk4ZjEwNDNlYzlhMTNiZjhiOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlYTZmYTdlOTQ2MTNmYmU5NTViMGM5ZDJiZjk5OTBjZWYxNjUwMDBlM2Q3NGEwMjM3YjcyM2NiM2IzNTMxZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a9c2b7fa3db742fcb5fd39fe5ae5ac88",
+      "statement": "Downloads try each SINGBOX_MIRRORS prefix in order (a trailing empty entry means direct fallback) writing to a .part staging file, reject payloads below 1MB, then validate in one sha256-tee pass that the tar.gz actually contains a sing-box binary before atomically renaming it into place and writing the meta file; a per version|arch|variant mutex serialises concurrent downloads of the same package.",
+      "evidence": [
+        {
+          "resource": "repo://service/version_cache.go#L400-L458",
+          "version": "repo-lines-v1:sha256:fee3cc8efb4b62f21348d1ef832c9120819be57a2efd1b532fa16289ce1b6659:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhNDUxMTFmYjM4YzM1ZDk3MjdhNDQ1NzE1ZDdhMDUyOGJkNjlmNTJjZmViNWY4NDFhOGYzYWJiZTJiY2JkMmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmODM4ZDkyNGJmMWJjZDY5MzMyNTNmZmM4YjQ3YmM4MDJiNGFkOTY1MWUwZmZmMDM4MTUyZWE4YWViYjFjYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUyZTk0MzQ3NzkyZjEzZGFiMjFkMDA1NGY1YzA0MjRmYzVjYWM1NzBjZmUwNjIwZGYwYjU3MDQ1ODJjODVmZTIifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L464-L571",
+          "version": "repo-lines-v1:sha256:e12737841aaeaefca136ede207929f968fe7b49eb951a1117e976be84b7a6c0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwZWFhZTEyYTcwNWEwOTM3YzZiMjU5MTc0MzI1YWI5MGMwZjM5ODMxOTRhZTc0NTY5NTQzMjQ0Zjg2OTVlNGQzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiMjgwNjM3ZGZkODM1MmQ4Y2JhMzE2ZGU2OGQxYjE2MjQ5ODVmMjkyYzJhZDRhOWZlOWZiYzgxODZmZjYyOTUzIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyNTE5NTIyNzcyMjQyZGY1NGYyMTgwNDY2Zjg2ZDFhMGNlMGZkMWU5ZjVlYzNkNTQxNDIyMjYxZmQ0ZWQ2MWRiIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_89c626dcab3c45c8b591837030a0bea4",
+      "statement": "Upstream linux packages come in three variants where the default asset is a glibc dynamic binary bundling libcronet.so that fails to run on musl-only OpenWrt/GL.iNet routers, so the musl variant is mandatory there; handleVersionDeploy rejects any musl-vs-glibc mismatch with 400 before uploading, and the console chooses the variant per arch (recommendedVariant) and per router (variantFor) from the probed libc.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go#L300-L330",
+          "version": "repo-lines-v1:sha256:4c631020a9b0c8e332bcecfddb0cef4c5b01ffd9eb46f4308c51edbda8ccd649:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYmJmZGIxNmYyOGQxNmNlYWJiMWM5ZWZlYmY4YzU0NWNiNzAwZGMzN2RmNDhlNjZlY2JjOTVmMmM3NzI5ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyNTkwYzRjOGJkMGQ0MmZhYTU3MzAxNDFhMDNlYjY5NjNkOGMwY2I4NWY0YjgwYzA3ZDIyYjAzNWIwODhmOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2ODU5NGQwNmM1MmM5ZDdiYzkxZjEyNWFlZWE3ZjE2NjQ1YTdhMmMzZGI4MDFiYThlOTc1YzRhNTIyZjUyNTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3OGJlYTllZGZmZDU3NWUzNmI4Y2ZlZWIxMmRjN2M0ZmEwNGViNWU0YWJkZjVmMjIyYjg5MGNlOWQ0MDJmYmEifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L42-L51",
+          "version": "repo-lines-v1:sha256:d5b35663c7b6dd4d6caad9457903d997e98fc04d0b951b23a762a51637453bb3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlZjdkOTI5MzQ5NmE0ZTU2YmNlZWFiYmM4ZDkyZWJkZjhkYmI0ZjhlZTRmNTI0MGUyZTNkYTM1NjdhMDUzMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkODM5YWZhNWU4NTU1M2VmODI0MjdmMjk5NDBkNmIyYTdmZWE3NmY2ZWM3NWJmNTZjNThlZGQ5NDZiZWIwYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwNmMwZTIxNjQ4Y2VlOWRiYTYwM2E0NWM0ODc1NGQ0NDg5ODJkZTcyYzBlMzQyYzFmMDhhMjViNDM3Yzk3OTcifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/version-pane.ts#L174-L191",
+          "version": "repo-lines-v1:sha256:779e1f779b3821704c0a9589bf391598297e107878be08db75e1c0fec612f581:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzZmEyNWQ1ZGRjOTE0OTRjMjM2NjAxNjMzNzNlZGI0ODA3N2IyMzhjNzg0M2Y1NDcyMThiZTM2ZjRiYTMyMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0NDNiYmNkYzE3MGNkMzBhZDM0ODk1NDc5NWQ1YjhjYWUwZjU4ZDc0NWUzMmM4NzRkYjU5OTU4MDA0ZTRiMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhZDUyMWFhNzE1MWIzOWU3NGIyNWJkYWViMTJkZWFhZGEzODI5MmEwYzVkOTQ1YmQ5YzRmYjE1ODY3MDJlZmUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/version-pane.ts#L52-L73",
+          "version": "repo-lines-v1:sha256:35f66c63555971ea939b82e2de5a1405f8cdb3d4cf2c9133559f540b308d7b15:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZWUwNmQwNTY3MTljOWQzZTYxZWY4ZjIxN2QzNmEyMzgzOTU5MzlmZWUyYjVhYThjMWUxNDgyZmNhYjQyMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMjVjZmM3YjljZTA3MzQ1YjQzNWQ2ZjJlYmRhZDljNWE0YWIxNDJiYmI5ZGM1OWNhN2YxYjY1ZmYwMTE2ZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyZjc5M2IzNGM1MmQwM2E2ZWI0YzVhZWZhNDExMTE0MTJiODAxNjY1MjBkZjRkYWVlMTczZWExZWE2ODA5ZGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e25aad70ce0485fbe88bab9af5a70a2",
+      "statement": "Before uploading anything, the deploy handler requires the cached package to exist and exceed 1MB (400), re-probes the target router fresh, rejects an arch mismatch (400), and rejects a router whose free space is below binary size + 40% for the gzip backup + 8MB headroom (507); the real binary size comes from extracting the tarball locally.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go#L300-L350",
+          "version": "repo-lines-v1:sha256:dadbc4024915522deb860dc106ec5d670bdcf76cdeed6ab2695dca23ab1c931a:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYmJmZGIxNmYyOGQxNmNlYWJiMWM5ZWZlYmY4YzU0NWNiNzAwZGMzN2RmNDhlNjZlY2JjOTVmMmM3NzI5ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjZWQxMTA1NmRhYWQ2M2M1OTQ1N2YwOTY3NzA0NjkzYTY0Y2RjYTIzMjU0YjNkOWIzMDZlODQ3N2UzMThmZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2ODU5NGQwNmM1MmM5ZDdiYzkxZjEyNWFlZWE3ZjE2NjQ1YTdhMmMzZGI4MDFiYThlOTc1YzRhNTIyZjUyNTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4OTRiNjQzNWZhMDc4NDRhYzEyMGJkYWM5ZTExMzc1N2FhMDE1ZDczMWFiYmQ0OGZlOTNlNjIzM2NlNTFjMTMifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L573-L611",
+          "version": "repo-lines-v1:sha256:4d984f5ebb4e1bdf1265d7b39559bfd33744f865613c941dc99bd1eaaa100c69:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYTViMjEzNzg4NTBhNTJlNDhlMjVhYzk0MTZmZDZiOTczZjMwZDg1YzY5MzU0NTY0ZWNhZGUwNDFiYjhlMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxMWMxMjJjNjFiOWI1NmEyNzY2N2NmNmM0ZWVmNDRiYTM2MjFkMDJjMmQzNmRlZjhhMjc5YjMyMzQyMDczZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4b78ae1e0d6f413e95c796c4f9a053ae",
+      "statement": "Deploy streams the extracted binary to <bin>.new on the same partition (umask 022, 15-minute timeout), then reads the remote byte size back with ls -l and compares it to the local size because an SSH upload once truncated silently, deleting the remote .new file on any failure; the deploy script is uploaded to /tmp with umask 077 and run as `sh <path>` rather than piped to stdin, and is removed only after SCRIPT_RC=0.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L184-L203",
+          "version": "repo-lines-v1:sha256:017e2f8424a2e7c74f1eceaee13af79ab6df40f4c88645320055068c4a430ea4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyNmYxMjIxYTZiMWI3NTljZDBkNDVmN2Y5MDdhY2ZiN2Q2ZWYwM2FjY2MzNzc1YjM0YzlmYjAzZGE5MTYxYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhNmJlNzA4ZGJhZDc3NzFhOWU2MjZmNTBmOGViYTQzNGZkZDkxMDVhOTRhOGFhZDY4YWJkMTI5MjVmNWM3ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MzFiNmUyY2EwN2Q4YmFmMGViNDRlNzQ5ZGJmNDkwYjM5MmUzYTUzNGVmNjEwMjI3NzExNDZjZGY5YWYxYTIifQ"
+        },
+        {
+          "resource": "repo://service/version.go#L340-L385",
+          "version": "repo-lines-v1:sha256:8c4d254fee85efc0e66ed86d7429afcf2e0e926b14c3d7b8e439c0d5a8e3a38a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhZjVmOTEwNmI1Y2M2ODc5NTc0N2U3N2JlMTk0YmJlMTAyMjc4Y2M2Zjc1N2E5MjFkMzlhOWNhMmUzNjlmNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkMjAyMzhjOGI0YWMwYmVlMGZmNTQ4ZTUzZmY4NjkzOGE0ZTBiNzAwZDI0MzNmZGYyNGZjMWY2NmYyNGZmMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmMDBlODY2YThkZjkxOWYyYjQ5OTVmZWY2OTExZWRkZTYyYjI4ZmI3ZjkxZGY3ZDAwNGYyNzQxYzAwZGQ4MjUifQ"
+        },
+        {
+          "resource": "repo://service/version.go#L423-L435",
+          "version": "repo-lines-v1:sha256:5c66f17ddcc0e19f9b9b0f12e3c51e39a8d960fd8a2c9754342bfd8b25d58293:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4OTk0NzVkZDBlOWM3ODE5YWNjZmU3MjVjMDI2YThmZTNmYWQ4MDZjMjEzNTBjNDFjMmE5ZGY4ZTZhNWIzZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5Y2MzZGFiNGNhOTA0ZjRmYzIwMDYwNjUzMGNmMzhhOTA5OTRiMzUyNGZlMTcyMzA5MWU1YzUxMDA3NDVkMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwMTliMjJiNzIwNzUyMTVhYjQyYTM0MzRmNDExMzE0NGFmODE4YmY4ZGU5MjIxNTQ2ZjQzYWEyYWI4NmQ4MjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7cdb644db4b14fbc832e18c1eae4f146",
+      "statement": "deployScript runs in a fixed order: confirm <bin>.new executes and reports the target version string (catching wrong arch/libc), run `sing-box check -c` with the new binary so a config rejection leaves the router untouched, write the gzip backup <bin>.prev.gz via tmp+mv, atomically mv the new binary over the old plus chmod 755, restart via the init script, then health-gate on a new pid AND the listening clash port for up to 60s; on unhealthy it restores .prev.gz, restarts and reports ROLLBACK_OK or ROLLBACK_FAILED, exposing exit codes 31-39 as an API contract.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L236-L249",
+          "version": "repo-lines-v1:sha256:69b06163b9e77c4e0872f5c98d39f481efde54dd6ed4eb161937254afaf2f2ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2NDliM2U0MTZiNGVkZjQzMjEwYTcyZmE3OTgzMzRiZTYxMzgwNWI3MThhZTI4ODk4ZDQwNWY3ZWUyMzkxZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZmViNjBkNGUxMDM1M2Y0ODQ0YWJiYzQ5MzNmNTM3N2U0YzUwNjk3MjkxZTliZjRmMDNhNjc4OWRiN2Y4ZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhOTlkOGE2MjBjNDc2NzkzMWQ2NmRjODIyYWRkZWEwOGUwMjFlNTA0ZTQzYTBkNTc2M2FhZjcwMjA1OGNjNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5ZmY4MjRmYTkyNjlmZTMzYTBhNGY1N2I2MDM2YjEzNDFiMTRkMzc3NWQyMWU2YmEyOTBiNjBmMjQyZWM0NjcifQ"
+        },
+        {
+          "resource": "repo://service/version.go#L211-L279",
+          "version": "repo-lines-v1:sha256:50a9dd5e7e813763fde489849db8f740ba53330828293860db0e8b7314a64e5d:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNTViZWEyNjY1MjY1OTVhMmVhNzY5MmYxOTA3ZjZhOTk2MTI5YzM1Y2Q0MWFiY2UwZGIzODA2YWM4OTI3YzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzYzhjODdlNTc4NGY3YmM2ZDRhNTJkNTQ5YTdkZjQ3MGY5MmExNGNiYTdkNzkxNWI5ZWFjZWM5M2Y2NjUxNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2ODdjMWE3YzFlNWI0NDUxN2I4NTVhY2IzMzNlNjllNzNmMmUwYzU3MTcwZGM0YWNhNjlmY2NjNDNlMDkyYTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a2a339aa7484f0baba7a486857778ad",
+      "statement": "handleVersionDeploy classifies the run by scanning output markers in order of increasing danger (ROLLBACK_RESTORE_FAILED 500, ROLLBACK_OK 502, ROLLBACK_FAILED 500, stage-failure markers 502, missing DEPLOYED 502, DEPLOYED 200) and returns before/after versions, backup flag, free space, timings and a truncated script log so the page shows the real outcome instead of a silent success.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go#L385-L421",
+          "version": "repo-lines-v1:sha256:075ac497b76d71ab2dd4611f4fcc0ff40106160586b213bc03270ddf7e8ed044:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhZjVmOTEwNmI1Y2M2ODc5NTc0N2U3N2JlMTk0YmJlMTAyMjc4Y2M2Zjc1N2E5MjFkMzlhOWNhMmUzNjlmNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5Njg0NTk5YzY5ZjE1ODM0ZGVkNjExNmQ3MWRkZTUzY2ViZWYzYzRlMjIxZjY1ODk5YzgzZjZiODNmOTFlNTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0Njg4MDMzZmE1YWU1OWM5MWM4MmQ0YTE5M2I2MjY5ZDQwYTE5YThiYzg5MWE3OGEwNzQ4NDU0ZjhlNzZiMjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a84af51f9f98448c967add79b80b8fa2",
+      "statement": "Version deploy is a long synchronous HTTP request, so the server sets ReadHeaderTimeout, ReadTimeout and IdleTimeout but deliberately no WriteTimeout, which would otherwise cut an in-flight deploy off mid-restart.",
+      "evidence": [
+        {
+          "resource": "repo://service/main.go#L271-L279",
+          "version": "repo-lines-v1:sha256:6bbcb142829e14477ef63f50f03f97fa64fcbb31e127c3ef782d2ec5b00ee86a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzdhOWI1ZTkwMTljOGRiODc4M2VjOWMzZmViYjBhMmM5ODYyZjYxYTA1YzMwOGZlODk1ZTRhOWJlZDAzZWRiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I2MGEyYWYxMTc3Yjg4NGVmMTI4NjI3YzkyMjIyYmRhOWRiYmRmMjY3NTkxYzY5MWYwZmZjMzA0ODlmMjViNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzFmNTMxNGNiYzQ3YjhhNmU1ZjY5ZDc4YjcwZTZlMDg0ZGQ5YzE0MDg0Y2FmOWI1MWQwNDQ3ZGY5M2NjZDlmOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQ1MDc4MGMwNWY2MjhjNjg4MzkyMjc5ODI0NzJkYjczOWMyOGFlYWVkZDM2NzE5NTE4MTFhZDk3N2IyZTdlYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ef9467ddcc9441df8d188dc99d20a6f2",
+      "statement": "The 99 version cache is shared with the VPS pipeline: ensureVpsPackageProgress calls ensureVersionCachedProgress (musl variant for musl hosts, otherwise the default package) and pickCachedBinary scans the same cache index by arch and libc.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps_http.go#L359-L394",
+          "version": "repo-lines-v1:sha256:f233f64ff1a1932c293faddbe4b8896449ba13937b8039b77813c3353fc35c0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMDc1ODkwYTEwN2RmOTU1YWE2OTVkODQ0N2RmMGM3YTQwOWYyNzk1YTA3ZjFlYzdhODUxZWU0ZTY0ZmZiZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMzFlMWJmYjkyZjAzMjYzYjJiMGE3ZmVlZWI4ZTllMDEyMjhiNjkzNTkzZjFkMjk4YmZjY2RhYWY0MzI2ZTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzOGJlNTczZjAzZTI2MGM1MmE1MmI3OGEyMmJkNmVhMzlhNjVkYTEwZDlkNWI4NDYyMDcxYmFkOGIyMmE4YWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhMjNjN2U0N2M4ZDU2ZjhiZmRjZjBjZDM2M2IwNmQ4Njk3NWU4YTdlNGViZDE1N2ZiMDk4MmUyMGQxNGQ5NGQifQ"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L655-L672",
+          "version": "repo-lines-v1:sha256:3d71a4b4a332fd7c3b4dc69b06994bd55404c5557b5386df0a1232674acd94fc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlNDRmMjYxM2Q5ODhhYWE1YTE2MjU0NWRjNWZhOGVmOGJiYjBjYjEwZDU2NzIxMTVkOGJiOTY0MjJlYmVlNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYjAyMmIyMTc4ZmQzMTU2YWU1MzZkZWE4YTcxYTVhM2UzOWM2ZWIzYTU4MTNjNjNlMjgyNzFjNzRlNmM0OTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2OTZkNjgwODhiZmE2MjFhNDdjYzBlMGJlOGNkNTVhYzNiZDRmMjNiMDFiYTY5YTdlNDY1MWZkM2RjNzg4MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkNjQwNDVlZWY3MzQwZGEzMmMwN2I0NDliOTc5NDBlMDkxMTcxMzZmZTcyNDFjNjAxNTEzNzU1YzMyZTBjOTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e410e1f246c44d3996904351e3511b9a",
+      "statement": "The console pane derives one download target per distinct router arch with recommendedVariant (musl if any router of that arch is musl, else glibc, else default) and deploys with variantFor(router) from that router's own libc; doDeploy inflates a pre-check failure's bare {error} body into a full DeployResp because the template calls uploadSecs.toFixed(1) and the unnormalised shape previously threw a TypeError that froze the page.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/version-pane.html#L160-L200",
+          "version": "repo-lines-v1:sha256:e87cbecf305e1e828f711ab340f0b750b30ed242635cb7f93eaff6cfd308d2ad:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2ZWQzMDFkZTA5ZjIxMTU4ZGNmNjQ5MzhiYzFhYTY4ZGQzMmE0OTgyNzcwMWUyNWI0YjA3Nzk5YzkxYjVmNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxOGNhOTg3M2M1ZGQzNWU1OWJmMWYyYWY4MDE4YWFiY2FhMzI2MTRkMzMxOTRjMmIyMmQ3NzE2MDJhYTdiMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2YWNhZDRiZGQ1NTQzNDVmZWI5ZWEwNDQwNDZiMTlhYmRiNjA4MDQwYThmMDE2NWIwMzQzZjI3ZTliZTRiODEifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/version-pane.ts#L193-L245",
+          "version": "repo-lines-v1:sha256:787a6916f9bccda1fecbffe9164d681dfd1606b28f00450eb511a52ef7a80f4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0YjA3MDZiMmE5NGZlMzc1NGUyMGE4ZGU3ZDg5MTNhMTUwNzI5OWFkNGY2Yjg3OGQyN2YyZmMwNzk0NWQ2ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiNDFhMzVhZmQyYTMxNzgzNmU2YTA2YTlhZTI4ZmMyMjczNmY0YjUzNzE5MmVlMjBkNjhhMDZlZTU2NDUxODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiZDI1NzRjYWExMTY2NjkyMjZhYzk4ZWEzMmY2MWZjZjdjNDg4YmE0NzVhMjAxZTRlNGJkZjllMmU5ZDBiYTQifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/version-pane.ts#L52-L73",
+          "version": "repo-lines-v1:sha256:35f66c63555971ea939b82e2de5a1405f8cdb3d4cf2c9133559f540b308d7b15:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZWUwNmQwNTY3MTljOWQzZTYxZWY4ZjIxN2QzNmEyMzgzOTU5MzlmZWUyYjVhYThjMWUxNDgyZmNhYjQyMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMjVjZmM3YjljZTA3MzQ1YjQzNWQ2ZjJlYmRhZDljNWE0YWIxNDJiYmI5ZGM1OWNhN2YxYjY1ZmYwMTE2ZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyZjc5M2IzNGM1MmQwM2E2ZWI0YzVhZWZhNDExMTE0MTJiODAxNjY1MjBkZjRkYWVlMTczZWExZWE2ODA5ZGEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-24T21:09:18.983Z"
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ededaa023b17d9712159e21fdd69f043b46990bdcebe80c874091bcf51b695e8",
+  "claims": [
+    {
+      "id": "claim_282467062102495094c0ee130a590757",
+      "statement": "SingBoxManager hosts all router domain/IP routing rules as remote rule-set buckets on a NAS that routers pull on a ~60 s cycle with zero restart; editing, publishing, node switching, shared pools, subscriptions, remote VPS deployment, sing-box version management and monitoring are served by a Go service (vault-edit) plus an Angular 22 console on an internal admin host, and the repository contains only source and deploy tooling, not runtime state.",
+      "evidence": [
+        {
+          "resource": "repo://HANDOFF.md#L5-L7",
+          "version": "repo-lines-v1:sha256:75f3ae2c2644daac58665df73b27420a7084ad754276554db76a58b731b40870:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWM4OTMyZGI5MjJkZTg0MDc0NTdlZGRmZGUzZWU5ZTdiYmFmMDkxY2I1MTRjNjFlZGEyNDM0MzM4ZjkzMWVkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVjYTQ4ZWRlNTRjMGZkNTg3MTFlMjg4ZDVlYzM2NjQ1MDMwMjc1NWEzODQ4NmQ4M2YxNjAwZjc0MTdmYmVlMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmU0ZjBiZjM2YWIwMTQyYmVmOWFjZWQzMzU5M2RhNjk0ZmZhYWUwODViMzY2NmM4YzlhZWYyNGM4MDc1YjJkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA3YzhiNTQ2YjI4MzEyNTViZWQzMTBiMTcxZTMyMzVmYzlkNDQ5NDEwYTUwNmY1OTA0NzdlODE4NWJiZjllNyJ9"
+        },
+        {
+          "resource": "repo://README.md#L1-L40",
+          "version": "repo-lines-v1:sha256:da37e8eb149e821121242b8e334faf519850720d7f28c42032e4c421df136b7f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1ZDI2ZjM2MDAyMmRjMTUzMTQ4ZWVmY2Y1ZDM3Y2VkZTNkNDJiNzhjMWRhOTg4Y2MxNzQxYjU1NzAxOWM3YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZTkzZGQyZDNhNmI3YzJiZTNhODI4NjI4ZTNjYmMzNzY3M2ZjYTg1NDU5ZjNlMjAwYzA0MTI0MDViODJhOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhMzBmNzMwOTQ3NGVkMzJkNjNmZTJiMDk4NTliOThlMTU0OWYzZGFmOTE1Nzk1MGY5ODY3ZTU0NDM2NzFlMjMifQ"
+        },
+        {
+          "resource": "repo://docs/architecture.md#L5-L22",
+          "version": "repo-lines-v1:sha256:15bf3b3c4c5f171d16f9bdc91958862c34e26e9059c0465459073370246ec20b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZDVjZTAxNWZiNmI4YmJhNWQyY2U3NDIyNTllMTMzNTE4ODU0ZTFiNWNlY2Q1OTY4OGIzMTAwMjM5MTVkNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyOTNhMWZlZWJlYWVmMTJkMTk2MzgwNzhmNTYxYWQ5MjIyZDgwNzM0NGM2YmU4ZWQ5MWI3NTk0YzhkM2FiZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4OTQ0ODJmNTI1MzNmNmJhN2Y1YmE5ZTgzZjM3ZGFlMzYxNzcwMGNlMzFmMTJjZWYyOGYxMWEwMzc5MTQ1MzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_39639d3fc0784021b92b803fd85cbbd1",
+      "statement": "The repository is public and enforces a placeholder-only policy: documentation and code use example hostnames (console.lan, nas.lan, router-a.lan, rules.example.com) while real topology and credentials live only in internal ops material, never in the repo.",
+      "evidence": [
+        {
+          "resource": "repo://HANDOFF.md#L45-L53",
+          "version": "repo-lines-v1:sha256:94813316d532dc1ef90044c298663727b95e6a077a155bd722406ac18948ee12:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY0OTRhN2I0OTU0YTMyOGUwZDRkZTJlMzM1ZDQ0NmZhYmI5NzJmMzg0ZGUyMjdlODA3ZjU2YTJmMTVkNGI3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY1ZGYyYzVjZjc0NmExNTVmOTlmOWU4NTcxYmIwNzE5N2U4M2U5NWYzZDk2OWY1NjFmYmY3YTZhOWRkN2E2ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODRlZWE3YWIzOWVhY2ViMmQ5YjdkZDk0YWYyOTFlNjY5YTA5ZDI2YTZiMDM2MzExZjA4OGVhZjc0MDJjMDEyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://README.md#L8-L8",
+          "version": "repo-lines-v1:sha256:c0669b70b1ce6b3ae50f285792f1ea5773186ac188627f528d94068a92198dd5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA2NjliNzBiMWNlNmIzYWU1MGYyODU3OTJmMWVhNTc3MzE4NmFjMTg4NjI3ZjUyOGQ5NDA2OGE5MjE5OGRkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA2NjliNzBiMWNlNmIzYWU1MGYyODU3OTJmMWVhNTc3MzE4NmFjMTg4NjI3ZjUyOGQ5NDA2OGE5MjE5OGRkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWZmYjNhNDIxZTRkNjQ4MzU3NWZjNTAzNTE0M2Y5MDU3YjVlODE3YmJiNjgxN2I5YjU3OGM4M2ZlYzQwZDEzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNhNTU1ZjE1MmVmMzU2ODUyODM4MjNlMmY1MDFlMjkyODBjYTBkZWZmMTkzMzEyMGFiNmY4ZGY1N2U2YzUxNSJ9"
+        },
+        {
+          "resource": "repo://docs/architecture.md#L5-L8",
+          "version": "repo-lines-v1:sha256:9ed92ba891ca1ce1659be80ae05ffd04220f804050833c103afe77517c431d12:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTVkNWNlMDE1ZmI2YjhiYmE1ZDJjZTc0MjI1OWUxMzM1MTg4NTRlMWI1Y2VjZDU5Njg4YjMxMDAyMzkxNWQ3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDI5M2ExZmVlYmVhZWYxMmQxOTYzODA3OGY1NjFhZDkyMjJkODA3MzQ0YzZiZThlZDkxYjc1OTRjOGQzYWJkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDI3YTc0ZGJjMzEyNWIwNTM1MjRjY2Q4MmIwYjY3Y2E0ODhlM2IyYWQzMDU3OTMyNDgyYTE4MDY4NGQyNGI1OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_24729fe994204044893fd74bd9918245",
+      "statement": "The system is released as three independent units: deploy_service.sh cross-compiles and uploads the Go binary and restarts the systemd service, deploy_console.sh replaces the static Angular build without restarting the service, and deploy_web.sh pushes the public homepage to the NAS.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md#L264-L271",
+          "version": "repo-lines-v1:sha256:2268c5bcb1c6f96abc91b7015051b096755e4f03831974f19a31500216ee9ede:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM1MGRlOWZjZDhjOTVkZmMwMzdjMGI0OGE4MTA4MzAzM2NhOWJjZTUyYWFlMDZmMWI0OGZmZGE0NjIwMDc4NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWZkZmU4M2UxYjBjNzUxZjJhMWNjZjU2MDE2Y2RlODAwZDBiNGM0ZGU4YWQ0NGI1NGRiYTcwODIwYjQ4ZmM4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzE0NjliMzc4NmU0ODBhNGU0MWNiYWUyY2M4Zjk4NWExNTQyMmM0NjBlYTczZTYwYjQ3MjVhNWNhNjYyOTNiMiJ9"
+        },
+        {
+          "resource": "repo://docs/architecture.md#L9-L22",
+          "version": "repo-lines-v1:sha256:d537ceb466e8f25e688afe46b73b1a5392a4285c58aeaf44b24fb3f65f37b436:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkNmQ4NTI1MWI4ZWZiZGE0MWY0ODcyMmY2YzU1NTRiYjI3OTk4OWU2MTYwZDFkMmIwZDg4MWYzMWQxZGRlNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4OTQ0ODJmNTI1MzNmNmJhN2Y1YmE5ZTgzZjM3ZGFlMzYxNzcwMGNlMzFmMTJjZWYyOGYxMWEwMzc5MTQ1MzYifQ"
+        },
+        {
+          "resource": "repo://scripts/deploy_console.sh#L27-L27",
+          "version": "repo-lines-v1:sha256:f75886c15c6f9d59d94a993937a217eb44c43ea430666170265be8fee06dcdff:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjc1ODg2YzE1YzZmOWQ1OWQ5NGE5OTM5MzdhMjE3ZWI0NGM0M2VhNDMwNjY2MTcwMjY1YmU4ZmVlMDZkY2RmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjc1ODg2YzE1YzZmOWQ1OWQ5NGE5OTM5MzdhMjE3ZWI0NGM0M2VhNDMwNjY2MTcwMjY1YmU4ZmVlMDZkY2RmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDkyZGYxZTcyNzhmYWUzOTdhZTA4YTBkZWYwZjA5MzdiMDJlOWFhZTMwOTNiMjM4MDE0ZjdlNDYzMjQzZWU5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjVmMDEwNDQ2NTc4MDJhMjE0ZGY4MGVkNzgzZDhjZWUzY2I1MWJiYTJhOWJiOGMzMGE4ZTc5NTY5ZmJhZDEzYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_87e01125171243c483cd5b421c425862",
+      "statement": "Verification is a local hand-run gate: the Go side requires `gofmt -l .` to be empty plus clean `go vet ./...` and `go test ./...` in service/, and the console gates on `ng build` succeeding before a real-browser closed loop after deploy.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md#L273-L277",
+          "version": "repo-lines-v1:sha256:35551d682c03379cf82d83072b6e2211dfd452264b96e20e4a1b21283434e874:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmRiOTI1ZDM1YTNkMDY1ZDgxMGZkMjVmNzQ5NmJhNzYwODZmMjk4MmI5YjBhOGY3YjdiYmM0MThiZjcyY2M3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTM5ZWU0Y2EzNDM0MDc5NWM5NzE2N2U0N2ZlYzFjZGU4NTYxOTgzMjdjNDM0NTVkOWJiMGE0ZjdiMjUyYzkwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmFjNTA1MGI3NDgxZWMwYzZjNWMzYTAwZWI4ZThjNzJmMTc2NTIzMThhNzZhZDc1NmExMzJlZTg4MmI4Y2E3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2OGU5YTZiNjI5Y2VlZmIwOGQ5MGJhYzdiM2U2NjlhNjg5ODY3YTA3MWRkY2NmYjM0NjYxOGE2YjA2ZDkxNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8121e691f9ed44c2b881e4554cfab159",
+      "statement": "Console logic worth regression-testing is extracted into Angular-free TypeScript modules that `npm run test:ops` bundles with esbuild into ESM and executes as test/ops/*.mjs scripts under Node; cases needing a real-router fixture (router-32.json) are skipped when that fixture is absent, and component-level *.spec.ts tests do not exist.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/package.json#L1-L11",
+          "version": "repo-lines-v1:sha256:1e91b993dd6caebcca837f8abd7d4b5a698064d1279a5833224fd0d194cc8a49:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUyNmY2NjlkNzdmMjkyMGRmMGFjYmM4MTU0ZDI0M2Y2NGE1MTczMDdjMTU1ODExNWQyMGIxOTFmMGI3MTNkYjUifQ"
+        },
+        {
+          "resource": "repo://web/console/test/run-ops-tests.mjs#L1-L45",
+          "version": "repo-lines-v1:sha256:5bb0f831fa3d17196db39a96db67f0bf3f5580e140621674f17eb7afa119779c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNWZjN2FjOWJiM2ExMGM5ZTAwNGMwYjEyZTRhMmNjMzM5OTYyNTI2Y2MzOTM2YWFjMzc5MzYzMjY3MjUxOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzZWNmYjhlOGY2NzI3MTAwMTdhYzhiNmNiNmQ5YjM1N2I1YzgxYmJiNDAyYzA5MDIzMjE5Y2YzMzkxNjMyYWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5NDMxNTJkYjlhZGUxNWM3ZGE3MjZhYTQ1OWJjYzk3NGEwNGQ5MTA1MTQ2ZDFkNmE4MTZlNWQwMzRlOTg0NTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a82c2d24b133495b862563b3478ac63a",
+      "statement": "scripts/mock_clash.mjs provides a router-free front-end acceptance harness: it fakes sing-box 1.15 clash_api response shapes and statically serves the console build (web/console/dist/console/browser, produced with `--configuration development --base-href=/`) on port 8080, so the console can be pointed at http://127.0.0.1:8080 with an arbitrary key.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/mock_clash.mjs#L1-L20",
+          "version": "repo-lines-v1:sha256:a4f47de3d604b1cdd10993319698d5289c68a0e2863ca8f6f5c9684ba0cbb478:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1OWM0Nzg3MmI3MWYxMjU4OTk0Mjg5MjQ2NGU3NjRjMGRiMzUwYzIwYjcyMjI4NjQ1NjE1Y2MzNmUwYTA3MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjMDRiNmMwY2E1Y2ZhZWZmY2U5MmY1NzVmNjliN2FhNGEwNjBhNGVhZWY4ZDk4YWEwNWJiNmVkZGM4MWQzZDcifQ"
+        },
+        {
+          "resource": "repo://scripts/mock_clash.mjs#L1598-L1602",
+          "version": "repo-lines-v1:sha256:a4332178646beb0883b3d1cc1974bb7ba1fbe0e1b253b30039688a0f0a2d3c1e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDJkZjg2YjQ3NmIwZDZkYmJkMTZmYTE5ZmUxN2E4YmU3NzUxYWJlM2VlODA3YjUxMGZiNWY4Y2RkMGRhZDE0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzg3ZTQ0YmE5NmQ5NzQ2M2EyZWM5YjNiMDQyNjllNzExOWZmNWJhMzc3Mjc5YjVlZGE3NDNlYWNmMzZlY2Q2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDcwYzNjOGI5NjJkZmFjMGVlYzg0YjQ4NjJhYTlkNTlmNDE3ZTI0ZWE5YzUzYjgwM2Y2MWJkNmQ5Mjg2MDJhNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2067a21780dc48ffb6cec8a395da8ea7",
+      "statement": "web/edit/index.html is the retired previous-generation single-file console: it stays in the repository as a rollback reference only and no deploy script ships it; the shipping console is the Angular build under web/console served at /edit/ with Monaco vendored under /static/.",
+      "evidence": [
+        {
+          "resource": "repo://HANDOFF.md#L14-L14",
+          "version": "repo-lines-v1:sha256:88013dc9bf39f58bb7f4663fe0eb964b56c79e6857cd6f5f7683766816afceff:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODgwMTNkYzliZjM5ZjU4YmI3ZjQ2NjNmZTBlYjk2NGI1NmM3OWU2ODU3Y2Q2ZjVmNzY4Mzc2NjgxNmFmY2VmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODgwMTNkYzliZjM5ZjU4YmI3ZjQ2NjNmZTBlYjk2NGI1NmM3OWU2ODU3Y2Q2ZjVmNzY4Mzc2NjgxNmFmY2VmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDhmYWQ3NzJhMTcxZWI3YWNmYmFjNWQ3YjJhNmUzZjk3MjA4OWMwY2Y2NTFjOGIyMmMwNWYzYTZlYTc1MTgyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjExZTFhYmYyZDI5NDZlZmEzZjFhMTgyYWU2OTZmMGM4NjhjMTBmYzc5NDlkZTg5ODIzOGRjYTNiZjIwOGU5NiJ9"
+        },
+        {
+          "resource": "repo://README.md#L40-L46",
+          "version": "repo-lines-v1:sha256:258eeb9ba4634c41c2a7ded3112cc72463d5dcb3abd811229c7ae17ae09796bc:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGRlOTNkZDJkM2E2YjdjMmJlM2E4Mjg2MjhlM2NiYzM3NjczZmNhODU0NTlmM2UyMDBjMDQxMjQwNWI4MmE5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTY3NDUxY2Q5NjJjNmMxNmU1ZDFjNzIyMzg4ZDQ1MmI3MmNkZmI0OWM0MjUwYWI5MDYxYWU1MDRmOTA0NWI4MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQ1NWIxNTA5NjVmM2IwNDM4NjlkNDNlZDRhNzlkZDc4NWIxMDdlNmM2NWFkNzlmNGJhYTg3MGI3YjFjMDg1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWRkNmMxM2EwMDNlYjhhYzhhY2EwZjhjZDg3MGQyNjRmZjI5N2ZhMGFkYzZjZWE1NjdhNDhmN2JhOTlmOWU0MCJ9"
+        },
+        {
+          "resource": "repo://docs/architecture.md#L16-L22",
+          "version": "repo-lines-v1:sha256:833d08366abdb09afd696b704f89c11ba0f76ea5b662823b4188846e1a65785a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTc0ZGNjOGE3YjUzZjk5YzhjNTVjOTE5OTMyZjI4YWYxZTRlMjY0YWYxZGM5NDQ0Njc4MDI1MjJiODFlZDg3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDg5NDQ4MmY1MjUzM2Y2YmE3ZjViYTllODNmMzdkYWUzNjE3NzAwY2UzMWYxMmNlZjI4ZjExYTAzNzkxNDUzNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0ef90ab66f6f4d53a19d34085bca4669",
+      "statement": "The Go service's route table lives as a header comment in service/main.go and is the authoritative endpoint map, with endpoints spread across sibling files in the single main package and a second read-only file listener on :9098 that mounts only /rule-set/, /subscribe/ and /health.",
+      "evidence": [
+        {
+          "resource": "repo://service/main.go#L5-L60",
+          "version": "repo-lines-v1:sha256:fe4a7ca27246e5cf97de7b79d5813fbc52be00533b58a455d590ab3b5920082a:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyY2NjMTQ5YmExZjRkZTYxMDA0YzdlNWQ0M2RmMDhmMjI3NTczYjMzYmY2N2RiYWNlOGQ2YzEyZTZkMDFlMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkOTkzMWNkNmUyNDhkY2MyNmYwOGViMWNlMmU3OTc2ZWZlZDZhODFmZjg1ZmQxNmYyMmNhZTQxMTczODBlNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4NGI2OWIwYWU5Nzc2MWRlMWE5YjY5MWVjYWE2ZjBmOGJjNjQyMDU0OGJiY2NjN2MzYmE4ODZhYTE4YjQwMDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhNmJhZDczOWEzMzc1YjQxYWIyODRmNjg3NTVlNzcyYjMyNDE1ZmNmYjhiZDZmZjQ3MDdjZmYyYzdjZDMyYzMifQ"
+        },
+        {
+          "resource": "repo://service/main.go#L63-L96",
+          "version": "repo-lines-v1:sha256:c1b9fbda4703b1b92ecde1973a680688616b26e3c12379ce0a73f92be4b0e941:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjYzZjZTRkNjVkNjRlNGM1MzI0ZTI4NGI3YzQ1ZWUzZTE5ZjQ3MjE4M2I2Y2YzYjdhMTUwZjE4OTA1N2RmMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0NGQwZWViNGQ4ZjY3YTY0Yjc3ZDYwN2JjMWI1MjkxMGQyYTk4YmVjNDdiNTc2MDRhZjQ4MzlhZGNjZjg5MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxZWY5ZjEyYjBjMmI4NDc1N2MzZTE0NWU5N2RlMTgyOWZiYjI1OWViYjZhYmZlZGMyOTVkNjE0ZjJhY2I0NDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlMWVkMzYxY2IzYjIzMjU0Nzg4NjY0YTUwYzExZDQ3Zjk0NWNkOWU3Y2ViMDU5MzMyMzQzOTRjMGJhNjM2YjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_63cc27e24a8b4b3b9df2006c04510878",
+      "statement": "The Angular console is a zoneless, signal-driven shell with no Angular Router: the main tab state selects among per-backend panels and the fleet-wide tabs (rule editor, shared editing, remote VPS, version manager), and per-backend sub-tab memory is in-memory only.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/package.json#L14-L19",
+          "version": "repo-lines-v1:sha256:577a1b4ece818e2c4f32746efd3b3588e931cb79043dd986daa641309b0295f8:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmEzYjQ2OWQ5ZTA5NzU3MjI0NjY2NzM0YzllZjdiMjU0ZDg4NTM0ZjVkNWJiNzA5ODk2MDgwNWM1NTNkYzMwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I0MmJiZjU4MDEyYTRkOWJhMDNlMzc4YmVhZmU0YmQ4MDA4OTA5MjM0ZmI0Y2M3ZjUwZTFiMGFiMzBhYTU1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjRjN2NjMTJlMzlmOGZiMTYxYzYyOWIxM2U2ODJkOTMyYjQyZmUzZWQ3MzllYmEzMjJjNWE5MDYzOWYwMGE2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWQyMTg4MmFmNzkxZWVmMjA4NzhlMTZiMzkzYjEyMDQ1NGQ3Yjg3Yzg2ZDE4Yzk4ZWE3ZDg5ZjdiOTEyMWUxZiJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/app.ts#L65-L77",
+          "version": "repo-lines-v1:sha256:d03ff7a347111d1b3c2a8b77136a496c028f23000788d469ac1e2087d42df65a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MzMzZTA0ODVkMGMxMzBiZjBiYTkwZWM2N2FjNzk2NGY1ZjQ1ZWNjNzc1Nzg0OGZmZjc2NDJlZmI5YTFhMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwNTQ1YjMwMWMzMzRhYmE5MDg4NDE5YWUyNzJlOTg1NzY5ZWQ2YzQ1ZDgzZDY1YjkyMjZjMDgxNTYxM2RmMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1ZDczYjIwODU2ZmQ3YTRlMzBjYTUxYjM4OGE5YjE1Zjg4ZTFjMmEwZjk1Y2M5ZWFiNjhmMmJiYmVhOWViN2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkOTMxOTY1Y2NmY2E5NDZmZTI4MmNlODFlMGM0MjUxMzVkNWY4Y2QxZTFhNGVlOGIxYmU3NzVlYTFlNzU1NGYifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-24T21:09:18.983Z"
+  }
+}

@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3b4a72785374495b696f457d593d2eae6048145e7c0e363f92db12ff70de2e62",
+  "claims": [
+    {
+      "id": "claim_e46058d04c524ee6a5e3eb3755d1d880",
+      "statement": "The SQLite `vps` table is the ledger for managed VPS hosts and the single authoritative record of their parameters, layout overrides and node JSON; the SSH password is write-only (masked with a `hasPassword` flag on every response, blank input keeps the stored value), and `sshVerified` is cleared whenever the SSH user, port or password changes.",
+      "evidence": [
+        {
+          "resource": "repo://service/db.go#L126-L156",
+          "version": "repo-lines-v1:sha256:f520678b195fdd19dafe8ffc15aa597afe79d4b791713a68c408f3f16be3c586:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2YzFhMzU2MTQzZjEyYThiOWM1OWIzYTYyZjU4M2NmOGVjYjEwMDEzM2I0NjdiOTY2Mzc2NDU4MzY0NjZhOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTdhZTk3ZTdhODkzMzJiYzZjMTI5MzMyNTRmMmZiOWEyZTY0NmQxOGMzMjU4ZTcyYzQxYzgwMDQ5NThkNTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyMmVlNWU5Y2QyZDhkMzNjN2Y0MDI2ZDE5YzViMDAxOGQ4NjlmMTU4Nzk3ZTUzNDZmNzNmMDc3ZTI0OTE3MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2MmE4M2ZjOTljYjM5MmNkOTUyY2M1YTAzYmYyOWNkMDNlOTA3YjFlYzgzMjZjYmY3ZjQ5ZWQxMjA5NTZiMTYifQ"
+        },
+        {
+          "resource": "repo://service/vps.go#L396-L410",
+          "version": "repo-lines-v1:sha256:75c369b41ae64c40e72c96b39d5f7249e506355ec2eb49affcd2f53189ae2348:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhZjFjMGI5OWYwMjRjOTg4MGNmYzhkNmJmNDA3YzhkOTY3Y2ZlZTM0MTc4Njc0YTAzZTM5Y2M3Yzk1ODBjYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzMDYxYjM3ZTZmNjFlOTg5N2NlMjlhMWM2YzAxNzJlZjBiMTIzODliNzZmYmJkMWVkYzU2YThmN2UyM2Y0YmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwYmQzNmRmNGYzOGE4ZTMyMTBmYTE2NzA3NzAxNWVjNGNhNTlhNGRkZGVhNGNhODVjYjkyZjNkODQ5ZDE4ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMTFlYTMyNmU4ZjZhNzEzODc5ODRjM2ZlN2RlN2VlMWUzNWIzZGQwN2NlYTczODAyYzQ0ZjNlNzA0OWY5ZDEifQ"
+        },
+        {
+          "resource": "repo://service/vps.go#L432-L470",
+          "version": "repo-lines-v1:sha256:cb0f5c469e3d1820ef8a58316123d0d02cf1fc9a78a410d5b06179b1d53de7c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MjBmZjdkYjk1ZDJiNjUyNTRmOWJkNDk1YzVlYWQ2ZDc3NDM3MjcwZTRlMjYzZmQwNTFhMjRkOGVkOWEyYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkM2U2NzI2YzNiMGQyNjA4NjkxYWNmYzQ0OTY2ZTI2NTgwOTRmY2Y2M2IzMTU5ODNiY2UzOTNlYTEzYzA4NjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2NzIwZGY2NmJiMzIyZmIxOTczYzc0ZGVkNWRmOWNjYzJlOWZkMjViODAzMWVhYzIzZGMwNmNiMTI5ODQxYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1MTMxM2Q4MWE3MjlhMzYxMWNlN2Q4MGYxZjNkYzY4MTYyMjgwZWNiYjUxMTM5ZTVmNzNkMDQ5ZDg1OTkzOWUifQ"
+        },
+        {
+          "resource": "repo://service/vps_http.go#L63-L111",
+          "version": "repo-lines-v1:sha256:aa8bcb317737b9bdade17da56767fa59999e482fec6025b7d014ef2e3d1cb084:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4ZTQ5NTQ4NzExNzYzMTA0ZmZjNWMwYzg2YTQ3NWQwNTdmYmVhMmRjMjRmYzk5Y2Q4ZWM3MzIyOTNmMDk2NjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlYjZkZTZhN2I4YzNiZjExZDQ1NjJmMGJmN2E0ODkxN2IxZmQ0NjA0NzY3YzI2ZmJmZjE0MWU3YzhkNjI2NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3ZmNkNjUyN2Y4YWUzYmU5MzBjZTMyYmI3Y2U3Njg4ZWM1NWM3NjJjOWRjNWViZDc4Mjc4ZGY2NzE4MjFkODcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_89009d8ee0a548629811033b7dd39e31",
+      "statement": "Every `/vps/*` route is gated by `sessionOrKeyAuth`, which accepts a login session cookie or the `X-Vault-Key` header, so the VPS surface shares the `/ssh/*` auth model rather than the router-local secret check.",
+      "evidence": [
+        {
+          "resource": "repo://service/httpx.go#L102-L109",
+          "version": "repo-lines-v1:sha256:442161c345d64b4fa98d4ac2dc69e7e302766b420e4dd63a9648a516477f1a0f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQ3MzM4MWM4OWE1YjQ2YzBkYWNmYTRhZWJmZDk2M2E3YzdiMjNhMDZmMzdkNGYyZTQ1YzZjNjJhYmU0ZjdhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTIzZTA2NjZmYWI5ZGY2ZTBmNDZlNGIxZDMzNDYwNjU1OGYxN2EzZWQ4M2UyOWU0ZmYwMzVkYjAwY2I1MTFmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzdiZWM1ZTk0NzIwM2U5ZmEyNDA2ZGY4YzUxNzM0YjQ1ZjQ5MzRkZjVhY2E2ZjU3NjcyZjAwZjYwMDgyYjM0ZiJ9"
+        },
+        {
+          "resource": "repo://service/main.go#L66-L72",
+          "version": "repo-lines-v1:sha256:43d5bffe5c8c4ed91fe7e11c8a76f1d279dd63b09e1163055847c7fcbe672b59:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTAxZWFkOTM2YTIyODFkNTNkY2MwNjRiN2UyYTJhYjBkNTNiOTJlZjNlZjdiMzRiNjY4NjczMDA3ODk1Yzg2MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTIxYzEzMTBmYzFjZjkyOThjNTllNzkyZmNmNGFmODlhOTYxNjk1MTI1ODE2NTkwZDFiNWJlNzEwNWIyNWUxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWJjZDRmN2M5M2I2Yzg2NzI2Mjk4MjU0NThkNmU2ZWUyMDVmMzc1YzgxNzRiNGNiNzM4MzU1ZmEwYzZkNTlmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjE4ZGM0ZWVhODYxMDBhZjNiMTZmNDIyNjhiYjg3YWZkYzI4MmRlMjNjMzMzZDNjYTQ4YjhmOWYxMTMzNjFlNSJ9"
+        },
+        {
+          "resource": "repo://service/vps_http.go#L27-L45",
+          "version": "repo-lines-v1:sha256:da48feaf3615c0302755f641a4a128717a09a60f3d9c30fd652e141a1e1d468e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxNjM1YzY4ZGZkOTA0OGVkY2NhNGZkMzQ0OWYyZWVlZmNlYzBhODIyMzUwNDhiMWE2MTUzYjY1ODRmNTIwMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZDUzMGQwMmFlOWI4Y2I2ZmViY2Q1Y2I3OWM3ZmQwNDRiZGRkM2Q0MTNhYmIyMmFjODc5MzNmMzBjMmUwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyMjhiNzRjY2E1NjE5ZjlmMGM4NzRmYmUwYTdkNzVjZTYxZGQ1ZDlhMDgxNzk2YWNlNzJjMGJhOTYzYTk0NTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzODdhNWU1MjEzYTEwNzQ3MTEyYjhjNGYxY2NmNGU1ZjA1ZTFhNWE4MTY1ZDNhYmQ4MzJkOTVlNTY0ZDIyYWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_96f563b0c70d45d68232cdd24e37ffc5",
+      "statement": "Per-host layout overrides (binary path, config path, systemd unit name) must pass `validateVpsLayout` whitelist regexes that reject relative paths, `..` segments and unsafe unit names, and the default masque layout is assumed whenever all three are empty so probing may auto-detect a non-standard layout and persist it.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps_version.go#L42-L94",
+          "version": "repo-lines-v1:sha256:11fe7b8708952cfe1e9b1303dd52f50651b0f8bdeea750be0ef86b0ebbdd9709:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliY2Q0NDkzMzk1OTQzNWYyNDQwMWNhZjE5MmM0ODZhMjNlZDZhY2YwYmZjYmY5ODBjNzM4OGQ2ZmVmNTM0NjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlZjI3YWQ2ZDAyMDQwYzM3MDI2OThhZjVkNjNhZmIwOWU1YjYzYWMwZmEwM2U4YzIwYzlmODVlMjM0OWQ0ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4MzQ5ZDJlNjIxYWQ0ODUyODE4Mjk2MDRmMGJkYjE4MWRmZjU4MmE1ZDRhMDQ4MDM0NTBlODI3ODljNjE4MTAifQ"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L717-L745",
+          "version": "repo-lines-v1:sha256:7869188edd07f16b6c71b8bcc9d5b750230576cc1086587dacf4c0ecb7cdfd94:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0Mzg3YWJlMjk4Mjg2NDcxNjAwYmNhZjc5OGFiYWU3OTNiMTdhNTk5Zjc5ZTMyNGQzMmJjZTc5N2RmMzlhMDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjMTg4ZjMyMDg1M2M3ZjQwMjk1OTcwNzgwODk4ZWM5YzgyZDA4Y2U0NTk2ZTg4ZjBkODE5YjQ4NWY3MGRiNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhZThhY2I0ZTYwNjg5MTZlZTZhMjdhNDBlOTJiMzQ5MDY4MzcxN2JkMmMwYTE0ODVhOTYwODc4YjYxNjM1YTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlZDIyZGU0NTQ1MmQ4MzFkYWU4ODM4ODI0NmI1NTBmNmYwYzM3MWFiZTA3MTk4MTYwMTM0NGVkOGE2NDEwNWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e23a05fed6444f8695d6603da9683438",
+      "statement": "Remote probe scripts and deploy scripts embed every parameter through `shq()` single-quote escaping, and the deploy config is transported base64-encoded so no user-supplied value is interpolated raw into remote shell code.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps.go#L298-L320",
+          "version": "repo-lines-v1:sha256:e406b94944965cb1fc345f9072dba2cc881e4afb1a0ae56b0ac9952731d899de:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzNWNiNjNmMDIzNWIxODM0N2RjZDAyZDBlOTE3MTc0Mzg2ZDljNjhjNmU1MjlkMGQzNjI4OGM4MTFlZTI1ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiYmI2N2RlMDI3Zjg1NGQ4MWZiZGRmZjkxMDZhMDgwYzcyZDQ0NDhkNzJlYTQyOGQ0ODdiMTE1MmQ3Mzc4OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMmZkMzZlOTE4ODAyNjJlYzcyODk2MDQyMzc0MzM2OTBlYWQxMGRjNjUxZDI4MjMyNGJiMTczNTU2NjBiOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3OGM2NjQ0MDQzZGI4Zjc1YjBiNWE5YjIwYTkzZDQ4MmNiOTNjMzllYzEwYzRmYTBmNjQ4MmU1ZWI5ZDE4YTAifQ"
+        },
+        {
+          "resource": "repo://service/vps_http.go#L114-L145",
+          "version": "repo-lines-v1:sha256:e5615716ae102f5a8edf8068dd7c3648ade7271b4f6046cb5398607bf73d74ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNWQyMTVjY2E4NWY5YWQ2NDgxNzBkODU4YTdmMDY0YTQ3ZmI2YzgzNDZkMWU1MzhkODJhMWJlMGNlYTk3MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1N2M3M2FlZTE2ZWJhZjliMTQ0Y2M2Y2E0OWMxMjQ1ZTBlY2U5ZjZmNmViNTAwYTdkOGU2ZGZkYTg0ZTY5YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4OGIxNThiNGRjZTcyZmIzOGRjYmIyMGM5NWIyNjIwY2NhZDhlZTQzM2Y5NTk3NjRlYjE1NWVkM2U2MDA1NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlM2M4MjRjNDQ0YzMyYTM4ZTk3N2FhOTFjNDgxN2EzMDMzYjljMmZlZTUxODJjYWVmNTJlZTM1NDBkMDBmMDQifQ"
+        },
+        {
+          "resource": "repo://service/vps_test.go#L144-L190",
+          "version": "repo-lines-v1:sha256:85fdfcf7320df22e59f2239aadf97342d653fffc2a54ca5b40005bc7ea8b9a5a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhM2RjYzIyNWVkOWFlMDdlNmMyZDhlNjM1NGIxYmFiNWE5MDNmNGU4MWMyMzc3NmRkNWMwMWNjOTc3ZDc3ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxMDE5YmU2MDg5NTU5NzQ3MmU4MmUzZTg0YWNlM2RmNGViOTY1Zjg0NzMwNzQwY2FmYzIwODgzYTcxYjY4ZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YzUxYzFjMGVhZGFhMTIxZDUyZDk5OTRkMDRlMTQ3NTdjYThiZTRlOTBmY2RmMzA0MjYxNDNkZjU4ZTM2NjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3b5a3fcb48b94e5cb881eb5bb0b29b1e",
+      "statement": "`POST /vps/deploy` refuses hosts without systemd, with a non-root SSH user, or whose UDP listen port is owned by a process other than our own active `sing-box-masque` unit, and does so before uploading anything; the probe reports `PORT_OWNER` as `ours`, `none` or `other:<name>` to drive that decision.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps.go#L258-L295",
+          "version": "repo-lines-v1:sha256:c6e09bea571818368ab28f1832b2525c4649f046bebc3a205259066951822132:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkOGRkMWY1NGY5ZmEyOTM1MWRhODRkNWNmOGNiMDdiOGM4ZTc5ZTM5MTFjMmZkNTVhMzE2YjEyZmE5YWVjMDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyMDlkMjgzNmUwNzM1YWEwMjg1NGE5MDc5YjFiODZhYWFmMDZjYjI4Mjc0N2IzMWZiZmYyYjI4YmZhMmVjOGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmODEwMTI4NzQyYzQ0OWI5OGQ2ZTM0ODU2ODU5NDUwYzc5MmU4ZDQ5ZWJiYWUwNzcxNTY5YjJjNmJkZGIyZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4MWM1MGZkYjIwM2U0MTk0YTc0YjkwM2JlNWY0ZDZmMDlkZTU2ODkwMTlhOGU5OTMzNjBmNWRkZjkxMjk2OGUifQ"
+        },
+        {
+          "resource": "repo://service/vps_http.go#L420-L445",
+          "version": "repo-lines-v1:sha256:3263973467fd6ecf2316e4af1c6008d4486e24bbc7825ee4f02096718d24883b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwYWM0MzEwZjQ0NGQ2NWQ3ZmYyYzk4ODkxYThiYjgxMWE1NDY5NGM2NjY5ZmY5OTQ3ZGE4NmIzNGNmOGM1Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExMjA1ZGEyMzllMWI4ZjA0ZTNkYWQ3ODBmZmIwMWZhNjQ3ZDFlMmRmN2YwNTc3OTg3NzUwZWM5YTIwYTM2ZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5NzVkZDk3MmZkNDg0MDYxNTQ3YTUxZTdjNGJmMzY1MmU5NzBjMDQ0ZjZmY2Y1MDM2NmRjOWYxMDcxYTdjNmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b1a9099ebe684c0497367f76ce53bbfa",
+      "statement": "When a deployment already exists, deploy reads the remote config once, uses it as the merge base so `buildMasqueConfig` replaces only the `masque-server` endpoint (keeping outbounds/route/dns and other endpoints), and adopts the remote password, certificate paths, listen port and address pool unless the request set them explicitly, writing adopted values back to the ledger.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps.go#L165-L228",
+          "version": "repo-lines-v1:sha256:57492cd56952d7e176466bfdc79d3172fe03445965ccfba820089a695a4d0cb9:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1YjE0NDIzMThjNWRiNTM0MmVjMTFkZTc2ZDQyZTkwOGFkODRkYjM1MmRkYzc3ZmUxZDQ1MGFkYjBiMDUxYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMWI0OWRjNzJmNjMyNjNkYzRmODFkZDIxZGYzZWRiZmU2NWU5NjVlN2FmMjhjNDM4OGFmMjc0NThlZTYwY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4YTc0NjVjYTg1NTg4ODY1OTI4NTM4YzNkOTRlZWU5NDExMTYwMjc0YWVkMmIxYjJkMWI3YThiNzAyNDBkMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiYzUxMGM3NjM1YmQxZmFmN2RhMTFlNGIxN2UxMjUyYmQ4NGE2Y2RjY2ZiNjlhMTM1YzQ4ZGMyZWYzZGU3NmEifQ"
+        },
+        {
+          "resource": "repo://service/vps_http.go#L355-L395",
+          "version": "repo-lines-v1:sha256:ebbc4992e5e325934ed5d5b63ddd76c6a9577cb03ebea3b255d4c8743bb92a06:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxOTVkYmMyNDIwOWY1MzQ0OTVmZmVlNjFlMTNiMjBjZWE5ZTI4NDhkMzA2OGZlYzQxYmQwOGIwZDRjMmM1OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZWZjNDk0MThkMjZkY2YxMjliMjJhNmFhMjExMDhjZWVjMzc2NzdhMzJkMDhlOWQ1ZmVlMzVkZGE2NmJiOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MDA2Y2U2NmZiMmQ5N2QwMjM5M2IyYWU0ZjZiOTY0YzZlMWZlMzE4MWExYjcyYTk0MjkzMTc2YjcyZDJmZTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2OGUyOGFhYzUzYmIxYTNiMjU1NjA2YWJjOWUwMTdjNzM3NDA4NTIzZDBhYjZiNzUwMWNkZTQyNGE5YWMyZmQifQ"
+        },
+        {
+          "resource": "repo://service/vps_http.go#L440-L470",
+          "version": "repo-lines-v1:sha256:bcc2bc046069566f00dc64e363a907c42269c38fe390da5df99b2ebcefafe2a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzOTZhYzIzOTU1NTBmMzVmZDM0ZGViYzc4N2NjZDRmMmRlZTAxODIxNWFkNDczYjE0M2Q2ZDMzOTI2MDk2MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ODA2ZjE1NWM1YWMxYWUyNzIyY2EwNmYyYWM5Y2FkY2I4ODFiOTEyM2NiNjI0YTNjMTA0NzViNDQ0OWRjMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1NTQzMGY1ZThkOTY4YzhmY2MzZWY3MGVhZDQ2MWUyYzEwMTQxNDJlNTliMjJlNGEzYjI4ZGM1OTJlYWYyOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyZjJmZjVmZWVjNjBmNTg3YzhmYWU0ZTg3ZjgwOWE2NjFjZmZlZDZiNDdhYWU1ZjZkNmEyNjUzYWE4OTUyZWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_786068c1ea8b4c8c9ed80d28f45bb47e",
+      "statement": "The remote deploy script installs the new binary as `$BIN.new` and verifies it runs before atomically replacing `$BIN`, backs up `config.json`, runs `sing-box check` and restores the backup on failure, always `restart`s the unit, and rejects a stale process whose start timestamp is older than 180 s.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps.go#L298-L394",
+          "version": "repo-lines-v1:sha256:55b2a245272587c3948b73ab6fa5336fe417e01f4e8948257c5f7145dfab3e7b:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzNWNiNjNmMDIzNWIxODM0N2RjZDAyZDBlOTE3MTc0Mzg2ZDljNjhjNmU1MjlkMGQzNjI4OGM4MTFlZTI1ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMmZkMzZlOTE4ODAyNjJlYzcyODk2MDQyMzc0MzM2OTBlYWQxMGRjNjUxZDI4MjMyNGJiMTczNTU2NjBiOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzNWY0N2MxMTZlZjdmNDFkNTFjOTM4YzExYzlmNWFkYjhiNGU3OWY3YWRjNmU2OGVhMGRiZTg0MDA4MDNkODMifQ"
+        },
+        {
+          "resource": "repo://service/vps_http.go#L540-L570",
+          "version": "repo-lines-v1:sha256:06b8a8f34b88bb5ecdf959abc71f68ea63a631be8e97a0e606b951aab6ae8352:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4MTc4YTliN2VlYmE2MGI4ZDM4NmVmMzg2MmE5MGRlMGY0NDViZWQ5YWQ4YWJiZmFjMzE0YTViOGFmYzIyM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2Y2FjYzVhMWIxMTUzYjg1NTY4NTVkNmNjOTc0MzQ2NDQzODFhNjIxNjc0N2QzNTI5ODZiZTQ0OWFhMWUzOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2MTk0YWY2MTZjZjQwODUzMDk1OTRmMTBjM2Q5ZjJiNmNjMDc4ZTUwMDI1NTY4MzcxNjBiNmQ5YjdlMTNhNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjYWVkNzBhYzYzOGY4MGE4NmZhMGUxOWIwOWEwZDhjYThiODA2OTllMTJiMTc4OGQ0NmQ1OTdlZDc3MGU2OGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5ae3250183884bb5b90d19eaac5a648c",
+      "statement": "A successful deploy records the generated `masque-client` endpoint only in the ledger's `node_json` (with `state=deployed`, `installedVersion`, arch and libc); nothing is written into the shared-pool kv because `GET /pool` projects ledger rows into read-only `vps:<host>` entries and `POST /pool` strips those projection ids before saving, keeping the ledger the single source of truth that pool readers follow.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool.go#L200-L225",
+          "version": "repo-lines-v1:sha256:ac528d4a2a5de11bb395264287ff608d0b09082822f44aec86e7233f91114754:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYjAzZjA4OTFiMDQ4OTEzZmM1ZTQ1OTQ1MTJlNWZiZWE0NzZhMGQ3NjFkZWI4NGFiMTVmNzNlNzY2NjFhOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4NjQ3MWE1YTZjOWVhZGQ4NzVjNDY3Y2JkY2JkZjVlZDM0MDY1ZDY3YzI0ZDNkZDEzNWRhMzRmOTIzOThjZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2NjE5MThmNmEyZWY1MjRkYjFhYjEwNDRmZjI4OGJiMTQ2YTNiNzgyMTkzOWExYzFiM2QzMTcxYWZmYzQ1NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiYTNmMzg4MTFiM2QxOGM5NGY0Njc1YWJhNDA0YmFkMDUyMmVjNTAzYjJiZTVhNTBmYTE1MDEyM2I4NGI4YzYifQ"
+        },
+        {
+          "resource": "repo://service/pool_vps.go#L20-L131",
+          "version": "repo-lines-v1:sha256:8e557476f392ccdc727fe1b3d6a1be2793379ffc6029eeda9d790ae2d264ddaf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmYWZiYTA1MjdjMzk1M2M0YjZlMGU1YjU3MzliYTgzNjEyZjgwNTNiY2RjOTQ2NjczMDE5M2NkMWQ1OTBiNDA4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwZTRkNjVjZTYwY2E2ZDQzOWQwM2ZiODdkOWE3ODNiOTgzNTQ1ZDNlMzg1MTgzMWVmMzVlNmQ0OGFlNmI1MGFiIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        },
+        {
+          "resource": "repo://service/pool_vps_test.go#L92-L110",
+          "version": "repo-lines-v1:sha256:25490e21637882f4d3a4ff045df91a67c9eb817f8011651745c98bde54e736fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTAyYThmNzNhYmQ1NGU0NGI1N2VjZDU0ZmNiYTQxOGQ0Y2E3NDMyM2EwMzQ4YjZiYzQ3MDBkYzAyYzVjNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/vps_http.go#L520-L560",
+          "version": "repo-lines-v1:sha256:450549ecfcabcd0348fb5a1772d345bb94506f60d3d2c6715b6f2f63eecf1b60:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzZDRiMGQxYzEyYmZhZjQ5ODcwOGU3NzVkZjg5OWE5YzZlNmIwNzRkNDI0YjNmNTliNWYwY2Y4NWFiMjcyOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5NjI5NjJjNmQ4ZGFlZWFhOTMzNTkzZDQ2NGE2OTNiMjhlNzBmN2VkOTBjMjY3MTM5ZWEyOThiNjZhYTVjYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzYWMzZDliYzlkZDUwOTcwMDc2ZDZjYjljZWUxY2NiYmRjMjNjZTM5ODBiODY3YmY3MjIzOGY4ZGQyYjRiNmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e75abd116beb44d5a3be0a7f1bb68e37",
+      "statement": "`normalizeMasquePrimaryTag` repairs legacy tag collisions by rewriting a primary masque node tag that was overwritten with a real protocol suffix (for example `<base>-anytls` or its numbered variant) back to `<base>-masque`, and it is applied in both the pool projection and client extraction paths.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool_vps.go#L44-L60",
+          "version": "repo-lines-v1:sha256:74df941799d04b3714926971bab67a5cf28e689c85bf9eada6c8a42f04cf7b96:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmZDc5MmNkNjViMGU5N2IzNWFmMDMyNzYyNzljOTExNzk1NTYxZGFlNTgxNmQwZThkY2ZhZjMwZDFkMDE5NjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxZGQ0YzJmNjY0OTViNGUzMGU3MzA2ZWZjOTMyZTk4N2FmNzU4NTRkYWE1Zjc2YTg0YjgzYzk3NDI2N2ZhMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3YTg0ZWZiMzY4MTBjMDZhYTZjMjg0ZjUyYmZiNjdjMWZmMTRkM2QyZDJhMTdmZDIxY2RjZjgyMGYyNTY5NWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1MjZmMzU0OTY5OTA1OGEzYzk0MTkzOGFiYTdhYzA2N2U4MDUwN2YyNjNjYzMwZGQ2MjgzMTc0YTAxNmY5MjUifQ"
+        },
+        {
+          "resource": "repo://service/vps_client.go#L105-L127",
+          "version": "repo-lines-v1:sha256:70a095d3cae7931c04f05497dcc7c8897bc41660fde445924c79a95f0061cb0b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNjc2ZDU5MzFhMTVjMjhjMzkxZGI4MDMzZjUzYTE4YzhiMzQyZTE5NzE2N2JiZjM1OGZkM2YwZjk2ODU4YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwNjVmNjRmZmI1MzYwMzRhNDAyYTEzMzI1MmZkMmYxNTI2NTRmMDAzMjc0Njc2NjcxMWI1ZmFmZmE4ODAwZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyYzM5MGRlZjAzMTY3MDkyMDllN2Y3ODdiNjJiMjA3YWNjMDM2ZGM0ZTI1OTAyYTk1NDE1ZDc1ZWQ3MzMwNzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0929a1d4624a468389c76cc7d87ba65e",
+      "statement": "`POST /vps/client` answers from the ledger `nodeJson` unless a refresh is requested, otherwise reads the remote config over SSH, prefers a `masque-server` endpoint (kind `endpoint`) over standard proxy inbounds (kind `outbound`), and stores the extracted node plus adopted SNI/port/certificate metadata back into the ledger.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps_client.go#L527-L570",
+          "version": "repo-lines-v1:sha256:c2d265d8fd0eb74b4ffbb79aac6962a39519a0728c0e4eb03270386e7cfd6d76:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ZGNmZmI3Nzk3NDQ5MzFjYjI3MWMzOTQ1ZTI2NzEyNzRmM2RlNzdkZWRiMzBmNWQzOWU4YTIxYTg0MDY2YTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiYzUxNzdkYmQ0ZjQ3Mjg1OGZmM2I4OWU1NzRmZDA2OGZmZWJiNDNmYjEwYjAyNDM3OWM5ZWNhZTY3Y2UzNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1MWQyMTM2MDRiZTUwYmJkZWFmODU1ZDMzZDc5MjRlMGI1OTI3YjQ2NmExZjNhZGRkOWNlYmQ2NTc2NTdiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5ODY4MmJiOWJkM2MxZTk5ODRmMWQ4OGJhNGE2NmM4MWNiZTZmNjc1ZWE0NmFhNTgyNTZjOTBkMjZhZDM0YmQifQ"
+        },
+        {
+          "resource": "repo://service/vps_client.go#L738-L812",
+          "version": "repo-lines-v1:sha256:12b49c061330b58c7fb64c508321a7507ccdd6d512c412fb9ac65e76a7d559b3:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0ZDc4NDBkMWFkYjUzZTAwYjdkMmI4YzY2N2RhY2ZkOGRmMmUwZDBiN2JmNDg0YTAxMmEyMThmNGQ3OGU3ZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiNjA3MzhkNzNmNmU5Njc2MjhjNmIyMTgxMGI4NmIwYWFhZDM3ZDExYmIyYThhZjc4M2MxZTg2YTA1NjI4ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzOTk0OWIzNzliM2M4ZGY3NTJmOGRmZmEzM2NhYTZjYjlhODZmNGY2Mzc2YzZjN2ZlYzY4ODg4NTI2NjZmYzAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b38de5041a32492e9a6319906a3b4b1f",
+      "statement": "`POST /vps/clients` performs one read-only SSH collection pass over all recognised sing-box configs plus Nginx and Caddy configuration files, parses reverse-proxy hints so loopback inbounds published through a TLS-terminating proxy are exported with the public port and SNI, and degrades to the ledger record with an explicit warning when SSH credentials are absent.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps_client.go#L2025-L2101",
+          "version": "repo-lines-v1:sha256:aac3abadf7eeace9a4f0375058dbe7641be5c8abe3ee3e4d56bd2d96fc36c597:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwMjdkMjU5ODJlOTMxZjVlOTA1ZjgzM2Q3OTU0Y2IxN2M5Y2Y0ZDJlZTUyOWVmMWM3MmMyN2JlNDFiM2FjMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwZmMzNWYzMjY0MzQ1MmFlOTdmN2YxMWVmYjEyZDE4MzNkMmFlYTkxZmM4YmJkYjVlZDExZGM1OThmNjU0MTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwZDQzMjJiNDJiNjM4YTM5OWVkMGQxMjllNGIwYzBiYmFiMGU5ZDcwY2FjNjlmNDhlNGY3NWVmZmNhMGI3NDYifQ"
+        },
+        {
+          "resource": "repo://service/vps_client.go#L208-L253",
+          "version": "repo-lines-v1:sha256:c712dc27a4d2d0df9d9b00f5e1155e43da86364b7e8cd0fefe0c7f3e97834f44:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhZTUxZThmNmI3NzVhNzBhZjkzMmRkYTRkZTJmMWM2NjI3YjU5NjFmZTQ5YmZlYmY4OTJhNDEwNWE4NDYwMTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMDFjZDcxZmMxMmMzMTk5MDI1NWY5ZDI1NzdjZTNjYjExMzU0MTMwOWU4NWVhZTQwM2U4MDE4YmUwNDYxZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzNjczMzQxMTA3MWY0ZGY1Y2Q1MWM3NjE0MzE3ZmRmNjg5ZDM5NTQ3NWNlMWU0MTEzZjE1M2JmN2E5ODBjNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjNmQ2MGQ5MzhjMTFhNjQzZDcxNDg3ZDdhYTdiZjE2OTM1YjgwYWZlYjQ3YjkyMDI5NGViYmVkMzI3MjBhZmQifQ"
+        },
+        {
+          "resource": "repo://service/vps_client.go#L2209-L2265",
+          "version": "repo-lines-v1:sha256:01da617fac6f8dd48c768caceac97af1c435635f97ca9eefd96830ee9f2d1b43:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkNWQwZjRjM2FkMDc5MGI3ZWUzZDAzNGY4ZTIxYTVhNjkzNDU2NThkOWU3Y2Q3NTY1NjY3MmQ0ODVjMWI2M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlZmUzN2NjY2JlY2E5Y2Y2MTdlNWU1OTI5NGY1ZjYxMzFkZmNiZDJlMDI5NDFkMWU5ZjM2ZTk4MDMwYjkzYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlNmE2NjA1NTRmMTRjZjdlNzk2YjI2MzlhMWNiY2IwNjAwYTBjYjA3YWM0NWRhOGIyZWY2NzU1OGU0NjE5ODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiMTVlZmI1NGI2YjYyOWQyYTIzZDk4YTc3YjZhZDBjZWU3MjM3YWI3Mzk1YWY0MzdkYTgzMDNiNDMwZDUyMDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3373a86f40bd4d6f8215825bf49d1bc6",
+      "statement": "`POST /vps/sync` persists console edits (node JSON, listen port, SNI) into the ledger and, when `applyRemote` is set for a `masque-client` node, merges those values onto the remote masque-server endpoint while preserving address, certificate paths, advertise routes, other endpoints and outbounds/route/dns, then restarts only when the config actually changed and reports no-op or non-masque cases without touching the host.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps_client.go#L572-L695",
+          "version": "repo-lines-v1:sha256:194469f041a09a3e65f37be6a49f1f15436319dd4979498395a1df6ab759d722:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmNjlmZGM1NGE3YmM3N2I2MGNlNzJjODM5MGQ5MzcwODI5MzM3MDNjZGM4MWUzNWQ3N2ExNDk3NTUwNjZmNWMzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIzYmUxMDYyNjlhMDcxZGY1ZWEyYWQ2NDA3M2Q3YzNiZjljNzkyMzVjYTkyNDU2NjUzNzJmMjdlZDM4NmY0M2U2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxNTI3YzQ3MjRiMzE0N2Y1MTc3M2RjZWVjOGIyYmI5NDkwNmI0ZjZmNGM0YjExNGM4OWE1ZGY0MTYwYTA5YmQ5In0"
+        },
+        {
+          "resource": "repo://service/vps_client.go#L815-L990",
+          "version": "repo-lines-v1:sha256:673b5f338a773a4189c397d7c79af34a493e0dedfdf126531716e40adfc77749:eyJzZWxlY3RlZExpbmVDb3VudCI6MTc2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ZGIyZGZmNTBmMzI5NDA1NzgyMjRlOTA5NGIyYmMxZmZhYTlmZGZhYWZmMjdiOGNkYzMyNGM3ZDM5MTYzMmNlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhMTBhMjdiMmVmZWI1NmUxMTI0ZWU0NDA3ZWYwODhlZTIyMTQ2ZGZhYjRlZWQ0ZWY1Mzg5YjkzOTJhN2QwODVhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxZjc1NWNiNzg3NWUwOGQ4YjFjZmYxYmJhYmZkNWM2YmMyMTFjYzczNWY5YWJkOTM3MDk0OWU4MmQ4YWMwNTk5In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_b2a38af8e046494f9d686878f4ce61ed",
+      "statement": "Inbound/endpoint mutation is guarded by cross-config port-conflict detection that is per transport layer (TCP and UDP on the same port may coexist, wildcard listens overlap anything), a temp file plus `sing-box check` before installing, a restart whose failure restores the original config, and a ban on deleting the last inbound/endpoint of the primary service while emptying a non-primary service stops and disables its unit.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps_inbound.go#L237-L340",
+          "version": "repo-lines-v1:sha256:881bc397f9c285c3c6bcc1f04f00f4d76500b66a13167c1d72f73b72249656d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2OTFjODViNGM0NjNmYmE4NmZmMzJjODJlODM0NjhiMGQwZjhmNWUxNjRjNzMxODQ5YjVjYTJkMjZjYTMwMDcwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyOWVmMjg4YTI3MWQ1MGFlMWFiZGRiYjg3OTljNGQ5ZmRhZTQ2OTU0MTZjYTM1YWRkYWIzNTMwNzg0Y2JmNTA0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiZmVkYjJhOWJiOTljOTAxZDc3Njc2NDkyYjNhYzk0ZjcyNmJkMzQ3OTRlMTIyYjk1ZjY4YTRjOTE4M2IyNGI2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1NmFiNThkYTU5NjM3ZDA2MjM0MGNkYTdhZWFhYTcwMzMxMmVhZWY1M2Y0NzJlZDJmMTFiNmUxYjNlNjY1NWRlIn0"
+        },
+        {
+          "resource": "repo://service/vps_inbound.go#L472-L576",
+          "version": "repo-lines-v1:sha256:94f0f0a81c10005494504159a05ee103a1c0e83f02941dc32a659a895a0f7ba3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmNzIxNmY1OWY3MGY4NWE5YTcxODcwMTE2ZmU0Y2UyNWRiNmQ2NDkwMjZmYTc1Y2FkNjIyNjIxNWFiMzcyOTc2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhYTM0Zjg2NGMyZWM2ZGFhMmUzMzRhMjNlMzRiOGViMmQ2YzRlZDYxMzk2Mzk2OTg0YmM4NTZhNjliMzhlMGQzIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3YTIwYjk5ZTczNTFkOGI1ZjY2ZmFjYjJlNDJmZWQzYTc1OWEzYTA1MTFmY2Q1OGEyZTJkOTA5Nzg5ZTMwYTdkIn0"
+        },
+        {
+          "resource": "repo://service/vps_inbound.go#L600-L760",
+          "version": "repo-lines-v1:sha256:e70029ac77482a1c3ee32690301b30e9f8126a266e0591698d13447015001fa7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjYzI3OGVkZjNlZTA0NDRkYzIxZGViZTViMzg0Yjk2YzZlZTNmZTNmNjI2Mzc2NWZiN2VhOTc1YzMzNGM2MjRlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJjNjZhMzQyNDFkZmQ3ZGUyMjM4NjU2N2QxNWVlMTdkZWViMmZmOTRmNGIxMTM0MDFlYTc2NTMyZDJhMGQ5NTdkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlNzk0NDVmNGZkNWVjZWZjZTRjYzNkNGY2ZTRhYWU5MzhlNjllZTk1OTNkMjU2ZWE5YWZkNTUxMzYwZGU5NzE5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjYzI2OWYzZGM1NjI1MmE5NmQ4MTRkOWYwOGZmYjJjZjcyZTFjYjVkOTcyZGRiYzVkNzlhNDk4YmVmZmVjNGU3In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_102db50e786b4683b3519aa86997df5b",
+      "statement": "REALITY key material is generated locally on the admin host with X25519 (`crypto/ecdh`) as unpadded base64url and never travels over SSH, with validation of 32-byte keys and 1–16 hex `short_id` values shared by the inbound form and the client extractor.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps_reality.go#L119-L160",
+          "version": "repo-lines-v1:sha256:5338a806819cdc03f8509d1a8a2b346c97c53732a38d5dd7e748f0249c53ee1a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwZThjNjUzMGE4ZGMwMDUyZjdmNWYxZGJiYjNjYjlhYjBhNWY4YWQyODNjZTFlZTQwNmRhMjg3Zjk0YzkwNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmNDdiMTIzMWY2YzA0NTUyNmRiMzM1NWI5NTExY2M5NmMyZDNlMGQwZjczNmZiNmQ3YjZmYzg4MThkMWI5OTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2MzFiNmUyY2EwN2Q4YmFmMGViNDRlNzQ5ZGJmNDkwYjM5MmUzYTUzNGVmNjEwMjI3NzExNDZjZGY5YWYxYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmZmY0N2E1YzRjYzJjODIzM2VhZTNmNjgwMzYzMTNmMDk2MDMxNTUwMjY5YzBhNTJkZjMwMzBlYTRlMDlkYTIifQ"
+        },
+        {
+          "resource": "repo://service/vps_reality.go#L30-L80",
+          "version": "repo-lines-v1:sha256:31afb9b69c212300e9ca36997c4659d5420278c5e84e5597b52bcd49827e41eb:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4NzBiNGYzM2M0ODI5OWVjNzlmNDk1ZGUyOTNmZGRmYzFjYWRkZTcwNWQzODdkNjRhN2Y3NjIyNTRlMGQ1NzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkOWRkYjg5ZmZiNDY2YzkzNTY2ZDNjMDE0ODdlZTQxOTkzOWNiMTk1NTAzZDkwZjNhNjg2ODFlNGYzN2ZiZjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac2171c50dd6459d827e042ad7692a3c",
+      "statement": "Upgrade and rollback run under a per-host `TryLock` (a busy host answers 409), require a successful probe showing root and systemd, preflight disk space, ensure the matching package is in the 99 cache, upload to `<bin>.new` and verify the remote byte count; the remote script verifies the target version, checks the config with the new binary, gzips the old binary to `<bin>.prev.gz`, swaps atomically, restarts, and only accepts the result after `vps_health` observes an active unit with a changed MainPID, no stale start timestamp and 2 s of stability, otherwise restoring the previous binary.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps_version.go#L1077-L1140",
+          "version": "repo-lines-v1:sha256:09cfdb39238c511a18093496686225d1f449290d3057dfa95357923cecdf68f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhZWQzMzRjNmQ1YTM2NDRhNDE0YTRmOWY2OTFmMDk3NWU5NjE5ODcyOWI2Y2QxN2E1MTRlMGU2MDhlMjhjMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNTMzMTlkN2FhOTRjZjNiYTM4ZmQ0ODU4YjZhMjg2NDA3NzNiYWUzZTEwZjcwMTVlZDYzZGQyZTBlMTc3NzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxZWIyNTg3OTliZmQ2YjdhNTVkZTVjYzYyOGEwMjRkMDgyNzAxYmRiNzM1ZTM2ZmViM2YxM2ZjNThkOTBmYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3M2U4Zjc4YzMxNDYzYzE5NjA4MDgwNGNlMDhhOGViYjdiMzZlM2Y2NDk3Nzc2MTU3ODIzNzUzNzg3ZGZkNWIifQ"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L303-L448",
+          "version": "repo-lines-v1:sha256:55f592a4971d3adc23f995db2daeebd2e8ca33a7eccee724c4de34f645b8af20:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1ZTg5MTQ1ZTIzMDNiN2QwNDE1NTBkZWExMWU0ZjM0YzhkMTkxZDFkYjFiNGZmYzA4MDg2YTJiNWI4NzhjODAxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5NDcwZmRhZTAyNTgwYmQwZWIyMTIwNTU1NGQ4YzRkZjIxYjgyYmIyZmE2MGJlYWJjZTc4MjVlZWY2MDI3MWE1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkYmIxZTA1ODZmOTM2MmEwOGUzYmZhNjI3MWU5N2YwNmU3NDBlMjM0ZjZiYTVkYzkyM2Q4MTY1NGFjM2YyNzc4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1ZjNhYmE2N2E0YzQ3NjcxYWMxZmRhYTJhNzViY2EzMGI3YzNmMDYzNmJlOTI5MzVkOTZmNTU5NDU1ZDkzNzExIn0"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L449-L552",
+          "version": "repo-lines-v1:sha256:a56ed9e25edd3cd178ddb8924afc897978d4e6bebd7945f2be525e0c20e15ed7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzZWMyYjNjOTYzNjdkYTMyM2NlY2UzMjAxOTlhOGZiZDVhZWIyMDg0Njk5M2RjMDk1NGE4NTZjYjQ0N2UzYWEzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5MDUzMDQ0YzAxYTg3MzAyNzYxY2MyZjAxOTUxYzQ5Zjc4YTg4ZWRiMWM5NWIwMzQwNDQ5ZWIyZjVmNjI4NmI4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0Y2NiNjFmYTRmYTJiYjEzYjE5YzFjY2FhYzMxN2I2Mjg0NmMwZmFhOGE4OWYyYWFmZmU1NTFjNmY1MjFkYWY3In0"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L746-L900",
+          "version": "repo-lines-v1:sha256:cb12789d7f7100efccf78cc207cc77860d7c30aeaff3996887562caa0f5b4931:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0MmNhODIxYjg2NjljM2MyZWMzNGZlMGViZjcxODQ0NGQ1ZTYwMThhY2E2ZjYwNDBhYWYwMjM4OTJkODYxZjMwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlN2UxYzdlYTNjNzA2MjQ5OWU3MjM0NTdlM2UwNjMwMjJhMzNjMDlhMDA4ZWRlNzhkYTJlODUwYTBiMDlkYzI3IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3ZGNiMjVhMDU1NmUxODMzMDEwZDE4MDhkM2Y2MjdjY2RmOGI4ZjNiNGZjNWNlNjFjYmIyNDhhNjYzNmIzNDQ5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlYWY2NjU1ZGI2ZDg5OTdiYmQ4MzVmYWQyYzJkOTM4ZWMwYzQzM2E0MWIxYWEyMTBiMTg4Y2QxOGM3ZWNlNGJkIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_980330630db64ec2a0e0415b1a72ff27",
+      "statement": "Every upgrade, rollback and sweep outcome is written to the ledger (`lastUpdateStatus`, message, log, `hasBackup`, `installedVersion`) and appended to `vps_update_log` with trigger, from/to version, status, message, truncated log and duration, which `GET /vps/version/logs` serves back per host or globally.",
+      "evidence": [
+        {
+          "resource": "repo://service/db.go#L158-L175",
+          "version": "repo-lines-v1:sha256:f581eb8aa0a14909b6599f96c89b5cb4862cf8280b48a841a119ea52e6f416a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5MWU2NTVmMzRjOTAzNTYzZGQ1OGJkYjBhOWNhMWNiODJkOTAyOGJmZDUwYzI1NzI2ODYzY2M0MTUwNmQ0OGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiYWI2ZmY0MDI2NmMwN2IwNzJmN2Y4YTc4MDdhZDZkYjQyZjFkZmFjY2Q3MDRlMDg5MGIxZmQ3YTFlYWFlZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzZWMxMWE0ZTBjOTc5MmJiYTYyODczYzRmYTA4NGRhM2Y5MWQ3YjZlN2IyMmI2N2JhNzJiZDQwZjQ5ZWUyM2QifQ"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L1000-L1075",
+          "version": "repo-lines-v1:sha256:9f8b14467ec418ab325e79aa0ad9b39ed15dfa857864607eee76b0e1eadb2882:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZDhjNTczNGM0NGU0MTI0ZjhhODA5YmQ5MDU2YzFjZGM4NmUzYTBjYTFkOGIzNTg4OTZkZjNiNTQyYTdmYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE1ZjA2Yjk4MDFjOWUyNWM2YWI1OWYyNzQ4NDFmOGI0MGM3ZjJhN2ExODBlOTA2NTBhZDAzZTU5OTlmNWQ4MGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwYmYyOTFmMDgyMjVmNGY5YzQyMDlmOWNiYzlkMDdmOWJhZGNjZGI5NDEyODUzZTEwZDI1NTcxNzY2N2JhYmMifQ"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L1737-L1748",
+          "version": "repo-lines-v1:sha256:8659e5031dd762eef7856760c3e24a8734d661445923582431cd8fd320dd96e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwNzEwOGM3ODU0OTVlMDE3MWE4YmM3MmRkNGQ0Yjc2NTU5NjI4YWQ1MzhlMWNlYmNjZDgzZGMzMGJmNjczYmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkZDBjYzYzYzNlMWNmZTY3Mjg1YTE0NjU0OGY5ZWE1NjExYmFlYTczNzg5MDI4Yzc2MWMyNWUyMzE4MGJiNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4OWIxMDMyYzM0OTk4MWUwMjA2M2VkMGYyOTYxMDM5NjE5NWVlMDRhNDAxYzUyYWRmZGY5ZGI3OGM0MjkzN2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a11477043c184a548b0d35c3925458f3",
+      "statement": "Live version progress is driven by real bytes and real remote stages: HTTP release downloads are metered by `progressReader`, SSH uploads by `sshUploadFileProgress`, and remote script output is streamed line by line so `STAGE=` markers map to step details; percent is monotonic, each operation's tracker is bound to its own entry so a finishing older operation cannot overwrite a newer one, and finished entries expire after 5 minutes.",
+      "evidence": [
+        {
+          "resource": "repo://service/vps_progress.go#L305-L360",
+          "version": "repo-lines-v1:sha256:7f5f3a4fc5acbc9d315092ccc6ea0dc2aeb6bf0c3988eea04f4e6793e3d20f91:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4MGFhYzczMzE4YTAwY2E1YWNlNGJlMGE3OTcxMjE4YmNhMWRiODNiMTUxNmMyMmM1NWM2OGI0NTllZTVlZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjNGU1NzM2YjljZWE4MTllNGY2YzE4MGJkNTgzMGUxYjk5MTQ4M2IxYTUxYWFmOTM0OTRlZTg0NWY4ODY5NmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5M2Q1MjllZjc3ZDM1ZjQ1ZWY4YTNkODYwZDUxYmIyODNjOWM5ZWU5NGYwZjBiYTA4YzQ0YWViYTI4NDFkOGMifQ"
+        },
+        {
+          "resource": "repo://service/vps_progress.go#L38-L86",
+          "version": "repo-lines-v1:sha256:3749d75df880191cac6814599e30cb31714f5bf0584fbef07eb8d974c59e5951:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MzlkYWZiY2IyZTJlZGQ1MDA2MmI3Mzk3N2UxNzA2YTAyYmRjZmVkM2UyYzAyMDZjYzlkODFkYWU3ZjE3ZmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzMDgxMTZiZGNlYTk4YmNiMmZlZjVjMTJiNGUxMmU1NDdmM2FjNWFhOGRjN2VlNjdjYTMzOTI0MzA4NTIyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3Y2U5MjExOGNlMDhhMWFlNTMxMTM1MGViNzNhOGJhN2NhZTM2ZmRhMGUzNGE0NWNiOTgzZTYzYjhkNTVlODEifQ"
+        },
+        {
+          "resource": "repo://service/vps_progress.go#L626-L680",
+          "version": "repo-lines-v1:sha256:a0259e6dc9475c9a5835fdc822318e5f437ce5e53de756163b7a5366b7b0dfa0:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3OTgzNDMwNDhjYzczNTI4ZTJmNjU2ZWQ2MTEzNjMyZmNjNDlkZTg2MjJlYWY1ZGE4NTQyZjg2YWQyYjc5NjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkZTlmN2JlMzgwZDFlMzhlMGM0NWFhM2Y4YjZkYzE4NGViNWY2NjhlYzE1ZjFkOGEzNDc5ZTU2NzBkNDAzNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0Y2ZhYmVmYWEwMTIxOTgwZjk3NWViZWY5OGQxOTQ5NTllMzE4MTQzOTIyYmY1MjE4ZWNmMDcwOWM4ZjU0OTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjNzUzZGJmYWUzNjU2YjhmOGM3MzZjOWY1MDVlZGIwMGYwN2NmOGVlY2RlZDU4NGZhMDZhYTU2NzRjYTNhMTYifQ"
+        },
+        {
+          "resource": "repo://service/vps_progress.go#L88-L130",
+          "version": "repo-lines-v1:sha256:ea17c88b104eca8664e8b2617411458a7068d3f2e64385b6ce6ef893103661a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZjNjNjVlMzJjOTNmMmZiNzg4MDFjYWE3NjlmOThhOGZmNzE4NjBmY2MzZDU3MzE1MDZhNjI2NWEzYjM1MDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MzI2YzUwYjM4NmE3MDE2MWQ3ZjgwMDg2MDVlYzI1ZjQyZWQwMDIxNzkzYmY2NGFlNWYwODU5NDJlYjYxMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyOTU2MzcyNDE4MGY5OWNkNGZkMjRiMmZiNDBiY2NiNmM4NGQ3MzdmMDQwZWE1ZDZhNDYxNGQ2MDA5MGRhMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhMGQ4ODM4MjQ0NzMyYzQyMzM2NWMwYjU4MzkyYTY5MTU0NTMxNDQ1MGJhYzgxM2I0OWZkNWQwMjIzMzA3NGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_58e7ac2fdd0c46f8b6de40a6949dc2b6",
+      "statement": "The console tab polls `GET /vps/version/progress` every 500 ms while a host is running, seeds a local optimistic entry on submission and discards a stale completed server snapshot that predates it, then stops polling and reloads the ledger once nothing is active.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/vps-model.ts#L420-L470",
+          "version": "repo-lines-v1:sha256:361ef6be726e9a231d3fdbfd137a416ee1f32d590d592f52f02be41ccf36709d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMzUyYTQyZWM5NjQ0NWNjYzYwM2EwMjIwYzBkMzVmMDBmYTQwNzRlMGM1N2VhZjJmNTIxN2VkMTc2YmU4ZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5MjA3ODM3YWY3MWNjZjk4OTg5MjQwZjg1NTI5MDQzZTY5OGMyZDNkNjUyOWZiMDhiYzY3N2VjOTcwZmExZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0NDExZTk1ZTNkMGJiZTc4OWRmY2I4ODI3YjQwZDk1NzYyOGQwOWEyYWU4ZGFhMTJlMTA4YTk1Mjc4N2I2NmUifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/vps-pane.ts#L309-L385",
+          "version": "repo-lines-v1:sha256:a748172a184c4afdbe6e0c198c4b9c2383a32903816ce6b4872e613684257818:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiOWQ3MzU3OTA5ZmM5MWVjN2YxNDY1YTQxZDlkNmJmYzg3MjY5NDM5ZmQ5Y2NmOGMyN2NlMDg0MGQxYjY1OWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1ZDE4NDA4M2Q1ZDJhODllNzM4YWNiN2ZkMzcwMjMxMmI2MDQ1YjYzNTQ5MmU0OTg0OGMzNjFkNDJiOTZlMjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_029264e94e0846e481c6bbbe4a2372c4",
+      "statement": "The background auto-update scheduler (`vpsAutoUpdateLoop`, started from `main`) stores its global config in the kv key `vps_auto_update` (default enabled, 6 h interval, clamped to 1–168 h) and wakes immediately on config save via a channel; sweeps are serialised by a mutex, target only hosts with `autoUpdate` plus a stored password and `sshVerified` (unless a host is named explicitly), and upgrade only when `shouldAutoUpdate` finds a strictly higher version in the host's channel, never downgrading.",
+      "evidence": [
+        {
+          "resource": "repo://service/main.go#L99-L102",
+          "version": "repo-lines-v1:sha256:718b9bc923966146632aac3d4a98233f8a65d82301674420ae4791b8823ba591:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBmYmVlMTFkODc1OGI0YzI4ZDgxMDRhNjY0YzU5YjI4NTQwZWY5Mjc3NzM5NzE1MWU1MWM3OGNmMzExZWQ1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGMzMDJlZTUyMGU0ZTRjYmRkOTc3NjllYjllMTljNTRkNjY0NjA5MGRmYzY5MzU5ZGY3ZjBmZGMzYTZlZDM5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzUyNjVlZjAxNmMyNzdhMThlYjhjYTZmZWI1MDVlYmZmZTk4YjdiN2Y0Y2E0MjExYjExZTc2NGNiYmZhYTI4MyJ9"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L1248-L1355",
+          "version": "repo-lines-v1:sha256:f9e962661a11195f9ae5fd7c1dd9791be6e8ff7795c0d49fa1140ab4a708a69c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmYWZiYTA1MjdjMzk1M2M0YjZlMGU1YjU3MzliYTgzNjEyZjgwNTNiY2RjOTQ2NjczMDE5M2NkMWQ1OTBiNDA4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmZmJiMDZjZWExMjZkY2UxMTI2OTcwZGZlY2Y3OWZiMzRiYjYxMWM3NmJjM2E1Zjg4MTA4YTQyMzY0MDdmMTgxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiYmQwZWViODczZTAxNmI1ODZkYzRkNDFhYTUyNjc0MzMwMDdiYmYxMWNlYzMxMTZjNjc3YmU0NmYyMGY2ZGQyIn0"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L126-L172",
+          "version": "repo-lines-v1:sha256:7195bf2c73237ac16db7ff8dead5b4c0e47e5efff779c8ec587732ff60d94368:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZWI0NzI5NDZiYmRiN2E0YzQ1ODQ4YjQ2NzgxOGYyMzkyMWM1MDI2MTQ3ZjAzMjJjMTMwNTg1NGZiY2RmODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiM2NmYmJjMDJlMGE4YjVhMDljOGIxMDBlZTA0ZTFmMjNjZmNkZTlkNjU4M2JmN2MwZGQyYTEzYWY1ZWNkMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxYjY1MTM3MzQzZjZkOGM1YWNmMDYwNDlhZDQ1NmFhMWYwZTIzM2EyNzYwYmVhZDcxMzZmMjgwMzcyM2FjNjMifQ"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L1358-L1450",
+          "version": "repo-lines-v1:sha256:345fa651d662dbdca01ba89c91bd94921e726e7bee80c11e7dd87ce994acd36e:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiZDJmODkxOWVmNzA5NWRlNWU2MDQ0ZGMwZDJhOWM4OWI4NzU2MTczMjMwMTQ4ODkxNmVmNjZlY2ZkYjY5OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1NjA5NGNlNjI4MjRjNTY3MTE1ZjA5MjcxNWE2MTMxOGM0M2Y1ZWZlZDUyNDcxNWNiZDExZmY2MWM4N2RkOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0YzI4NDAwMWQxYjlkZjEwNjVkNWIxM2FlNThmYjMyNzMwNjI3NzVmOWUxNzNmNWVjZDllMDkzNDQxMmRkOTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_38728cc2c3e94a9b86c12bd710cb5815",
+      "statement": "The console's VPS service and model modules isolate the pure logic from I/O: `vps.service.ts` wraps the `/vps/*` endpoints and `vps-model.ts` holds Angular-free helpers for probe adoption, pool-node build/param application, channel comparison, optimistic progress, and inbound/REALITY draft generation.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/vps-model.ts#L149-L190",
+          "version": "repo-lines-v1:sha256:817fe29bdacb82eb9444675791b7f3f714f236ea52691a1d65ee14d7dd46c405:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYTY3ZjdlZjczMGVlZGRlNTNiZDY2MTQzZGIzMTRlMWFiZTRhMGVhM2RhNGYzMTU4ZjMyOTJlNmI3ZmU4ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4Nzk2YWRkZjk5MmRmOTQyNzExZGI2NDMxYTVlNDBmZWE2YTFjYWM4Yzg0OWEzZTUzYjMwOTEyNDZjYzNjNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmOTgxNjIwZDJlNDIxMTQzNWYyYzgxYmJmOTJmNWI1NzBmYjc3ZjgwMzhmODVlMDNjOThkMzVmOWMxOWQ5ZmQifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/vps.service.ts#L338-L502",
+          "version": "repo-lines-v1:sha256:198657b797fa3c305d1251601df5bc07200d14af322bb98c61f5ad68fbf733b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTY1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3MTQ5MGVjMWRlNTBkMzVkOGJmNjk3MjVjMDAwZjBiYWI1ZjZmMzc3NDA5YzFhN2ViZjY3MDk5MDg4OGEyMzEyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5M2QxODMzM2MxYjNjZDg4NWQ0ZWJhMDVkMTVlZmQ1OTM5NTZmN2U2NTQzOGY0MmM0MTZjMzllNWMwMTFkYzJmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-24T21:09:18.983Z"
+  }
+}
