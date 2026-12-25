@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:832a653493a28cac7fb71d7bad12972de5a909080122a9556684b9cdad97a81f",
+  "claims": [
+    {
+      "id": "claim_60d31df7ee5a4870b12f2907280704e3",
+      "statement": "POST /share/config applies a storage rewire in a fixed order: preserve stored passwords and normalize the config, persist it to the SQLite kv key shareConfig, hot-swap the in-process ShareFS via applyShareConfig, hot-restart the read-only files listener for the new filesListen (bind failure only logged), then return an immediate List() probe as fileOK/files/fileError alongside the re-masked config.",
+      "evidence": [
+        {
+          "resource": "repo://service/files_server.go#L116-L161",
+          "version": "repo-lines-v1:sha256:d88631bc71acebe6ff7738d84c5e7784860c9336eb06d942144f6e55c86c748b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZTZmNTFjZTBjMzhlY2U5NzJmOTc1NWVkZWI3ZjE2Zjg1YzQwY2VmMTZjYWIzZTgyNjc2ZjI1YjkyOTc1MzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4NzFiNDA0NTg2ZjUwNWYzODI0ZTRlZWMzMGYyYjY5ZDgzMmI5YmE5ZTNmNTJkMWY5OTIxNDc5Yzk4ZmU5ZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L284-L310",
+          "version": "repo-lines-v1:sha256:ca30ce743302d0ce7d85b030d2e03b7ec21247439c00b6ae0d2be05376bf9bf6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlYzJiMjUwYTllNWQ2NmViYjUwMDI5ODg3ZDU4ZmVkZjIzNDQ0MGI2MjBhNzZjMThmMGNiZWVmZTAzNTU1Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjZTJiZTM0ZWZlYTU4YWNjYWIwMjg2OTRiODg5YTBjZDEwZjgwM2RjMGYxMzIxMjRkODE1NTAyNGNiMzk2ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjYmQ4MDlkNDBlMjg0ZGRiZmMxN2IyYjNhNmFiN2U3NTVjMTE5M2UwNDliZTJjYWFlMjhiMjU1NDhhMDA5NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxYmVkMDYxOTdlNTQ3NDIzYmViNjBjOWM2Y2ZlNTJmYjRiNjg2ZjcyNTU3YjNkMWJiZGNiNWZiYzAwNGYxMDAifQ"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L354-L390",
+          "version": "repo-lines-v1:sha256:f73d782db4bdeb855d75e18fc74d2f4b41191ddfd16c5f2bc8ad391f87d3ce44:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZDE0ODYzZmRjNzY5M2FlYzk4MDQ1OTBjZjE5MzkxZDEwYjEzNjY2NmZmOWM4YmQ0ZmFiMWNjMTMxYmM5ZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4MWFiMzJhODFmNjBmY2ZlZTQwY2Q1MDllY2U1OTc2ZGNmYjY1YWU2NTY5Mzc4YTJkZWE0NjQ3NTM0NTE4NjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlZDlkZTcxZGY0OTNjZjRkMWQ5MDI1NjBmNGJlZDM2YWJlYzk4MDk3MDEwNjY4M2U5YmVlNzA2ZDE5YzQ0ZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_215f44c44e39490f9e0972c5ec414ea9",
+      "statement": "applyShareConfig is the atomic hot swap: it stores the normalized config under a mutex, builds a fresh ShareFS, swaps the global reference, closes the old backend, and drops/closes the cached subscription backend so the sibling subscribe directory is re-derived from the new connection parameters on next use.",
+      "evidence": [
+        {
+          "resource": "repo://service/sharecfg.go#L284-L310",
+          "version": "repo-lines-v1:sha256:ca30ce743302d0ce7d85b030d2e03b7ec21247439c00b6ae0d2be05376bf9bf6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlYzJiMjUwYTllNWQ2NmViYjUwMDI5ODg3ZDU4ZmVkZjIzNDQ0MGI2MjBhNzZjMThmMGNiZWVmZTAzNTU1Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjZTJiZTM0ZWZlYTU4YWNjYWIwMjg2OTRiODg5YTBjZDEwZjgwM2RjMGYxMzIxMjRkODE1NTAyNGNiMzk2ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjYmQ4MDlkNDBlMjg0ZGRiZmMxN2IyYjNhNmFiN2U3NTVjMTE5M2UwNDliZTJjYWFlMjhiMjU1NDhhMDA5NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxYmVkMDYxOTdlNTQ3NDIzYmViNjBjOWM2Y2ZlNTJmYjRiNjg2ZjcyNTU3YjNkMWJiZGNiNWZiYzAwNGYxMDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_301b588a5d314e92adab9a7bb2bc2b4a",
+      "statement": "POST /share/probe tests a candidate storage config without persisting anything: blank password fields inherit the stored values via keepStoredPasswords, a throwaway backend is built by shareFSFromConfig and closed, and probeShare runs against it, returning the /share/health shape plus mode.",
+      "evidence": [
+        {
+          "resource": "repo://service/share_health.go#L30-L110",
+          "version": "repo-lines-v1:sha256:3799547a5a48b1cedc3a5cacf9768f2a102e06746d547b7eef8b1de54fbc9e09:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkZTE0YTVlOGRkYjIwZDNhMzNiMTI4NzYzZjBmNjNiYzFmMTRmOTNmZmVkZjBiMjQ1MTc1ZWRmNTcwZTZhYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyZjdhYmJmNGZlOWY1MjkwOGFiNmNhOGViM2MyMjE4MDE2YzRiZTc3OTMyZjQ3MjY5YmRkZjNiOTdjNjYyMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExN2JiYTgwMzFlYTAwYjkyOGY0YTM3NWJmNGFjZmJhODhjYWZmZDk5NjA0Y2RlYjRlYTNiZjNlMjQ0Yzk4YjgifQ"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L393-L415",
+          "version": "repo-lines-v1:sha256:20c22d502be3d1aaa57a33ae8226918ce918f43ecd8a4e81350393207cb959a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3ZTBlYzIxOWU5N2Y3ODU2ZTc3YmRhNTA4ZTRhNWQyOThkMDk3ZGU5NWRmZTJhZWM3NmI4MjEyYjM0NDY0OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNjFkZTNmZjg2MTc3ZDRkNWY3ZGVjNWNmNDU2MTQyMzEyMGE0MWJlOWM5NWFiZGY2YjU2MDc4ZTI1YjE5MjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1ZWEzNDk3YjgwNzgyY2ExNWU1YjU0MzBjZDgyYTJlNjNlNmMwMmFmMGRiZDBmOWZjZmU1NWFhY2FjY2E3MDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1ZGEzMTMwOGYyMzI2OWViOTg1ZDMwNGQ4MmNjNTY4ZjIxYzA2MWUwZDJhOGRmMGM1YzQ3MGJjNDU0ZTk2YTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_25257de1456d4cf8ba9992a25841626c",
+      "statement": "POST /share/import copies every rsFileRe-matching bucket file from the current backend into the persisted config's local.dir (not any unsaved form value), counts other entries as skipped, and fails fast with 502 on list/read errors and 500 on write errors without rolling back files already copied.",
+      "evidence": [
+        {
+          "resource": "repo://service/config.go#L34-L34",
+          "version": "repo-lines-v1:sha256:e9c8c7eafd32399fc75d8a67cafc8fb88ec117f572b5e0cdf51fbcf57bbcb1b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTljOGM3ZWFmZDMyMzk5ZmM3NWQ4YTY3Y2FmYzhmYjg4ZWMxMTdmNTcyYjVlMGNkZjUxZmJjZjU3YmJjYjFiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTljOGM3ZWFmZDMyMzk5ZmM3NWQ4YTY3Y2FmYzhmYjg4ZWMxMTdmNTcyYjVlMGNkZjUxZmJjZjU3YmJjYjFiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjY1Njk2NjhkYWFjZGUwZTZhNjVhNDJmM2IwNTRjNjUxZWFiZWU4NTE3YWFhZDdiNTdmNGEwOTgwYTQ5OGRmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzVmNDZjM2Y5Y2I3YTE2N2M1MjE0MzUyYWVlODQ0ODNmMTFjMzI2NDdlMzA1NzU4YmNhNTZkNTg2ZDVmMjI1MSJ9"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L418-L459",
+          "version": "repo-lines-v1:sha256:6203deb7719b1dc31b6e6201953455750773d0e9c12e2a88049faeef1555a418:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkN2FmZTEzN2I2ZWUzMmViNGE5YzVhYzc0NTYzM2U2ODIyN2QzNDNkNjZkODZmY2E0MWYzYTk0Mzg4YjViMWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkZWEwZDYwMDNlN2M3ZGIwNjZiYmFmNjUzZWI0MWVlNGNmNmNkYjg1OTA2ODU3Y2E2MzBjNTFhNzlkMDFkOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c04e854deb974deaa37e40b22f51fe66",
+      "statement": "The /share/health payload contract is produced by probeShare: ok is true only when both halves pass; the file half reports mode, files, sample, size, mtime, error and ms from List() plus Stat(sample) with rs-tg.srs as the default sample; the http half reports url, ok, status, size, mtime, error and ms from GET <publicBase><sample>?probe=<unix-nanos> with Cache-Control: no-cache, an 8 s client and a 1 MB body cap, requiring status 200 and a non-empty body, and a malformed publicBase becomes http.error rather than a panic; handleShareHealth adds mode and localDir.",
+      "evidence": [
+        {
+          "resource": "repo://service/share_health.go#L30-L124",
+          "version": "repo-lines-v1:sha256:54f0a7cab501c1a457ff66c17157c3ec29b7042c15a020b51df1b664d50e494a:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkZTE0YTVlOGRkYjIwZDNhMzNiMTI4NzYzZjBmNjNiYzFmMTRmOTNmZmVkZjBiMjQ1MTc1ZWRmNTcwZTZhYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyZjdhYmJmNGZlOWY1MjkwOGFiNmNhOGViM2MyMjE4MDE2YzRiZTc3OTMyZjQ3MjY5YmRkZjNiOTdjNjYyMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fc739984d88a45a0abacb8ffb0483d01",
+      "statement": "The health payload has two independent consumers that both treat it as a gate: the console polls GET /share/health every 30 s (skipping hidden-tab ticks), re-probes on dot click and after a saved config dialog, and renders the status dot and tooltip from file.mode/ok/files/detail/ms and http.ok/status/url/size/ms; scripts/check.sh asserts 401 unauthenticated, 200 after login, and fails the run unless both file.ok and http.ok are true.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/check.sh#L36-L64",
+          "version": "repo-lines-v1:sha256:7a5739ece03a7b86143cce68e70df58b6c4cfd5eb4886b4d3c867624e7a7f51a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlY2I3ZDg4ZTdhMzc3NTNlZDhkMWJhOGFjNTA1MDIwOGI1YWIxODRlNjNiMmUwYWViZjVmYTQ0NGM3YThkZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiODNhOTFkNzQ4MjFmMDg1MWVjNmQ3NWVlMDk4NDFmN2E3ODA0ZDJmZDgwMzYwMWYyMjcwYTY3NzdhODliOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3ZTBlM2ZlMTBiYjRmZWI3OTI5NjI1MTc5NmU4ODg1ZjVkZGY1ZDliMTkzZDRjYjAxYzQ1YWUxMTkyNDVmMTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDk0YzlmNTE5NDZhYzJlODkzYjc4NDhlYTNjODExMTc0ODhmMTU0ZjI0NjA3YzUwZWRmNDJiMjI0MGMwMDkifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/app.ts#L114-L152",
+          "version": "repo-lines-v1:sha256:bc739d0e3adb507a2bc844a568635b4ae2d291199d35c9f1808b9dd21fc905c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNGVmOGY1M2NjYmVhMWVjNDU3ZTBiMjU1NDNkY2ZlZDFmMDM4ZTJmYjU4ZWVjYjkzOWNlNzJlMzc5NTJjMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjOWYzNzkxZWZmZGJkMjc0YTczNDhhOTZlYzZiOGZhMzIxNTE3NTUzN2FiMzZiZWE5ODc2MzUzNjQ3Mjk3OWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyNDU1ZDljNGFkOTk1ODExZGQ1ZWVjYzRmZTVlZmYxOWU1MDIzMzg0ZjExNDYyYzFlODAxMzA4ZjAyNmFkNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwNzZmODU5ZGY0MDBkYWRjMzNiM2MxMmQ4NGEwOWRiMDczZTI4ODU5YTc2YjcyZWI0Y2QwNGY2MWFkYzFjOTkifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/share-health.service.ts#L112-L191",
+          "version": "repo-lines-v1:sha256:89f68298507290ecef27e012db622d3222d52ae56f7b9d954c833018edba952c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhODRmZWM0MzVlYTQ0ZTcxNTE4NjUyMTAzNWIyMTMwNTM3Y2E3ZmI3ZWRlMmVjOTZkNzJmYTAyOGE5OTk1ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMGIzNmFhNzRhNTliY2Y0YTg4MTg1ODM3ZjY1OGFmYWYzNjQ2ZWZmMmJiMTZjMzkyOGQwZTkzMzVlOTQ1ZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzMGQ0YThiZGY2NzFmZjFiZGU5NzFhMGU3M2M1MDNhNzdjNTQ1ZTVjODJiOTkwMzFmYTlmZjUwMWZiZjk1MTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b060cd3bf5914b85849bd931a3f95f9c",
+      "statement": "rewriteRuleSetURLs rewrites only route.rule_set entries of type remote, forming the new URL as normalized base plus the old URL's last path segment (falling back to <tag>.srs when the URL has no filename), skipping entries whose URL is unchanged, leaving local/inline sets untouched, and re-serializing the whole config with 2-space indent plus a trailing newline; it returns the text, a [{tag, from, to}] change list and the count, so bucket filenames never move.",
+      "evidence": [
+        {
+          "resource": "repo://service/equivalence_test.go#L85-L129",
+          "version": "repo-lines-v1:sha256:6c110208f87e9e4b077c41245777747f43f12b29e4f16d24bb32e94d59c1a44d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ODM3MzhkYjNhODIyZTk0YzE2NDk5NGFiNzU3ZjE0NjEwZDMyYzBmOGM2NTM2ZGIxYTQxZTIwNDY4MmU2ODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ODk2ZGJkZDNmMWJiZTFjODQwYTFhZWMwZTUwNTI5NTNhMTdkNzYyYmI3YmQxMmZhYzNkNjJmMjk5ZjU5NGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5ODk4MzRkZmY3NzVmMDhjNGQzNDkwZTI3OTI0MjY4ZmU4MzY3ZTk4MDhiZjllNmRjZGJiMzBiZGJjYTE1ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlMjhjOTZmM2JhOTAwNGZjMjI2ZGFhMWY4YTg0ODZmYWY0ZTYzNTFjMmY3YWExNWMyNGEzNmM4NGYyZGIyN2EifQ"
+        },
+        {
+          "resource": "repo://service/public_rules.go#L44-L99",
+          "version": "repo-lines-v1:sha256:03a42fd656a8c5ea87277ddce77ef4104d5c072dbc28159bb7c2636dc5812693:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1OTk3NjFjNTIzZmY1YjQxYmZjMWFmNWFiMjFhMDE2ZDRiMzdiOTQzNjM1OWRjZmI4M2U2ODQyODA1ZDA1MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhYmQ4YmMzN2JlOTlmZjRhM2M5MTk1MjNjMWEwNzFkNDBmODhjN2NjNDk5ODkzMjA3MmY3YTAxMzM3OTYyYmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhODZlN2QyNzMxMzk4NmNhMzMwODYwYWFhM2NiYTViMDFmZTU2OGU1Njk4NGEzNGViMTI1YTFjNzdhYmM1NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzYjE1NjIyZTk4ZjM1YjcyYzlmNjhhMDMzYTk2Njk0OGZiYmMyMzE5Y2Q5YTIxNDBmNzE4MmIzODM2YzlkYjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5bb6d7edc52a4ed89e27c2d66cd63b22",
+      "statement": "normalizePublicBase trims whitespace, inserts /rule-set/ when the URL has no path (or only /), and guarantees a single trailing slash, so a bare host such as https://rules.example.com becomes https://rules.example.com/rule-set/.",
+      "evidence": [
+        {
+          "resource": "repo://service/public_rules.go#L27-L42",
+          "version": "repo-lines-v1:sha256:7eba2a998791d3383a50b8e27dbad9b8cb357e82078e9f97edf8b0e8c5aaf2c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3ODJhNjU2ZTI1YTIxNWFkM2I5MDgwZGIzNzU5ODcxMzhiNGNhZmRhYTAwMDhkNmY0YzlhODk2ZmQyZjBhNTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiNWY2N2U0NTBmOGEzMWExODM4Yzc3ODg0N2QzMjg0ODBjYmI5NTQxZDkzYWY1Y2ZlMTU2MDQxYWY2ZTk2NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxMDhhNTZhNzIxMTYzNWQ2Yjg4NTA0YWNiODhiNmU5OTU5MjExYmI2Njk2ZDE0YTNjYjBjZTU2YzhjZmYxNzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_30521c709f984640aa65b976ca1c2efa",
+      "statement": "GET /public/rules/preview is read-only: base defaults to the stored publicBase (400 if still empty), each configured router's live config is read over SSH and dry-rewritten, per-host read or parse failures are isolated as ok:false with error, at most three old→new samples are returned and the sample key is omitted when there are no changes.",
+      "evidence": [
+        {
+          "resource": "repo://service/public_rules.go#L101-L146",
+          "version": "repo-lines-v1:sha256:fc83bbbb422204afda62fffb158a74f9ce7eea9753f6e489b3efad0c495fba09:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjYzI5ZGVhM2Q5MjY4YjM3OGYyOTA2YmNjNDBmMWFlMmNiZTcyZTYxNjdhOTZjYjFjMjI2ZGRhZmRmZDI3ZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzODYwNWExYzllMjQzMTBjNjM0ZjIzYmY1MDM2ZmQ1ZjUzM2QwOTJhZjNlOWNlMWQ2ZTBiNDJhNTRlMjRkZTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmMWM0MWYzNTg0YjU1YzVhODQ5NDg1NjQzOTAyYWQ0OWYwZjkwNDU5NTM4NzExZDU3NTAwN2VlOTc5NjAzNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ODJhYzM2Y2QzNDYyMTQwNWQ2ZTc4YTE5OWRmMWJkNjZmYWY5ZmFkYTJhYTUzNWFhMjYzZWYyYzUwNDUyNzAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_27a4d7c482e74594a794cea2f9c6c28c",
+      "statement": "POST /public/rules/apply requires confirm:true, defaults base to the stored publicBase, treats an omitted hosts list as all configured routers, and processes hosts independently so one failure does not stop the others; a host with zero URL changes is reported ok:true changed:false and never reaches the write channel, while a host with changes goes through remoteApplyConfig with expectSha computed from the just-read config text.",
+      "evidence": [
+        {
+          "resource": "repo://service/public_rules.go#L152-L234",
+          "version": "repo-lines-v1:sha256:f7c665e4cd682c51e4313b8b547d21465db49a357882e8d895d4e5587a5c25e5:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZTY1ZGZlMmFiMDI2OTRmOTUwYWU0Nzk5Yzg4NDlhZjMyYTkwMjhjZGMyMzNlMTJkYWU2NTQ0N2EzOWFlZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwYjIzZGNlMjhkNGZhMGUxYmUxN2UyZmQ4ZTVkYTlmMzg4MGNhODFlYjc5NWYxMmJjN2I5ZTExMmRiODU4YzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L337-L385",
+          "version": "repo-lines-v1:sha256:9a5b2299f5a50a98c1fc981cc1badbc5c287674fd8d94795bc856c99e9a30437:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMWI5MzczOTY3NTI4Y2VjMTk1Zjk1MjhhZWQ1YzdhNThkMWZmMWI2ZDM5MTA4YmU1ZTc3MjI3N2NmYWRhNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2MTFjNTgwNTE4ZTQ3NzE2Mjg1ZGE0NDA5OTA3MzQ0YTQ5NTE1OGQ4OGFhMDIxZjE1MGFkODI4NDI4ODc0MGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5ZTQ2ZDcyNjcyNWEwNmNkY2NlNWI3OGY3ZTM4ODQ4NjcwN2FmYmEwYTAzNjZjNGEwNTcwY2ViMGMyOTJmZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2YWZkNDcyYjY0OWQ0NDhmMjI2YWU2ZWY5N2Q2MGQ2ZmE1Y2ZiZTU5ZTA2MzRkYWI3OTIzYmNkZTRiNTdiMmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c57c7608254d49d5a9d4c1bf299803d0",
+      "statement": "Successful public-rules applies are recorded in apply_log by logApplyWrap (host, changed, sha_from, sha_to, backup path extracted from the BACKUP= line, elapsed ms); failed applies (check failure, restart, rollback) leave no apply_log row and exist only in the per-host JSON result.",
+      "evidence": [
+        {
+          "resource": "repo://service/db.go#L586-L598",
+          "version": "repo-lines-v1:sha256:a17a047e802c0a70db49b06f4d8c9b2f3d170214703ff12f076d370c2de08855:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxOTJjMDM5OTE0N2FhZjhiZWVkZjkxNjc3MzA0NjE0YTg2ZjM4MDE2ZGIzMGM5MzU4Zjc4OGUyMzAyOTIxMTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMGFjNGU2NTRjZDI4YzVmNWEyNjk1OTE1ZTE4NjVlZTg5NThlNzNhMGY3NjE5MGY0N2ZhZDI0Nzc2MTI1M2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3Y2Q1ODQ3MzQ5ZTU2ODgxNjk1NTJkN2FiNGNkZDI4ZWYwMDk2MTQ5MDBjY2Q5NTA1Njk1MmExMzRjODgzOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlZjBmZTgyN2EzMWY0NTlhMDVkOTNjN2UwNjAwYjI5Y2IzZWYwMzhjMzNiYmEwNTJkOWNlZjUwMmIzYzllZTMifQ"
+        },
+        {
+          "resource": "repo://service/public_rules.go#L172-L186",
+          "version": "repo-lines-v1:sha256:cd5e22a62946d6f262eac2338b8468292d3282e2a78c98e69093b8f4af5fdf54:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhZjU1OWQ4NmY4ZTE2YThmYWRiYTIwZTJlOGQ5ODVmZTQxOWU5NzJkNDJiMDMxMmViODI5MTcyYWNjNjI1ODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmZTc1ODQ3YzdiOWMzYzNhOGFmY2Q0YTY4MDk3ZjNlODQyMGU2ZTQyOWJhYzE1Y2VmYzVhOTljNDVjYTZlZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhODY0Y2I5OGZjY2M4ZTNmN2MzNmU2MWJjOGQzZmI1YzYzYmE5ZThmNDVlZDJlYjk3MDIwNDQyNzk4OGYyNWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_136824cfccd64d26906ade77f8391b10",
+      "statement": "Storage mode and the public entry are coupled through the health surface: a broken file channel makes /publish answer 503 before any work and turns the file half red, while saving a new publicBase turns the http half red until that entry actually serves the buckets, so the safe order is to make the new entry reachable, save the config, confirm /share/health green, then preview and apply the rule rewrite.",
+      "evidence": [
+        {
+          "resource": "repo://service/public_rules.go#L152-L186",
+          "version": "repo-lines-v1:sha256:210e46254f2612fcc7e2ccbb7b19241aa8cbe7a307772c4de689661e7d2fcda0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZTY1ZGZlMmFiMDI2OTRmOTUwYWU0Nzk5Yzg4NDlhZjMyYTkwMjhjZGMyMzNlMTJkYWU2NTQ0N2EzOWFlZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwYjIzZGNlMjhkNGZhMGUxYmUxN2UyZmQ4ZTVkYTlmMzg4MGNhODFlYjc5NWYxMmJjN2I5ZTExMmRiODU4YzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhODY0Y2I5OGZjY2M4ZTNmN2MzNmU2MWJjOGQzZmI1YzYzYmE5ZThmNDVlZDJlYjk3MDIwNDQyNzk4OGYyNWIifQ"
+        },
+        {
+          "resource": "repo://service/publish.go#L152-L152",
+          "version": "repo-lines-v1:sha256:1cfed2f6f97b9afd80ad400a9c7ff4df9ea8546e32f23c821b177dca65db7718:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWNmZWQyZjZmOTdiOWFmZDgwYWQ0MDBhOWM3ZmY0ZGY5ZWE4NTQ2ZTMyZjIzYzgyMWIxNzdkY2E2NWRiNzcxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWNmZWQyZjZmOTdiOWFmZDgwYWQ0MDBhOWM3ZmY0ZGY5ZWE4NTQ2ZTMyZjIzYzgyMWIxNzdkY2E2NWRiNzcxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGExOTliMzBjMmE4MDY4NWM1ZTdjOTY4ODk5MTE5ODZiNmU4OGE3NjJiNTc4YzRiYzRmY2NlNTE5MjM3MmI5MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzU1MjExODJhMmIzNzIzNzFmYzMwZjNhYmYzMjdjNmQzZGY1NDUwMWY5OTk5MmZjYWQ5NWUwZTRhYWVlNDM0NCJ9"
+        },
+        {
+          "resource": "repo://service/share_health.go#L113-L124",
+          "version": "repo-lines-v1:sha256:bc40abf4452385a2fa43f6f029eabbab2756eaff5fb15aec2ff45e0e6f6550be:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNTJkYTc3NjhjYTE4ZDQxMGNjYTE4MmVlOTJlNWZkYmFmZjg5OTVlYmJlNjMzOTE0NWJhYmIwNGMyOGFkZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_071b76983bfe4937af6a1ce706cdd7fb",
+      "statement": "Storage config resolution is SQLite kv first with defaultShareConfig() env/default fallback (SHARE_MODE, SMB_*, SFTP_*, SHARE_LOCAL_DIR, PUBLIC_BASE, FILES_LISTEN, HEALTH_SAMPLE); startup installs it via applyShareConfig(loadShareConfig()) before serving, applies the files listener, and only warns when the initial List() probe fails, so a bad backend degrades rather than exits.",
+      "evidence": [
+        {
+          "resource": "repo://service/main.go#L104-L118",
+          "version": "repo-lines-v1:sha256:c6f4493ce857ba35f9955b57d588f3140825e1e0003728f39b92eda1f291a8bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhY2IyN2ZkOTc2NTBjMGRlYWE0MjliMmEzZTkyZWJjNjY0MzY1ZjY5Njc3Y2IzMzRmYzBkOTdlM2JlOTk3YjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzN2I5NjhmNTk0ZjdmNTlkNzU3MmUzMTA4ODZmNTE4MDczZTc0NzZkZjRlZDhmMzEzZGI3NTEwYWU1OTYwMDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5ZTFkMmFlZjAwMjM3ODQxYWEzMjc2YTdjM2RmYTNjMzc2OWE4NWI0MzVkODUzMzU5NDBlNmZmYzlmMDRiYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyNmEzMmE5NDFjZjNmNzI5ZDQxMTNlNmZhNmEwZjk5MTE0NjY4NmEwZjRlYzY3N2RhNDU0ZjkzMGZjMmY4ZDAifQ"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L88-L186",
+          "version": "repo-lines-v1:sha256:f1c01e869c2c71d5f35d66e83c5f4ab857f0fdbd9db4c7d55eb9f75d866667d6:eyJzZWxlY3RlZExpbmVDb3VudCI6OTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkZWNjYTIyOTY3OTlhYzFhY2FhZjYxOTk2NzMwNDhiNzg0MmUwYTEwMzA2YmQ1MmUxYzM2NzMzYWEzNDVmM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlYjAzYmJhYWZkNDJhZTc1ZTAyOWYwYWM5OGRmZjE0ODAxY2UwZWI2MTE1YjY3ZTg3NmU5MWQwNTdiMDNhYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwMmFmYmVjOWYwZmFmMWVkNThiODQzOTg4MjRkOWY4YWZhNzhkZDBhZmZkYjkxYjhjNjQzMGQxOTVmMmE5ZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxZmE3ZmIyODUyNWM0MWQ3N2E3MDBhNDE3MzRlZTUzZjZmNjQ4MzE0ZjgxMWMxYThjNGUwZmZmYmQ0ZjhmY2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6f1410bb52474913b455cf363bc4e5b9",
+      "statement": "The console share-config dialog drives the whole flow from one form: probe posts the unsaved form, importLocal confirms then posts /share/import, previewRules posts the form's publicBase and stores per-host previews, applyRules refuses to run without a non-zero preview total and then posts {base, confirm:true} using the form's current publicBase (so editing the field after previewing shows stale counts), and save reports fileOK/fileError then emits closed({changed:true}) to trigger a re-probe.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/share-config.ts#L100-L185",
+          "version": "repo-lines-v1:sha256:e0ddcd64db9aa1d0aeb8e205bb995f45e378c008dfdc64d08b96d006783080fe:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlYjIyNTdlNTc1OGU1OGQ4MTAyNjU2OTYxMDlhYmRiZGUxZDEyMWYxNzI4MDNkMDA2NWU0NTNlMzllZDM0MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxMGIzNmFhNzRhNTliY2Y0YTg4MTg1ODM3ZjY1OGFmYWYzNjQ2ZWZmMmJiMTZjMzkyOGQwZTkzMzVlOTQ1ZDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5ff0da2e8731403fa36272a8c7091855",
+      "statement": "Because GET /share/config masks passwords to passSet booleans, rolling back a rewire to a credential-protected backend requires re-entering the password through POST /share/config; the stored value is not readable back through the API.",
+      "evidence": [
+        {
+          "resource": "repo://service/sharecfg.go#L333-L352",
+          "version": "repo-lines-v1:sha256:c1e901c6dcf32da9ca92ef44c746b16e804b1b5478a9c1d65e8ffd67821662e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzZDEwN2UzZTllNjQwMmY2MzYwNjNhY2NlNDdlMWM1ZmM5ZjM1ODY3NmY4OTg5MTI0YThkZTU0YzhlZTE1NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0Y2NjYTI2ZTU2ZmUzYmM4MmJjNzg2ZDI2NGMwMDU1MmM1ZWE3M2NlM2FjN2ViNjNjOTI2YTk2OTkxZjIwNWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhMzc3ODdiNzE4MTQ0NWM2NDgzYWE1MmY5ODcyMzVjMDYzYjQ0MjgwZjIzMWRiMmY4N2Q2NjJkMzU2NGZlY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmNzhmNjllOTk1YzlkY2UzODI0ZjgwY2VlMGNmMGRlZmFiYjQ1YTVkNzdmNGU5MmEwODQ0ZWFlZmMwN2Q4OWUifQ"
+        },
+        {
+          "resource": "repo://service/sharecfg.go#L354-L360",
+          "version": "repo-lines-v1:sha256:2daca33c9b4c98d3b2d1987fe45fd5f15a78cebe5a67972294bc9e90f3131242:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmJkMTQ4NjNmZGM3NjkzYWVjOTgwNDU5MGNmMTkzOTFkMTBiMTM2NjY2ZmY5YzhiZDRmYWIxY2MxMzFiYzllMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzgxYWIzMmE4MWY2MGZjZmVlNDBjZDUwOWVjZTU5NzZkY2ZiNjVhZTY1NjkzNzhhMmRlYTQ2NDc1MzQ1MTg2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRjMTM0Yzc5MzU3YzlkODZkZTFkNTVmMjQ1NjUzMjcyY2VhZDIwNGFiYjQyNjk3NDBkNGU5ZWRlMzYzZjhmMSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-25T21:09:15.635Z"
+  }
+}

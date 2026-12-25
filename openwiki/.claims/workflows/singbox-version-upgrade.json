@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:57635865da51c5a0ca4a223625c66872d1f34a82a9c9f892f122cfcd4cfa74cf",
+  "claims": [
+    {
+      "id": "claim_75225aaf406b4c48ab1f28a57061292c",
+      "statement": "The admin-host sing-box release cache lives at SINGBOX_CACHE (default /var/lib/vault-edit/singbox), stores each package as <version>/sing-box-<version>-linux-<arch>[-<variant>].tar.gz with a sidecar <arch>[-<variant>].meta.json, and scans only version-regex directories and whitelisted architectures, sorted by numeric version descending.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go",
+          "version": "repo-file-v1:sha256:16f50fcd8bdbeda19f14b5685a7d50f52c607742a372b750ad7459b088b02615"
+        },
+        {
+          "resource": "repo://service/version_cache.go",
+          "version": "repo-file-v1:sha256:0b38a7498fcae37ec8b74e794a4b1106be38a50100fcc0e472aca0e9cb339364"
+        }
+      ]
+    },
+    {
+      "id": "claim_9f156f9bbce743bb810a1fda0f4e8724",
+      "statement": "Version, architecture, and libc-variant inputs are constrained by three whitelists — versionRe for official semver/prerelease forms, versionArches for official Linux release architectures, and versionVariants for default, musl, and glibc — before building URLs, scanning cache files, or accepting download/deploy/remove requests.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go",
+          "version": "repo-file-v1:sha256:16f50fcd8bdbeda19f14b5685a7d50f52c607742a372b750ad7459b088b02615"
+        },
+        {
+          "resource": "repo://service/version_cache.go",
+          "version": "repo-file-v1:sha256:0b38a7498fcae37ec8b74e794a4b1106be38a50100fcc0e472aca0e9cb339364"
+        }
+      ]
+    },
+    {
+      "id": "claim_304630d8375a4790b25874cf1996e4fc",
+      "statement": "ensureVersionCachedProgress serializes downloads per version|arch|variant, tries SINGBOX_MIRRORS prefixes in order with an empty prefix as direct GitHub fallback, writes to a .part staging file, rejects bodies under 1 MB and archives without a sing-box binary, computes and records a SHA-256 digest over the tarball in meta.json without comparing it to an upstream checksum, and atomically renames the validated archive into the cache; remove deletes the tarball and metadata under the same lock.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go",
+          "version": "repo-file-v1:sha256:16f50fcd8bdbeda19f14b5685a7d50f52c607742a372b750ad7459b088b02615"
+        },
+        {
+          "resource": "repo://service/version_cache.go",
+          "version": "repo-file-v1:sha256:0b38a7498fcae37ec8b74e794a4b1106be38a50100fcc0e472aca0e9cb339364"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa6f1b9d60cf4709bac07300a25e7790",
+      "statement": "fetchReleases builds the version catalog from the GitHub tags API (per_page=100) with a 10-minute in-memory cache and optional SINGBOX_GH_TOKEN, filters tags through versionRe, marks prereleases by hyphen, ranks stable > rc > beta > alpha with numeric version comparison, and returns the last successful list with a warning on failure; peekReleases reads that cache without network access.",
+      "evidence": [
+        {
+          "resource": "repo://service/version_cache.go",
+          "version": "repo-file-v1:sha256:0b38a7498fcae37ec8b74e794a4b1106be38a50100fcc0e472aca0e9cb339364"
+        }
+      ]
+    },
+    {
+      "id": "claim_64c75e6ce6a94aac9d5be2a9188ee897",
+      "statement": "probeRouterVersion runs one read-only SSH script with M1-M8 markers to collect normalized architecture, the installed sing-box version, binary size, free space, .prev.gz presence, and musl/glibc loader files; it reports libc as musl or glibc from those loaders and sets an error when the version cannot be read.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        },
+        {
+          "resource": "repo://service/version.go",
+          "version": "repo-file-v1:sha256:16f50fcd8bdbeda19f14b5685a7d50f52c607742a372b750ad7459b088b02615"
+        }
+      ]
+    },
+    {
+      "id": "claim_53f630add80a4fe195e06ad2fb51bcb9",
+      "statement": "Before a router deploy, handleVersionDeploy validates version and variant, requires a cached archive of at least 1 MB, probes the router, rejects architecture mismatch and libc-variant mismatch in both directions, rejects deployments whose free space is below binary size + 40% backup overhead + 8 MB with HTTP 507, extracts the binary, streams it to <bin>.new, and verifies the remote byte count matches the local size before running the uploaded deploy script.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go",
+          "version": "repo-file-v1:sha256:16f50fcd8bdbeda19f14b5685a7d50f52c607742a372b750ad7459b088b02615"
+        },
+        {
+          "resource": "repo://service/version_cache.go",
+          "version": "repo-file-v1:sha256:0b38a7498fcae37ec8b74e794a4b1106be38a50100fcc0e472aca0e9cb339364"
+        }
+      ]
+    },
+    {
+      "id": "claim_9165939461cf4577b438e6d0b35ff414",
+      "statement": "The router deploy script verifies the new binary runs and reports the requested version, runs sing-box check with the new binary before replacing the old one, gzip-backs up the old binary to <bin>.prev.gz via temp-then-rename, atomically replaces the binary, restarts the init script, and requires a new sing-box PID plus listening :9090 for health; on an unhealthy restart it restores .prev.gz and restarts again, reporting ROLLBACK_OK, ROLLBACK_FAILED, or ROLLBACK_RESTORE_FAILED with exit codes 31-39.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        },
+        {
+          "resource": "repo://service/version.go",
+          "version": "repo-file-v1:sha256:16f50fcd8bdbeda19f14b5685a7d50f52c607742a372b750ad7459b088b02615"
+        }
+      ]
+    },
+    {
+      "id": "claim_e56ebf7ec3bd456b86c679e09fc999b5",
+      "statement": "handleVersionDeploy classifies deploy output markers most-dangerous-first — ROLLBACK_RESTORE_FAILED and ROLLBACK_FAILED as 500, ROLLBACK_OK as 502 with rolledBack, script/preflight marker failures as 502, missing DEPLOYED as 502, and only a confirmed DEPLOYED as 200 — and returns before/after versions, backup state, free space, size, timings, and the script log.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go",
+          "version": "repo-file-v1:sha256:16f50fcd8bdbeda19f14b5685a7d50f52c607742a372b750ad7459b088b02615"
+        }
+      ]
+    },
+    {
+      "id": "claim_5df1e0615f254ef8af624b1312f2221b",
+      "statement": "The upstream default Linux package is glibc-linked with libcronet.so and fails as not found on musl OpenWrt/GL.iNet routers, so the console recommends musl when any router of an architecture is musl, filters each router's deploy candidates by the router's probed libc and architecture, sends variantFor(router) on deploy, and the backend independently re-probes and refuses a mismatched variant in either direction.",
+      "evidence": [
+        {
+          "resource": "repo://service/version.go",
+          "version": "repo-file-v1:sha256:16f50fcd8bdbeda19f14b5685a7d50f52c607742a372b750ad7459b088b02615"
+        },
+        {
+          "resource": "repo://service/version_cache.go",
+          "version": "repo-file-v1:sha256:0b38a7498fcae37ec8b74e794a4b1106be38a50100fcc0e472aca0e9cb339364"
+        },
+        {
+          "resource": "repo://web/console/src/app/version-pane.ts",
+          "version": "repo-file-v1:sha256:ac2004577621489035432351ece8b1f4465776aee6bd7264dca882e4527728f2"
+        }
+      ]
+    },
+    {
+      "id": "claim_99754fefb2a54169835830473a6936bb",
+      "statement": "VersionService calls the five /router/versions endpoints with the shared X-Vault-Key header, and VersionPane normalizes a preflight-only {error} deploy response into a complete DeployResp with zeroed numeric fields so the result template can render without crashing.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/mock_clash.mjs",
+          "version": "repo-file-v1:sha256:0dc093cc8108349c9d48069a1a5052dd55d39bcecef93bf697779e309f93248e"
+        },
+        {
+          "resource": "repo://web/console/src/app/version-pane.ts",
+          "version": "repo-file-v1:sha256:ac2004577621489035432351ece8b1f4465776aee6bd7264dca882e4527728f2"
+        },
+        {
+          "resource": "repo://web/console/src/app/version.service.ts",
+          "version": "repo-file-v1:sha256:e0e77a6a60ca33c39c45f23c8fd9b8143bcbed845339a12327e940b0c196eba9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e258a7815bae463bbb3780274c51cdc9",
+      "statement": "scripts/install_openwrt_singbox.sh independently bootstraps an OpenWrt/GL.iNet router from the developer machine: it defaults to SINGBOX_VERSION 1.14.4, downloads the musl tarball through GitHub or GH_PROXY with local .temp reuse, requires at least 60 MB free on /opt, backs up an existing binary as sing-box.bak-<ts>, installs /opt/sing-box/sing-box, a procd init script at /etc/init.d/sing-box, and /etc/sing-box/config.json without overwriting an existing config, then enables the service and self-checks process, version, config check, port 9090, and autostart.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/install_openwrt_singbox.sh",
+          "version": "repo-file-v1:sha256:1fd808986f1554456d9722d68141d77b4644345ba4e208c2d4304366a316aa5f"
+        }
+      ]
+    },
+    {
+      "id": "claim_1be166130b1843bf8adf11aa5f6508ff",
+      "statement": "The same admin-host cache feeds VPS operations: ensureVpsPackageProgress requests the musl variant for musl VPSes and otherwise uses a cached default/glibc package or downloads the default variant, performVpsUpgrade extracts the cached tarball via versionCachePath, and the auto-update sweep uses fetchReleases, selectLatestRelease, and shouldAutoUpdate; VPS-specific upgrade/rollback and scheduler details belong to the Remote VPS Management page.",
+      "evidence": [
+        {
+          "resource": "repo://service/version_cache.go",
+          "version": "repo-file-v1:sha256:0b38a7498fcae37ec8b74e794a4b1106be38a50100fcc0e472aca0e9cb339364"
+        },
+        {
+          "resource": "repo://service/vps_http.go",
+          "version": "repo-file-v1:sha256:9dc7665a7e500234c3eab24c80fbe0d76ee26a919551ee182a50ea6c25b77e95"
+        },
+        {
+          "resource": "repo://service/vps_version.go",
+          "version": "repo-file-v1:sha256:c216adedba605b26efc9510aab446e00aafcdcb7b352a8066b924f02ec6b2b8c"
+        }
+      ]
+    },
+    {
+      "id": "claim_6471c05f73ad44f8bcd2eec5993eef83",
+      "statement": "The /router/versions list, available, download, and remove handlers authenticate with routerAuth for any configured router or VAULT_KEY, while deploy uses requireRouter for the target host, which first resolves the router credentials and then validates the key against that host.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_http.go",
+          "version": "repo-file-v1:sha256:e9fa3b6aa084ad8d86022dd543968e88d2168ab598a61907636284fd9f9480b7"
+        },
+        {
+          "resource": "repo://service/version.go",
+          "version": "repo-file-v1:sha256:16f50fcd8bdbeda19f14b5685a7d50f52c607742a372b750ad7459b088b02615"
+        }
+      ]
+    },
+    {
+      "id": "claim_e30f73cdfe184e8d81c300acb2cab089",
+      "statement": "Focused tests in service/vps_version_test.go pin layout validation, version parsing, release-channel selection and no-auto-downgrade, probe parsing, upgrade/rollback script markers, fail-reason mapping, schema migration, endpoint auth, and progress tracking, while scripts/mock_clash.mjs's MOCK_DEPLOY_FAIL branch exercises the preflight-error deploy shape in the console.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/mock_clash.mjs",
+          "version": "repo-file-v1:sha256:0dc093cc8108349c9d48069a1a5052dd55d39bcecef93bf697779e309f93248e"
+        },
+        {
+          "resource": "repo://service/vps_version_test.go",
+          "version": "repo-file-v1:sha256:fda6c4904a6789a3a268b559de4491d89ecb885c58a566699fe743c3fe9c1f7b"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-25T21:09:15.635Z"
+  }
+}

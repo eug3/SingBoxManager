@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:32fae9826b79cbdc9a85fcb5e33c7415738ef75226a6761f83b477d5f42bb529",
+  "claims": [
+    {
+      "id": "claim_8dcc13cd421047c1b23d47cf476ac459",
+      "statement": "The console regression harness (`npm run test:ops` → `web/console/test/run-ops-tests.mjs`) esbuild-bundles eleven pure modules to ESM into the gitignored `.test-build` directory and then imports twenty assertion modules from `test/ops/`, printing per-file pass counts and exiting with code 1 if any assertion failed.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/package.json",
+          "version": "repo-file-v1:sha256:7b1021de3faaad1bbbfd20e9f9a595ae4b2654bbe56220530293e6064917091b"
+        },
+        {
+          "resource": "repo://web/console/test/run-ops-tests.mjs#L13-L62",
+          "version": "repo-lines-v1:sha256:ba5db41b40d67690af491709055f1980f52ee75ac3920f67015fdbd03db2f8b4:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwODc4OGUxM2E0ZWUzMTI0OTRlYjk1ZmQ0ZTkyMjI5ZjJiODBlOTJkOTJkZTJjZDRkNzZjM2NmOTdkM2Q3ZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhNDc2ZGU1ODU5NGExMGEyZjU3Nzk5MDYwZDY1MDFhMjhkZjY1MDdiNmE0NTE2ZDFiZWFhMTgzOTI2ZDZlZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkMjU5YjE5NWViYTU1NDk3M2MyNzg4NDgyOGVhMjljNzFkZjFhNGY5NTA5YTM0NWIwMGEwMmZmM2FhOTA3NDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1c5b2a65794846bca468df47b90e0b41",
+      "statement": "The ops runner skips the fixture-dependent assertion modules (`cond-merge`, `string-rule-set`) when `test/ops/fixtures/router-32.json` is absent and runs everything else, while `format-casing` additionally skips per-router fixture blocks internally; a full twenty-module run therefore needs all three fixture files.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/test/ops/fixtures/README.md",
+          "version": "repo-file-v1:sha256:92a1eee7f1f850c70d011dcdce7ba3dadffca7a53ba452786dba9da5372d9e65"
+        },
+        {
+          "resource": "repo://web/console/test/ops/format-casing.mjs",
+          "version": "repo-file-v1:sha256:2367a9352bb4a24f1bb31c855fceb2cf8edf2d8aa7f7650166127719309f145a"
+        },
+        {
+          "resource": "repo://web/console/test/run-ops-tests.mjs#L34-L48",
+          "version": "repo-lines-v1:sha256:50bf146aafc06bf74e9484f497771202069d235d621196518684368d92539ae5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhNzdlNmJmYTJhZWUyNjA4MDJiMjA2YzRlNWNmNDc5NjQwN2M5MTJmMzM0NWFmMmNlMmQ0ODkxM2YzZTZkODYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmZTA2ZjE0ZGU3Y2QxNDM0MWJiNmNiOTI5NTMwNmYyZjAwNWZmMzNlMTNhODNkNjA1ZjlmNDg0ZjhjZmI0ODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0OGE0MDk4NmMxZGFkOWI1MjI3ZDk0MzBjN2Y4YjAzMTQzNTlhNTJiYTExOTE5NjUwNTc1YWI5NzI5MjJiODkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fc404ca27705467a8e1ff5dc79da7a44",
+      "statement": "Real-router fixtures contain node credentials, are excluded from the repository by `web/console/.gitignore`, and had their secret fields replaced with `FAKE-` placeholders as defense in depth while keeping structure, tags and rules intact.",
+      "evidence": [
+        {
+          "resource": "repo://docs/runbook.md",
+          "version": "repo-file-v1:sha256:6593bc370001966ac785bd0e8be27d44a5488280018a0a5ae1860e97f27ad2e5"
+        },
+        {
+          "resource": "repo://web/console/.gitignore",
+          "version": "repo-file-v1:sha256:8b245cf661029c22949fcf36ba5fe86eebffd3df5f179c1c091f1ad070488052"
+        },
+        {
+          "resource": "repo://web/console/test/ops/fixtures/README.md",
+          "version": "repo-file-v1:sha256:92a1eee7f1f850c70d011dcdce7ba3dadffca7a53ba452786dba9da5372d9e65"
+        }
+      ]
+    },
+    {
+      "id": "claim_446e558adcc24caaafbcdb6efffa8d0d",
+      "statement": "The console has no component-level unit tests (`ng test` has no specs); component behaviour is verified through the ops runner for their pure modules and a real-browser pass through gate, read, form, stage, check, apply and revert.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md#L268-L278",
+          "version": "repo-lines-v1:sha256:8ba3f0187e6fd1224a01837fa93aa51c8d0d079cff610e5a66ac3b9c78d4bf5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhOTg2YTJmNDllNTYzOWY4OTlhMTRlZjdjMDExNDg1YTZmY2E4YzA4YzZlOGU1MDBlZTI2ZTQ1ZTk2OGIxNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NjhlOWE2YjYyOWNlZWZiMDhkOTBiYWM3YjNlNjY5YTY4OTg2N2EwNzFkZGNjZmIzNDY2MThhNmIwNmQ5MTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMTY5MzZkNTU1MmJlZDcxOTg2MDRhMmI2NjE2YjkzZDhmMzQxYzdmNTAzOGM2YzA1ZDcxOTAyYTY0MTUzNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://web/console/package.json",
+          "version": "repo-file-v1:sha256:7b1021de3faaad1bbbfd20e9f9a595ae4b2654bbe56220530293e6064917091b"
+        }
+      ]
+    },
+    {
+      "id": "claim_8bf049aa3ae14a8d9c23e467279f54ee",
+      "statement": "`service/equivalence_test.go` exists to guard behaviour-preserving refactors: it pins the `dhcp.leases` + `/proc/net/arp` client-roster merge, public rule-set URL normalization and rewriting (remote definitions only, filename preserved or `tag.srs` fallback, idempotent, trailing newline), stored-password retention, and remote-script markers.",
+      "evidence": [
+        {
+          "resource": "repo://service/equivalence_test.go#L1-L197",
+          "version": "repo-lines-v1:sha256:a1e454da599ac2b0ba9cacbddf38e597360663ce0a57cf690852f651741dcd0d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTk3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkZjFkMDM2Y2JiZjNkZjQ2ZTIwNDUwNzFlMDgyMjQ1ZWNlMjA0YzdmNTNlY2YwYTRlMDIyYmZmOWJiMjI4ZjQ3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_efbc4409b83a4f75bd11214f9a3625a4",
+      "statement": "`service/rules_sim_match_test.go` drives the rule-hit simulator purely in memory through injected `readShare`/`readLocal` dependencies, pinning target parsing, first-terminal-match evaluation, the shared domain+IP destination group, tri-state unknown handling, TUN exclusion and allowlist gating, multi-IP `split` aggregation and NXDOMAIN → `unresolved`.",
+      "evidence": [
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L13-L45",
+          "version": "repo-lines-v1:sha256:d18323f4c4c835c2c7c9058d4cb6771397de2771f5edcd4d572a1e28374349c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YzZkN2YyMjhhNjVkMWRhMzJkNmU0Y2IzNDU5NjM3MmY4NzUwMTU2MDJhOWVjODY3YzVkNWI1ZWI3NDM1NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5MDExYjEzOWQ5ZmMzMWExODEwNzIyNzQwZDk3MTcyMmQ5NWYxOWJiYzNkZTY3NzMyYjljMDEwMmJiNjY4YmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5MGY2NThiMDk4NmJmMmJlNDA0M2UzODQ0YTAwNTRkNTdmZjNhZTMxZDg3M2U2MTExODAzZDBlODhkMzdlYWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwZGYxZDMwMTJmZGUwYzgwZDBiYWFlMzgwYzA5YzM0MWUzZGQ2YjlhZmRjODcxMTlkYTRjNjQzZjEyN2U2MmQifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L478-L533",
+          "version": "repo-lines-v1:sha256:97c41380832dbb260b90a91571205517a9df1f048539fb1843346126819f2de0:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkZTY3ZjAzN2E4NDQ0MzJmYzdhMzdhNzdhOGE1YzkwZmVjNTY5MWVkOTI2NDcxNmQ1ZTU2NjZiM2I1ZjMxNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlZTc0OGE1Mzg2ZjA3MzlmMTM2NGUxNDkyYzcwY2U0YjkxNzhhOWE1ZTY3YTRkMjA4NTJjNmUwYWM0ZDZjNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkOGNhZTBmZDBlZjRmZTczZDg3NWEzMjMxMjFiZmEwOTVhYWU3MmUxODJlYzdhNTgzOGI0M2VjMTUzZDFhMjEifQ"
+        },
+        {
+          "resource": "repo://service/rules_sim_match_test.go#L581-L660",
+          "version": "repo-lines-v1:sha256:4760bbf4a55f6681e391112c624bc8ecd23e3f307d2b2e311b265e62dfd9deb9:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2Mzk2MTRlYTkwYmI5MTQ2YmRhNTkzZTczODkyYjMyYTA3NTcwMGUzMDBmOTVjZGY1ZTUyZmVhOTkwYjZiMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMTUzOTJmNDNlOGMxMzMxYWZmZjc0ZTg4MjRmMGQ0NzY3NDYxNzQxNWIyMzE5ZjJmNDg5YTcxNjY4NDg4ZDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTY0MDc5YzNjNWM4MTUyMGVmMzNhMmI5ZDJlMTVhMWI4NGQ3MjgwZGI4NTkwZGNkNjU3NDdlM2UwMTJhNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0Yjk3ZTM1M2VhYTNhMTBiYTA2NGU0MWQ3MGEwNThkOGJlNjBmMmJmMzFhOTg1ZThhNmRkN2Y3OWVjZGY1ZTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c089a01695fc45018a4dc7532ec2fc80",
+      "statement": "Go tests assert the router shell scripts generated by the service (DNS takeover/release, no-restart config write, VPS deploy/upgrade/inbound) by their key steps, markers and injection-safety quoting rather than by executing them, and the ping tests replace the dialer so no test touches the network.",
+      "evidence": [
+        {
+          "resource": "repo://service/pool_ping_test.go#L4-L5",
+          "version": "repo-lines-v1:sha256:d8cc0f808d2a89322243cc0ce1e10030874ec1162c63956546815e03d2f33956:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDI0MmZiZDQ5M2QwMTMyMjlhMzg1MGE2ODAzODY0NzY2Y2U0Nzk5MDQ5MzE5NTZjOTUwYjBjNDM4MTI3YzExYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWIyOTllMTNkMWMyMDA2ZGFmOTkyMTE4OTY1MWU0N2Q1YzFiNDY5M2ViMDhiNzliZWQyODJmMjY2NDhkNWRjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDY0ZGRlYTFlYzIyOWUwOTVjYjkwZDAzYWZjYzU3YmQ5Nzc2ZjA4Y2MzOGFhMWI2NDMwODkwOWJhMTFjYjA5YiJ9"
+        },
+        {
+          "resource": "repo://service/router_config_write_test.go#L10-L10",
+          "version": "repo-lines-v1:sha256:fcafd9b3fe8b345b9bccccdb76279b76b9f1f3bfc647340b2fbcc8db0f3d9e4f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmNhZmQ5YjNmZThiMzQ1YjliY2NjY2RiNzYyNzliNzZiOWYxZjNiZmM2NDczNDBiMmZiY2M4ZGIwZjNkOWU0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmNhZmQ5YjNmZThiMzQ1YjliY2NjY2RiNzYyNzliNzZiOWYxZjNiZmM2NDczNDBiMmZiY2M4ZGIwZjNkOWU0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzNlOWNjNDkwYzEwMTc5NjA4ZmIwYjUyZWIyNmQwMzY0ZGJiMzdmODRjMzFiNDUwOGYzNmU2ODdmOThiOGJlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzE0NjBlMDk4OWZmOGY4MWFjZTA0ZTFkNTE5NWIyOTBkNDZlMGFhOGVkN2YzOTYxN2ZlZWE2NTVkYzY4YTA3MSJ9"
+        },
+        {
+          "resource": "repo://service/router_dns_test.go#L105-L105",
+          "version": "repo-lines-v1:sha256:56286acc57bf4a2828dfc31b3a33a3e607947818758fe944411c4d49313efc48:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyODZhY2M1N2JmNGEyODI4ZGZjMzFiM2EzM2EzZTYwNzk0NzgxODc1OGZlOTQ0NDExYzRkNDkzMTNlZmM0OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYyODZhY2M1N2JmNGEyODI4ZGZjMzFiM2EzM2EzZTYwNzk0NzgxODc1OGZlOTQ0NDExYzRkNDkzMTNlZmM0OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzczNzRjMDdkYjVhZDk2Mjk0YzBiMGM3NWI5MmEyYTg2Y2EzNzVjZWU1Yzk2MGRlMzE0ZWFiOGVmNmZhMDg2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2M2YTJiMTRlY2ZjMTVkOTI1MmEyYmIzOGE3OTNmOTM4Njg4YjU5ZWU2NDlkYzRiYjU5MDhlY2M5NjdlZjIzNiJ9"
+        },
+        {
+          "resource": "repo://service/vps_test.go#L144-L144",
+          "version": "repo-lines-v1:sha256:da3dcc225ed9ae07e6c2d8e6354b1bab5a903f4e81c23776dd5c01cc977d77e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGEzZGNjMjI1ZWQ5YWUwN2U2YzJkOGU2MzU0YjFiYWI1YTkwM2Y0ZTgxYzIzNzc2ZGQ1YzAxY2M5NzdkNzdlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGEzZGNjMjI1ZWQ5YWUwN2U2YzJkOGU2MzU0YjFiYWI1YTkwM2Y0ZTgxYzIzNzc2ZGQ1YzAxY2M5NzdkNzdlOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjEwMTliZTYwODk1NTk3NDcyZTgyZTNlODRhY2UzZGY0ZWI5NjVmODQ3MzA3NDBjYWZjMjA4ODNhNzFiNjhlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjdiM2RjOWUwOTYxYTIzN2QxMGZjM2VmZTg4MzY2OWVjZGIxOTIyNmI1NzQ0Yzg0NWRhMjA0MmM5OTk4MWMwNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6648a96acd1c4e12b047efe366da0b3d",
+      "statement": "The Go login-gate tests require the gate to fail closed (broken, empty or unreadable login file) and to never write the password to the log, while `db_perm_test.go` and `httpx_test.go` pin private DB sidecar permissions and the oversized-body rejection of `readJSON`.",
+      "evidence": [
+        {
+          "resource": "repo://service/db_perm_test.go#L11-L11",
+          "version": "repo-lines-v1:sha256:6cfd94457314c63d5061c882e8b1fdaf992f6dbe4221655f476821fcad100fa1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNmZDk0NDU3MzE0YzYzZDUwNjFjODgyZThiMWZkYWY5OTJmNmRiZTQyMjE2NTVmNDc2ODIxZmNhZDEwMGZhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNmZDk0NDU3MzE0YzYzZDUwNjFjODgyZThiMWZkYWY5OTJmNmRiZTQyMjE2NTVmNDc2ODIxZmNhZDEwMGZhMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzAwMDgxYmY2NTc3NzVkOTJhNzBiZjIwODlmOTYzMTQ0ZTYzZWU0NDA5ZjY2NjYzOGI1MmE3MWEwYzU0MzA2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmFlMjUyMjc5ODI1NjhlODZlZmVjNDBmYmVkYjZlMThlY2Y4Y2E4MmE1OWNjZGJlMzU1NzNlZTNiZWEwMTAwMiJ9"
+        },
+        {
+          "resource": "repo://service/httpx_test.go#L13-L13",
+          "version": "repo-lines-v1:sha256:33eb753351fea1fe26af98d7fa55f557cc08fdbf264c5b478b45d4823ba96621:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzNlYjc1MzM1MWZlYTFmZTI2YWY5OGQ3ZmE1NWY1NTdjYzA4ZmRiZjI2NGM1YjQ3OGI0NWQ0ODIzYmE5NjYyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzNlYjc1MzM1MWZlYTFmZTI2YWY5OGQ3ZmE1NWY1NTdjYzA4ZmRiZjI2NGM1YjQ3OGI0NWQ0ODIzYmE5NjYyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODk0MjVkZTFkMGM2MjdhYzg4YTMwZDVhM2I2YTBjNTExNzQ3N2MyN2UxYzc3ZWIxOThhYzkyZjUyZDk2NTg1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDhhMWU0NmY5Mjk2NWUyMDc2YjNjNjRmZTkzZTY5ZDAwNjFiOTc4MzRmMzRlMjZmZGExMmM3ZDdkZjIxZGMxYSJ9"
+        },
+        {
+          "resource": "repo://service/login_test.go#L33-L145",
+          "version": "repo-lines-v1:sha256:d2b5a7cb4dd9cd336fd6fb62bcd953b99a9c975894d2431b18beb06fd1971fd4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0OTdkZDNmODc3MzI2NzliOWQ0YzU1YTUzMmNjMTA5YjVlMzA3MDcyYmZjNjhjZmYyNmVmZGI5YmVhZGFjNzZlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5ZTkwNDE4YTY1NzkzNDU4YTM1OTg1MmY3NjRiNTMyNjQyNGVlOWZhMDkzNWVjMjIxMmVkOGM2YWI4MDFiNWE2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkMmU2ZWQyMGRjMWU5NjQzMzAxYWM3ZTk3NDZmNDVjODY4NjliYmYwODU2Y2FiYmE0N2M1YjMyNWFlMDIyMDQ5In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_9aea125ae440431d81944939d49b557f",
+      "statement": "`scripts/mock_clash.mjs` is a single-process fake backend that serves both clash_api shapes and the built console from `127.0.0.1:8080`, generating ~420 connections with natural churn (TTL-based disappearance) and never-growing 'stuck' samples so the full console can be accepted without any router.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/mock_clash.mjs#L1-L30",
+          "version": "repo-lines-v1:sha256:ce0a568ff88cc1696ac987d2be2695e001b76b2616af8cc19ed6f86bc312f560:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1OWM0Nzg3MmI3MWYxMjU4OTk0Mjg5MjQ2NGU3NjRjMGRiMzUwYzIwYjcyMjI4NjQ1NjE1Y2MzNmUwYTA3MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYjdkMzljNTFjNWFkOGVmZjNiOTMwOTEzZjg1MzJhYTAxMzgyN2FhMzdlMDVmYzE5NDM5OTY5MGZiODc4ZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZmE4MjRiY2I2MzY3NjcyNTE1OTI5MjFiYWMzYzc4OTYwMTZhZjYyOWQ5NDY5NjYyYWQ3YjljYTRmYzg0MmMifQ"
+        },
+        {
+          "resource": "repo://scripts/mock_clash.mjs#L100-L150",
+          "version": "repo-lines-v1:sha256:752f26b1b341e90458cd972ef09859e6daefcd0cb1cce8c1594f7a2256babccb:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZTFmMTE4MzAxNzAzZTg5ZDE2ZGMyMDVkNTUzZTEzMDc1OTBkODM5NzIxYjQ5MjMzZmVkN2RhNmU2NzVjNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlNTVkOWZlY2ZkOTBkYzI4MWRkZmJjZWFiNTZlMDU3NzVkMGRlZTAyODQyYjMwYTI3MGJlNDlkMTYxZDQ4NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0ZDExZDk1Yjk5ZmU2OWY3Yzk4MWQwMmJiMjBlMTNmMmZiNzVkNGY1MzdkNWIzOTAzZTJkOTM4MWY5ZGM3MDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5128856706774e0ab3259f9555c1dda9",
+      "statement": "`scripts/mock_clash.mjs` exposes failure-injection switches (`MOCK_CHECK_FAIL`, `MOCK_CONFIG_FAIL`, `MOCK_NOCRED`, `MOCK_APPLY`, `MOCK_DEPLOY_FAIL`, VPS failure flags) and a `host=router-b` variant with a different rule-set reference, so error branches and the multi-router refs regression are reachable without real routers.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/mock_clash.mjs#L680-L712",
+          "version": "repo-lines-v1:sha256:e861be194e3aa130a32c3ab019a8caa398b8d3dfa0bbeb4d53cd84b9e387b301:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhODMxMWJiZTM2MmQ5NWRmNTdjZGJiNzQ5NmY3NTgzY2IwMzhiMjFkNDE3ZjAyYTU2NTdjY2QzMjRlNzg3NmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlNzRhYWUxODJhNzc2MGY0YzczYTg5NDI4Y2JlNTZkMmVhZGY2NjY1YTJhYzY1MTg5OTk0YWI2Yzg2YzVhNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhZDM4MTdmNjU3MWVlODM4MTU1ZDMwZWYyNDljMjNmNTA2Y2ZhNzAzOTI4NGUyODg2ZTdiYmQ5MTNiNzUxMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmYzYzZjJhZTc5ZDliMmJlMzk3MDNkNzg0MWZhYmU1ODg3NDQxNGQzMWVmOGRiMzM2Mjg0ODdmNTJlODMwMzgifQ"
+        },
+        {
+          "resource": "repo://scripts/mock_clash.mjs#L890-L950",
+          "version": "repo-lines-v1:sha256:bb77cdac4d3e9709d81e907a61b9683655e7d30a0e6185ed1a203e50009aed59:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDdiMDBmMzkyYmE1NWVjN2M4YmY4NzgwM2FjODhmNWZjZmFjODM0ZDU0NjM1YmI5MWI4Nzg2ODYyOTU5M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlYTk3ZmNiNmMyN2QzYTRmYjhkNmM1YTllYzZmZWZmNGQ4NmQzNDNiNmY1YWZlOTQyMmFmMWM2YzZkYjFjNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkZTE1YTJhNTA2ZWIwY2E4Yzg5NjVjODhkYTA2NzcwOTQ5MzIwNzEzNWMyMTk5MTdlM2RjYmVjNjJmYTBhMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkMDBmYjNhYjRlNzdjNzY5ZTE5ZTUyMTEzZDdlNjAyOTMyMGQ3YTI0N2EzMTFiOTgwMDVjOTAzZjgyNjQxNTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_be6a3d21cb844827a96c0d49d1c101d2",
+      "statement": "`scripts/mock_clash.mjs` implements clash_api, rule-set, share, router config/apply/versions and VPS endpoints but not the rule-simulator endpoint, because that path needs an SSH round trip and a real `nslookup` on the router.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/mock_clash.mjs#L443-L460",
+          "version": "repo-lines-v1:sha256:fd72612d06581ac0cb186da035b1278155546306ee8d06d8ce89e4d50d1dffaa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiYWYzNTNiYTVlZjU1ZGNiNWYzYzQ2NDNkMjM5ZTExMzQ2ZThiMzIzNjYxY2MyMTBhMzA3OGRhNTYwOGQxOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0OTQ4ODkyYzM0MjYzMWIxNWVmMzViYTcxM2M3NDM0OTczZGVkZDg5ZGE1NTkwZDVlOTNjOGJhYTMyN2YxMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlYTFmMDE3MTg2OTg4Y2M4ODUzMzI4N2ZjZmY3ZmFmMmI5NDU3NGQ0NDZmODY0ZjZlMDI1ODEzMzk5YzBhZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzM2MzMDYzM2MwOTBmNmNmNGE3NmY2MzRkYTg2NTM2ZjdkOWYxMjQzYjFhY2NjNmEyZWNhZDgyNDZlZmQ5YzQifQ"
+        },
+        {
+          "resource": "repo://scripts/mock_clash.mjs#L680-L700",
+          "version": "repo-lines-v1:sha256:4a6329454bdb4449c5a0492a5cf74cf6175dfcbd39a2f71d6341adba238892a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhODMxMWJiZTM2MmQ5NWRmNTdjZGJiNzQ5NmY3NTgzY2IwMzhiMjFkNDE3ZjAyYTU2NTdjY2QzMjRlNzg3NmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3YjBjNzczYWMxYTAyZjQ3MmRkYzk0Mjk4MjJjMDdiZDNmMmZkYjEwOWZhMDMyYTU0ZDQyMDRiNDZhNWM4Y2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhZDM4MTdmNjU3MWVlODM4MTU1ZDMwZWYyNDljMjNmNTA2Y2ZhNzAzOTI4NGUyODg2ZTdiYmQ5MTNiNzUxMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhZjAwYzBmNzkwZTk5NzM4MGUxYjgwMjhlNjIzZWM1YTY3NTZhMTdiMjQzOTU3YWQ5M2NmOTIyNGQ2NDNiODMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_09cde809d97447d08f9a70cdca617fb9",
+      "statement": "Any restructuring of rule buckets requires a domain+IP dual-dimension equivalence check: a bucket whose entries are pure `ip_cidr` is invisible to domain-only probing, so domain-only verification gives a false pass — the historical failure was an IP range moved ahead of `rs-tg`.",
+      "evidence": [
+        {
+          "resource": "repo://docs/runbook.md#L294-L294",
+          "version": "repo-lines-v1:sha256:b9e186efef9ce42b911286b22c292fe9b64036dd502bd8094b0f96a43e501e45:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjllMTg2ZWZlZjljZTQyYjkxMTI4NmIyMmMyOTJmZTliNjQwMzZkZDUwMmJkODA5NGIwZjk2YTQzZTUwMWU0NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjllMTg2ZWZlZjljZTQyYjkxMTI4NmIyMmMyOTJmZTliNjQwMzZkZDUwMmJkODA5NGIwZjk2YTQzZTUwMWU0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDE4NDE2N2I1MWYyZGI2NWRlOTM3MGMxNTA4MmZlYTE2NzcxNDE2NGY5YzhhNTc1YjUzYTE3NTcxOWI5MDNhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjE0ZGZmNGEyMzJmZDY2OGNmYjlmZTZkYTViOGFkNDUyMTUzZGVmODY2ZDhlN2JkNGM0YTdiZjJhM2UxMWQyOSJ9"
+        },
+        {
+          "resource": "repo://docs/runbook.md#L316-L316",
+          "version": "repo-lines-v1:sha256:38f85f69faa9289908d604f401ede6a4b242cc6badd3d1a4d52b77cbae3656bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhmODVmNjlmYWE5Mjg5OTA4ZDYwNGY0MDFlZGU2YTRiMjQyY2M2YmFkZDNkMWE0ZDUyYjc3Y2JhZTM2NTZiZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhmODVmNjlmYWE5Mjg5OTA4ZDYwNGY0MDFlZGU2YTRiMjQyY2M2YmFkZDNkMWE0ZDUyYjc3Y2JhZTM2NTZiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQzNWJiNWQ2NDYwMGMyNDJiOTg1ODgzYTEyYzRmNDU4NWYxYzdiODYzODBhMjJhZTEzZTExMzIyMGNhMmVlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWNmN2MzMjllMjliMDNhOTIxMWU4MzhiZDdjNGIyYTMxYzEwN2UyMGVhOTEwNjVlMDRiZDkyODQ5ZmQ1YjkyYyJ9"
+        },
+        {
+          "resource": "repo://docs/runbook.md#L74-L74",
+          "version": "repo-lines-v1:sha256:4988194601e6573b7f5c34ec65345cd5ab2a19a078f6c76a8690beb2d9593193:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk4ODE5NDYwMWU2NTczYjdmNWMzNGVjNjUzNDVjZDVhYjJhMTlhMDc4ZjZjNzZhODY5MGJlYjJkOTU5MzE5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDk4ODE5NDYwMWU2NTczYjdmNWMzNGVjNjUzNDVjZDVhYjJhMTlhMDc4ZjZjNzZhODY5MGJlYjJkOTU5MzE5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzRkODcwY2FhZmE2MmUxNzM0NTE0Y2RjNmQ3NTYzMTMwMTE3MGZmMDk2NjNmN2IyM2RmYTE3YjQ0NmJmYjE2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTYxOGI1MDJhNGVhMDVjOTI2ZThlMTVlMDliYTE0ZGJmYzQyZGFlOGRlNTNlNWIyODYwZGQxZTJkMDI2MmY3ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5322cb4257f14913bba4d87b1d539737",
+      "statement": "The pre-deploy gates are: `gofmt -l .` empty, `go vet ./...` clean and `go test ./...` green; `ng build` without ERROR plus zero `tsc --noEmit` errors and a passing `npm run test:ops`; then a real-browser closed loop and, after any apply or restart, probes that clash `/version` returns 200, the api port is reachable and the egress probe returns 204.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture.md#L268-L278",
+          "version": "repo-lines-v1:sha256:8ba3f0187e6fd1224a01837fa93aa51c8d0d079cff610e5a66ac3b9c78d4bf5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhOTg2YTJmNDllNTYzOWY4OTlhMTRlZjdjMDExNDg1YTZmY2E4YzA4YzZlOGU1MDBlZTI2ZTQ1ZTk2OGIxNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NjhlOWE2YjYyOWNlZWZiMDhkOTBiYWM3YjNlNjY5YTY4OTg2N2EwNzFkZGNjZmIzNDY2MThhNmIwNmQ5MTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMTY5MzZkNTU1MmJlZDcxOTg2MDRhMmI2NjE2YjkzZDhmMzQxYzdmNTAzOGM2YzA1ZDcxOTAyYTY0MTUzNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://docs/runbook.md#L258-L258",
+          "version": "repo-lines-v1:sha256:01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDhiMWFjYmNiZmJmYTk5NjFkY2JjODI2NTIwOTNmYTA0MmM4ZTE4MGM1NDA3YmNmYzI1Yjk3YmQ3MzEwYmMyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWY4YTc2OTAxZjUzMTEwN2ZmZjI3ZmQ3NmFlYmE0MzAxOGVkNTJiYzM2ZGU0ZjNlOWQ1OTQzMzI0MjA3NTE3YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_64d21859d03048589784cc9ed391c118",
+      "statement": "`scripts/check.sh` is an env-gated curl audit — baseline without credentials, `LOGIN_PW` for the post-login path (Monaco loader, entry asset, `/share/health` JSON, `/logout`), `VAULT_KEY` for router clash_api and CORS preflight — that prints one expectation per line and exits 1 if any check fails.",
+      "evidence": [
+        {
+          "resource": "repo://docs/deploy.md#L309-L330",
+          "version": "repo-lines-v1:sha256:79ef1ce3fcec79fe6830e595b17a645b4b620de45a153d09c84fcfe9aaa80923:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwNDA2NTdhMTc0ZmViM2VhYWZlZWYxZjVmOGYzY2RjMWFmMjc3OTVhOGMxYTdlZTI4ZjdiNmMyNjllMWVhNjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ZTlhOTE1MjJlYzdmNDFlZmUxNWYxNzQ2Y2E4OTNhMWE5MGFmODQ5YzMwYzUwMjg3YTdhNjQ4NWJiNjI3NTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwNGRkZjE0N2E0NTVkNmYwZTNjNWM4MDYwMzNhOGI3NmUxNjQ3MWFhZmRhMGM2MWY1MTNjYjkxMDdjNDM4MDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1YjZmODY3ZTI2NDc0ZmIxYWQ3NTRiY2M0ZTQxMzk0NDg1MmFkYTUzNmZhMWExNjZlYjk0MTkzM2I4ZTk5MzcifQ"
+        },
+        {
+          "resource": "repo://scripts/check.sh",
+          "version": "repo-file-v1:sha256:62407742b9ba920e5637f52771f897b27320a5eb279246485ccb25c9fb641f25"
+        }
+      ]
+    },
+    {
+      "id": "claim_c24cafc3b1634fb8b95df867f812b60c",
+      "statement": "`scripts/check.sh` asserts the public boundary (`/edit/` must be 404, `/` and the three public buckets 200) and the unauthenticated login gate (pages and static assets redirect 302, API endpoints return 401).",
+      "evidence": [
+        {
+          "resource": "repo://scripts/check.sh",
+          "version": "repo-file-v1:sha256:62407742b9ba920e5637f52771f897b27320a5eb279246485ccb25c9fb641f25"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-25T21:09:15.635Z"
+  }
+}
