@@ -1,0 +1,5 @@
+# Files
+
+- [Angular Console Architecture](console-frontend.md) - How the Angular console (web/console) is structured — standalone components with signals and zoneless change detection, a five-main-tab shell, the root-provided Injectable service layer, Angular-free pure-function modules, the dialog family, the layer rules, and the shared-panel / subscription-editor structure.
+- [System Overview & Topology](overview.md) - Whole-system view — the three independently-releasable units, the runtime topology (admin host on 9099 with its login gate plus the separate read-only 9098 listener, NAS rule-set and subscribe dirs, sing-box routers, the managed VPS fleet), every write surface with its own auth, and the repo-to-runtime mapping.
+- [Go Service (vault-edit) Module Map](service-modules.md) - Module map of the single-package Go service — the full HTTP route table with implementing file per endpoint, the shared httpx.go helper contract, env-driven configuration, startup order, and the deliberate warn-not-exit degradation philosophy.

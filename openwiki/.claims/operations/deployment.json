@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:57e9bbd133aa4c39e54933e421298c030fa98835addb07d8b73e6ca27cac7bde",
+  "pageVersion": "sha256:9ef2f744dbd5db0bbb474dffcda42b83165d6fa306dbe28ca38702ebb2adcd89",
   "claims": [
     {
       "id": "claim_1bd7e84ef6454318b9b8af232b1eb77e",
@@ -58,25 +58,21 @@
     },
     {
       "id": "claim_3759355f8e8047c5a3b6ddca91c0a473",
-      "statement": "deploy_service.sh 的部署后断言是：/health 200、/edit/ 200、/static/monaco/vs/loader.js 200（首次部署前端之前为 404 属正常）、/rule-set/<桶>.json 200、/publish 无 key 必须回 401；任何一项不符脚本以非零退出。其中 /publish 401 是发布通道鉴权未坏、VAULT_KEY 已正确注入的直接证据。",
+      "statement": "deploy_service.sh 的部署后断言是：/health 200、/login 200、未登录 /edit/ 302、带 X-Vault-Key 的 /edit/ 200、带 key 的 /static/monaco/vs/loader.js 200、带 key 的 /rule-set/rs-tg.json 200、无 key 的 /publish 401；任何一项不符即置失败标志并以非零退出（同时打印 /health 正文）。脚本本身没有「首次部署前端前 Monaco 404 属正常」的豁免。",
       "evidence": [
         {
-          "resource": "repo://scripts/deploy_service.sh#L66-L82",
-          "version": "repo-lines-v1:sha256:3a2b67de500dbdc948f931547fa1ca820eb853d5153e836090e62c47ea2dfb48:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiY2YyOWFlMjUyMjU1MWRjNjA3Y2MwNmJhNTcyNmYyNzQzNWZmN2ViNjJkOGQ0ZjAwMjVhYmU2NTYwMTcxMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmNzVkNDI4NTdmYjA4ZjkzODdjMzk0NDlkNWQ4NTY0NzJiZjAyYTQ3MTYxNTZmZjIwNjJmMGU0ODA1OWI0YjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjNjMxMGVmNTMyMjc4ZDg4YzdlMjU5YmVlNzg3MWNkYTU0Y2U1MTEyYjk4OTAzZGUxNDQyMzBhZjc1OWVhMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://scripts/deploy_service.sh#L78-L87",
+          "version": "repo-lines-v1:sha256:c0843dc48f9f5e769dcf9f25bd5e8c0912cfc3da25262995bf619206df17d63b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNWMwMDY4ODFhY2Q3ZjMyZjc5NTNhODkxMGVkMTMyN2YyMzgxOWUzMjRjZWM2MzE5ZDRjYzQ2NzVmMjQ4ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1ZjAzOGNhMjA4ZTNlN2ZiY2M2Mzk4ZjViZTZhZjZlZDU5Y2Y4Y2ZmZTViMjFkNWU4OGEwOTA5OGJhOTg0ZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmNzVkNDI4NTdmYjA4ZjkzODdjMzk0NDlkNWQ4NTY0NzJiZjAyYTQ3MTYxNTZmZjIwNjJmMGU0ODA1OWI0YjYifQ"
         }
       ]
     },
     {
       "id": "claim_bb112ac73d6747cf8a454ddc88f22ee2",
-      "statement": "deploy_console.sh 构建 Angular（npx ng build --base-href=/edit/，产物带内容 hash）后整目录替换远端 PAGE_DIR（先 cp -a 备份为 edit.bak-<ts>，清空再解包，chmod -R a+rX），并校验 /edit/ 200、Monaco loader 200、从线上 index.html 抓出的 main-*.js 入口 200、/publish 无 key 401。全程不重启 Go 服务——Go 侧 /edit/ 命中文件即发、否则回落 index.html（servePage，no-store），磁盘文件一换即刻生效；只覆盖 index.html 会让带 hash 的 main-*.js 404。",
+      "statement": "deploy_console.sh 构建 Angular（npx ng build --base-href=/edit/）后整目录替换远端 PAGE_DIR：先 cp -a 备份为 edit.bak-<ts>，清空再解包，chmod -R a+rX；全程不重启 Go 服务——Go 侧 servePage 命中常规文件即发、否则回落 index.html（no-store + noindex），磁盘文件一换即刻生效；只覆盖 index.html 会让带 hash 的 main-*.js 404。",
       "evidence": [
         {
-          "resource": "repo://scripts/deploy_console.sh#L100-L111",
-          "version": "repo-lines-v1:sha256:9f6321b805b73272e328894df1b2725c644500970f714197640a6642aca00652:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjNzkyM2I3N2MxZmExYTVhMTRkMzA5NWM0MTg1MTJhNTQ5NDJiMGUwYzhlY2MzMTRiNjFkNmMzMDA4MWNhMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNDBmMThkN2ZkODJmZWY5ZWNiMTdhNzY5MGNiMzQyYmZkZjE0NTc3Nzg4Nzc0OGVmYTcxNWJmNmQ5ZjdiZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkOGNmMmZjODI2M2ZiMDM1MjAwZmIwOTc4YzZhZGMxNWMyZjkyZThhNWIzMDJhYjIyMWQ0M2MxMDcxOTA1NzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhNzYwZDIyYWE0YzE5ODk3Nzc5ZTA0NzI0YWY1ODdjZTU2MDRiNTcyM2U2MTI2MTE5NmI3MGI1ZTU3OGZmYmIifQ"
-        },
-        {
-          "resource": "repo://scripts/deploy_console.sh#L23-L66",
-          "version": "repo-lines-v1:sha256:ef0487eec3f4473770adc94d78fdf67bab5a9ebea05a59755223bbb36d17f944:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyNmEwNzBkZjM5MDY2OGY3ZTg3M2FiNWQ0ZjU4MmZkYThjNWE2ZDI2MDI3Mjc5ZGQ5NmNlMTExNTM1YmI2Y2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkOWQ1NTYzOWU0YmU0MzA0YmNiMGJhZTBiYzMyY2FjMDRmY2QzOWVhOTI3MGU0NjIyNDc4YmYxYWNhNDE1NTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwODg3ODViNjg4MTYzMmE3NmI3ZDZkNDllOTQwOWIxMGMxM2I0ZjAzZGVhMzk5OTRiZDk5Y2Q5OGQ2N2I1MmYifQ"
+          "resource": "repo://scripts/deploy_console.sh#L57-L82",
+          "version": "repo-lines-v1:sha256:996507af368bb3e8fc7c4d3b029b5c2077891bcc98d1729fec676306d1f66681:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwZGIyZGI3NDk2YmU0ZGIwMDBkMDhlNzcxOWIyYWMyYTdhOTI2ZmJhNTNjODZkYmE5NDI3ODMxM2U2OWM4YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhMjFjNWIzYmZmMDI5OWMwMTYxNDcwNDY4ZjM1NWU1YjRhZmNmMTdhNWY1OTNhYjY4Mzk0ZWY3YWYzMTljZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjY2JjZDE1OTE4MjJhOTkzNTQ1YWVmYzJhOTMzYzhiYjUyYTRmOWE1MDNmNTk1YWI4YWE4MjgxMGVmODJlNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhODk1OWFkYmE2OTQyYTM1YjJhZmIxOGMxMjQwY2E0MjA2Y2UyNjkyNTZiMjkzOWVmYzJhNDg5MmVhZjg2YjkifQ"
         },
         {
           "resource": "repo://service/files.go#L56-L70",
@@ -103,7 +99,7 @@
       "statement": "macOS 上必须以 LC_ALL=C LANG=C 前缀运行 deploy_console.sh：自带 bash 3.2 在 UTF-8 locale 下因 set -u 会把 $MONACO_VERSION 后紧贴的全角括号字节吸进变量名，第 2 步即报 unbound variable 中止；中止发生在上传之前，线上不受影响。agent/cron 常注入 LANG=C.UTF-8 使其必现。",
       "evidence": [
         {
-          "resource": "repo://docs/runbook.md#L213-L213",
+          "resource": "repo://docs/runbook.md#L310-L310",
           "version": "repo-lines-v1:sha256:e061f9c22a76570548d80a4a96b8f4d954836d7e14b28cdc1d0af61d97af56b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA2MWY5YzIyYTc2NTcwNTQ4ZDgwYTRhOTZiOGY0ZDk1NDgzNmQ3ZTE0YjI4Y2RjMWQwYWY2MWQ5N2FmNTZiOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA2MWY5YzIyYTc2NTcwNTQ4ZDgwYTRhOTZiOGY0ZDk1NDgzNmQ3ZTE0YjI4Y2RjMWQwYWY2MWQ5N2FmNTZiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTA1NDE2MGY0NzE4ZTMwZTJmOTE1ZjhkMjNiMWNjZmM5MGE3Y2JiZjI4MzBkNWMyYmUwMzYwMTQzYWRlNmM0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI5ZDAzNTM4YTE1MTY0YTRlNWE1NzIzMDA4ZWVjMWZhNzc5ODllNGEwOTYwZjQxNjY5NDYxZmRmYzYzYzE4ZSJ9"
         },
         {
@@ -117,7 +113,7 @@
       "statement": "deploy_web.sh 只做单文件复制 web/index.html → NAS 规则共享目录 index.html（默认 NAS_DST=/Volumes/HddShare/WebEdit，挂载点不存在即中止），再 curl 首页看状态码；NAS nginx 有约 1 分钟文件句柄缓存，发布后可能短暂拿到旧页面，断言前需等 1–2 分钟或多探几次。公网 /edit/ 必须保持 404——管理台不在公网。",
       "evidence": [
         {
-          "resource": "repo://docs/deploy.md#L114-L120",
+          "resource": "repo://docs/deploy.md#L160-L166",
           "version": "repo-lines-v1:sha256:f79b0b512d00446069e9132f9978df033d8a15bbcf10c704f9104c034acb6456:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjY0NWU1ODAyYjgyNGYwYjQ1NmJjYWM2MjhkOGM5MDI2YmY3YzJjZWUwYWIxZGI2YTVjODdkODFhYjk1OTE5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWMzZGFjMzc1NzcwYTI2NGJiMTQwYjUwZjQwOGMyYjZhN2Y0OGE0OGVkNjM5MWU4ZmNhZmIxMzI5YmFjNWVjZCJ9"
         },
         {
@@ -128,15 +124,15 @@
     },
     {
       "id": "claim_8e34fadfbf0a49b3bb0696ab7b0e0296",
-      "statement": "scripts/check.sh 是发布后的全链路体检：管理台 /health、双入口 /edit/、/rule-set/*.json、Monaco loader、main-*.js 全 200 且 /publish 无 key 401；公网 /edit/ 必须 404、/ 200、样本桶 .srs 200；带 key 的路由 /proxies 200 且三个页面来源 CORS 预检均回 ACAO、未知来源没有；GET /share/health 全绿（也是管理台顶栏状态点的数据源）。",
+      "statement": "scripts/check.sh 是发布后的全链路体检，退出码 0/1：管理台段断言未登录 /edit/ 在两个入口均 302、/login 200 且为 HTML、无 key 的 /router/config 401、无 key 的 /publish 401、未登录 Monaco loader 302、未登录 /share/health 401；传 LOGIN_PW 后追加登录 POST 302、登录后 /edit/ 200、线上 index.html 引用的 main-*.js 200、Monaco 200、/share/health 200 且 file/http 双绿、/logout 302 且登出后 /edit/ 302；公网段要求 /edit/ 404、/ 200、三个样本桶 .srs 200；传 VAULT_KEY 后逐台路由校验 clash_api /version 200 及两个页面来源的 CORS 预检均回 ACAO（旧来源只作信息项）。",
       "evidence": [
         {
-          "resource": "repo://scripts/check.sh#L17-L36",
-          "version": "repo-lines-v1:sha256:03821a9851b255bf9a00ac48fb61df5eb3949d14b1d360e152f07905292ed7ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5OGZhOWQ3OWNjMWIwMzdkZGZmMjIyNjU0NGE4NjRiZmVlNjk1YTMwYzJiMTdhZGE5MTY3NjgyNGVhYjJiMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkZTQ4NzU0NzUzZTYwMzNmYzIxMTBhODQ0NWRkNjViODExNjA3Y2M1MjhmMzhkMjg4Zjk2ZjQ1ZTBmY2ViYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxNTcwYmNjYTJiODg1OTMyZjYyM2RmMTI3MGFjZTRlOTlmM2UxMDc2YmZiOWQ3ZDQyNmViOTBiMmI3YmE0ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzMDY1MzFmYzZlYTBjNDAwYmY4YmYyZmMwOTBhNTY0NGM2OGExZjI0OGJiM2IzOWU0M2M0YTQ1NTMwMWMyZGMifQ"
+          "resource": "repo://scripts/check.sh#L23-L80",
+          "version": "repo-lines-v1:sha256:17a672ccf878d968c107fc1eb9473062aef10ab9021451f9d0740ea395589731:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5ZWMwNDhiMDFhM2YwNDc5MzRjZjgyOTdlN2I1NGYxNDI5ZjRjZjVlZjYxN2JjNjI3ZTkyYjZjODEyZDM3NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMTdmYTAwNmJhOTIwODUwMGIyOTMwY2U2OWNiZGU0MzZjNjQ3YWZhOTE3Y2I3Mzk2YTliYzkxMTFhNDZkZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzMTdlNThmYmQwYmE2YmZiYWU5M2YyNzdlMGYxZDdhMTY2MTNlOWI1MTMxMDg1ZWM2ZmZlZGI2YzY4ZjY2ZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4NTM3MWM5ZTBkYWIyYjU4OGQ2NDY0OGRjZTYwMDc5M2RhMzlmNTIzYTA4NGE3N2EyMGE3N2UzNTRlMzAxMjgifQ"
         },
         {
-          "resource": "repo://scripts/check.sh#L37-L50",
-          "version": "repo-lines-v1:sha256:0491fcc3cd05a262bef04159fd12a0dfe7612b42397d03dcd960974dbda36768:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNTdlZDFjYWVmNTFkZWVlZjBiYzBjNDEwYWNiM2I5Y2I1OWE0YzA5NmViNjJhZjAyNzUwNjJkNGUzYWU3ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ODZiZjYxNjZlODQyN2FiMTk5MWE4NGYyMmQ3YTY3M2Y1MWQzNTlhNDhmMjUwZDE4MjVlZjgwZGUzZGNiZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjNzlmYjUyODNhNGMxMzAxODU4YTc2ZjRlZDljODExZWQ4MjFkZjlhZmM5MDg1NDA5Y2M3MDM0YjhmYmUxODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlMWExYzkwMWMzYWYwZmJkOWE5ZDE4NTM2MjUwNGEzZjRhOTNiZjhhM2M3NzVmYWZiZWFlNDEwMTg5MTI4NGIifQ"
+          "resource": "repo://scripts/check.sh#L82-L95",
+          "version": "repo-lines-v1:sha256:a0deac774bd4affc1e6e43b57b2557dbac56271c3a14ec95bd8f0ced2dce1ff1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2ZjU1NjUxYzVmMjIwNTU1YjkzMWFmZDM3OTUxOWVjNTY5OTE2OTA2NzRlOTAwYTA1NWQ4NmE0YmM3ODkxZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNTdlZDFjYWVmNTFkZWVlZjBiYzBjNDEwYWNiM2I5Y2I1OWE0YzA5NmViNjJhZjAyNzUwNjJkNGUzYWU3ZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1NzdiM2JhODdkOTU5YzEwZDZmNDNhNDJkN2M3NzAwMDU0YzM0N2UwMWI5ZmJiYjI2ZmEwYWMzYzgyYzU3MzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwZjNhZGFjNmExMDM2MDk0NmMwMjU5MmVlM2YzMDg4NzhhNjE0OGU2MTg0NjAwZWMxNGY4MzMxNzJmYzE1ZTEifQ"
         }
       ]
     },
@@ -174,19 +170,19 @@
     },
     {
       "id": "claim_cdb3b32370bc4df2b35d737b794f3c66",
-      "statement": "docker-compose.yml 是裸机脚本的容器替代：env_file .env 提供 VAULT_KEY（必填；.env 已 gitignore）与 SHARE_MODE 等选择；发布 9099:9099（管理台+发布+路由通道，仅内网）与 9098:9098（只读规则源，可对外反代）；状态（SQLite 等）落在 vault-data 卷 /var/lib/vault-edit（DB_FILE 默认指向此处）；./data/rule-set bind mount 供 local 模式桶；SMB/SFTP 直连 NAS 按需加 extra_hosts。",
+      "statement": "docker-compose.yml 是裸机脚本的容器替代：env_file .env 提供 VAULT_KEY（必填；.env 已 gitignore）与存储/路径选择；覆盖 LISTEN :9099 与 FILES_LISTEN :9098 并发布 9099:9099（管理台+发布+路由通道，仅内网）与 9098:9098（只读规则源，可对外反代）；状态落 vault-data 卷 /var/lib/vault-edit（镜像 ENV 把 DB_FILE/ROUTERS_FILE/LOGIN_FILE/SINGBOX_CACHE/SHARE_CONFIG 都指向该卷）；./data/rule-set bind mount 供 local 模式桶；SMB/SFTP 直连 NAS 按需加 extra_hosts。",
       "evidence": [
         {
-          "resource": "repo://.env.example#L7-L12",
-          "version": "repo-lines-v1:sha256:03ce7c6093ad492f81ae66d11f5d84983e48040ad2626ebd09c767ab35df23a9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGRhZWZlMDQyZWZhN2M5Y2Q0OWQxMjdmOTU0NjMwNTllYTk3MjNiZTQ0N2ZkYjUzZjA5MmZlZjY5MTNhZmVjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTc1NWY0MGRmM2NmYzkzMWIwYzllMjAzZTlkNDkxZGI5ZjJmZjU4YWZkN2Y2MjBiZmM4Njc3MGMxMWI5Mjk2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDA2ZTU5M2Q2ZjMzMzNjODk3MTE4ZDcyNTg0NTNjMWJjMDEwMzk5NDVmZTM5ZjRiM2M4OTA0ZDkxYTZmMTQ0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmQ3M2I4NmNjMDhmYzdkY2I2MGZhMTExNWU0YjA5MThhNWU4NjRjNjAyZmY0N2ZhNGI0ODdjMTY1NzE2MjE3YyJ9"
+          "resource": "repo://.env.example#L7-L18",
+          "version": "repo-lines-v1:sha256:a3b1b24ecb9d1f8b39e5178d94d8609ae131d07ea787103941330104883cafce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzNGI0NDdkYmIyOWFhNDgwNzliMzRlNDQyZmUwMGI3ZmFhNWRjNTc0NTQyZDRkMmQ3NGQ4MGUzMTlhNWQ4NDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3NTVmNDBkZjNjZmM5MzFiMGM5ZTIwM2U5ZDQ5MWRiOWYyZmY1OGFmZDdmNjIwYmZjODY3NzBjMTFiOTI5NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwNTIxNDkyMzQxNzA4NjcwZGY3OTBmNzIxMTZkMGZiMWZjNWIwY2M5OTZmOTA3YTVlMTkxOWI5OTY2M2Y2NTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkNzNiODZjYzA4ZmM3ZGNiNjBmYTExMTVlNGIwOTE4YTVlODY0YzYwMmZmNDdmYTRiNDg3YzE2NTcxNjIxN2MifQ"
         },
         {
-          "resource": "repo://.gitignore#L18-L19",
-          "version": "repo-lines-v1:sha256:cf7af1e88ff8e319201f5f4d14c7ab5fa951d461cf54b9dcd2c5a821bdeb07d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTYxYjAyYTM4ZTMzZWE5ZGMxZTdlODA0NWY4YjAwZTVhMDcwNWVmM2RlYWNhZmJiMDVjZjgwYjBmYzBiMzliZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjlhYTczY2Y1YmMzMzc3YTdkOTdmMmU4ZDJiYjc3MzE5NTgxNWVmZTIyNWFmN2YxYmU2ZjViOTMwNmJiZTE0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTAwNjBkNzAyNTYwOThmYWM2OGZjNGJiOTIzMzIyNmI2YzA0MzAxMjFmYmQzZTUyNDEyNDEyMzc2N2JjZWYwZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzUwNDljMTgzZjg3MjY3ZmYzNmVlOThiNTI1MTdlMWY3ODY3MDYzOWYzYTA2MGJhYTg5ZDQwOTNhNTU1ZjU5YiJ9"
+          "resource": "repo://Dockerfile#L76-L94",
+          "version": "repo-lines-v1:sha256:6efef116c38a46b98319338b31213d3492ad5252bbb0e54c56f1999b46f82147:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NjEzZGNjNzYwNjJmODViNzY3ZWI0YzJiYTRiNGYxZjRiNDVkMGI3MDZmYzhkNTNmOTRhZTZhNzBlZDVkOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMzAwMzNkYmQzNjIwZWYwMGEzNDdlZThkMjI1Y2ZkMjY1MzJkYzM5YTMxNzk4ODBlZjBlMGQ5ZTE5OWVkNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3YTU2ZmY5MzBmYjVkYzllOGNlMjRhOTY1OTI2NTZmYzA0NTBjMDgyMmM4MmNkMjFhYzYyZWFhOTA2MjExOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://docker-compose.yml#L15-L28",
-          "version": "repo-lines-v1:sha256:b37a9bb7555afc5d58791541bd729701175d343390906c3b31c8c4b9c78c585e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MWY3NWJiZGI5NTNiMzJjOTI2NDUxZmVmYWE5MzI0MzBkNDNjMDI1N2Y3YjFlYmY3OTdlNzRiNGMyZWYwMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3NGQzOTZiZmIzYzdmN2JlMzJmMDk4MzIyNzAzMGJiNzE4NGYzNzYyYzljN2Y1Njc4YWM2NWZiZTkxMjA2MzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExYzhkN2VjMTM1N2RkYTBlZDgyNjBjOGQ0YmVkZjQ0YjQ5YTUzYWUzYTJlOGJkMGQzMTI2OWIyNzM3Nzk2Y2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5MzQxODBiNmQ1NzE1YTFhODA5MTU3NjllMTc1YjI1ZjcwMTM5MjFlZjQ2OTczMGIyYzc5ZTk2MjMxYTQ3NjQifQ"
+          "resource": "repo://docker-compose.yml#L15-L30",
+          "version": "repo-lines-v1:sha256:8a56c4a3d8498348ee8277f1129555443856b1bdc71859d7972c27ec6feb212f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MWY3NWJiZGI5NTNiMzJjOTI2NDUxZmVmYWE5MzI0MzBkNDNjMDI1N2Y3YjFlYmY3OTdlNzRiNGMyZWYwMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExYzhkN2VjMTM1N2RkYTBlZDgyNjBjOGQ0YmVkZjQ0YjQ5YTUzYWUzYTJlOGJkMGQzMTI2OWIyNzM3Nzk2Y2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4OWM2MTVjMTFkMDM5ZDcwNmM1ZGZlMDYwMDEwM2U5Y2Y0MTg4Mzc2MWI0ZGFjMDhlY2UyYjkxNzU3ZDM3MDIifQ"
         }
       ]
     },
@@ -203,7 +199,7 @@
           "version": "repo-lines-v1:sha256:04bfda1ce45efd18b56b24d344d3a2fb8ae26d831643751baf02644f1037c935:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3NzU3ZTBhZTY3YTVjZmYwN2M2ZjAyNzUyYzg2YWY4ZTllNDliZjcxYWEzZmYxNTA2YjVmZjJhNjdlMzA4MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4MjU5NDRmODlhYzUwZmRmZjQ2ODQ3NTk2ZjliN2JlMWFjNDE4NGM1NjYxNmJkZGE1NzYwN2FhODkzNDU5NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyMjY3ZDdiNDQ3NWRhZTY4YzViYTE3OWVkNDJjOTI1OGFiMzVjMGRkNGRkMTE1ODVmNTc5YTlmZDhkNzFjZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxNmIxZDZlZmViNmQ0MWY4YTA0NmYwMDExN2U5NWJhOGZlZjE3Yjk3M2I2Y2IyNzNmMjM1ZDc1M2E1YWZiZGMifQ"
         },
         {
-          "resource": "repo://service/router_ssh.go#L28-L39",
+          "resource": "repo://service/router_ssh.go#L34-L45",
           "version": "repo-lines-v1:sha256:b138f05d724ed9364c986a27d004be0678031a83470fd2d1cadda92653923473:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1NmRmMmEwYjYzNGI2YmI1OTUxYmZiOGI5ZWFjNWQ4NTM4ZDkyOWFlZmNlY2UwYWZhZTc3MDY2Zjg5MDQ4YTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4M2NiMmZhOTg4NDMxZGU0NDU2ZTg4OGI5OTQ2NDVjYTkxMWEyMzI1YzI1NGM5Zjk1YjgxMzM1ZDc4Zjk0NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwODRmZTExYzM0M2NhYjFlZDUzNmI2ZjkyNWVjZWY5MDlhMGNjZTZjZTRmZmIzNDk0ZGUxZTkzZDRmMzAwOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhOTU4MTMwZjRlZmUzYWVjMzE5OWRlZGY5NmNjOWFlOGRmYTU3MTBlZjdmNmZhNTRmZmE0Y2JmZGI2MTM0NTQifQ"
         }
       ]
@@ -213,7 +209,7 @@
       "statement": "新路由接入体系的契约是配置级而非代码级：route.rule_set[] 用 type: remote、format: binary 指向同一批桶 URL（RULES_BASE，update_interval 1m），并把页面精确 origin（协议://主机:端口，不接受网段）加进 clash_api 的 access_control_allow_origin + access_control_allow_private_network: true；安装后自检断言进程存活、版本可执行、sing-box check 通过、:9090 监听、/etc/rc.d/S99sing-box 开机自启。改完配置的标准动作是备份 → sing-box check → /etc/init.d/sing-box restart（断流约 1–2s）。",
       "evidence": [
         {
-          "resource": "repo://docs/deploy.md#L125-L135",
+          "resource": "repo://docs/deploy.md#L171-L181",
           "version": "repo-lines-v1:sha256:b2a0d6be5121f3876a4c46132009075c0080212a3511fb33e81470032e7db123:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1ZTYzZWUxMGI4ODhkNjg0ZmQwOWNiODk1ZmRlYjRlMTU2YmFiYWY3NGRkMzBmMzRmYmYyMDEwM2YyNDBiZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5N2NhMDgyNDE3MmI1YzM0MzU0YmFiOTAxNTY5YjY2MjFlNDQ0Nzk0MmUwODI2ZmIxOTZhMmEzN2UyMjdlMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2OTE1Y2FjYzgxNDNhMjBjNmEyMzgwZDI5MzU2Y2QzYTc5YWNmNmRkNTE0NjM2MjI5MjIxNTQyNzljYzVkYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlNmM4YTU1MDI0NDNjNWU5MDcwNTEyODdhZDdlYTk0ZjEzNDVjNjVmN2M2YjQ4ZWM5NTdmNzM5NGIxMzg0MzkifQ"
         },
         {
@@ -231,7 +227,7 @@
       "statement": "升级矩阵按改动对象选择脚本与重启语义：前端 → deploy_console.sh（不重启）；Go 服务 → deploy_service.sh（systemd 自动重启）；规则桶内容 → 管理台「保存并发布」或 scripts/publish.sh（不重启，路由 ≤60s 自拉收敛）；路由 config → 备份 + sing-box check + restart（断网 2~5s）；Monaco 版本 → 改 deploy_console.sh 的 MONACO_VERSION 重跑（不重启）。",
       "evidence": [
         {
-          "resource": "repo://docs/deploy.md#L279-L285",
+          "resource": "repo://docs/deploy.md#L325-L331",
           "version": "repo-lines-v1:sha256:03b671da23f3dfeb0cdfda3f053f360f6cc622c8d3f786e924211e5f342a9674:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmVhODU1NWJjMmUxZTYzMTU1ZDIyYTJiZmQ3ODgxMTI3ZjRmNGYzYTZlMzMxOWY0MjZlYWUyN2NkMjQ1NjJhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2U2YWI1ZDVkNTY0YWIwNzVjNzA3NjM0MGQ0YmIzN2M0YmZmMzAzMmY1NDViMjJlNWI0ZWRmZjQ1OTc1MTQ4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTkyMGVkZGY5MjZjMGVkYWEwZmI1MDU4Y2ViZDAzYjRhNTNjNDcyODg2ZjgwNTQ5MzEwMDM5NzZjNWMxOGI3MiJ9"
         }
       ]
@@ -241,7 +237,7 @@
       "statement": "每次部署自动留下回滚落点：二进制 vault-edit.bak-<ts>、整页目录 edit.bak-<ts>（建议保留最近三个）、Monaco vs.bak-<ts>（回滚后必须同步 VERSION 文件，否则下次部署会误判跳过）、路由 config.json.bak-<ts>-before-*；恢复均为 cp 回原位后按需重启。注意备份时间戳是管理机自己的时区（EDT），挑备份别误判新旧。",
       "evidence": [
         {
-          "resource": "repo://docs/deploy.md#L287-L295",
+          "resource": "repo://docs/deploy.md#L333-L341",
           "version": "repo-lines-v1:sha256:f676d32589ff70b1e0174276b2d22f84b7e7d9a4f0c6bc29d6a8b17ce3ad4ea8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjJiYWEwMGZjYTJlNmIxZWFjODNhOTdiZjYyMDU1MWQ0ZmY1ZTI3MDVhNTkxZjRmOTkwY2UyNjM3NjU1M2FhNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQxYzA0MTU0N2I3YTkwMmE2Zjg0YzNhYTBlZDVhY2FhMjY4OTg4NjgxYjZjN2RmYzVmMDg3N2ZiNDliYjI5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDdmOTkyZWQyZjQ1NDcxMWYxZmQ0NmJmNjljNjcwMzhkNDY3NTMxY2Y0ODQ2ZTViNmI5YTM3MmQyYjdmNTg5NSJ9"
         },
         {
@@ -260,7 +256,7 @@
     },
     {
       "id": "claim_712ba00cd7024e349a1d4d7b74b42b34",
-      "statement": "deploy_service.sh 与 deploy_console.sh 职责互斥：服务脚本只发后端、不再上传页面（页面归 console 脚本），只改前端时跑服务脚本会白白重启服务；规则桶内容不在任何部署脚本里——它经管理台「保存并发布」（POST /publish）或 scripts/publish.sh CLI 发布，是 NAS 上的运行数据而非仓库产物。",
+      "statement": "deploy_service.sh 与 deploy_console.sh 职责互斥：服务脚本只发后端、不再上传页面（页面归 console 脚本），只改前端时跑服务脚本会白白重启服务；规则桶内容不在任何部署脚本里——它经管理台「保存并发布」（POST /publish）或 scripts/publish.sh（本地 JSON 校验 + 桶名白名单 + X-Vault-Key）发布，是 NAS 上的运行数据而非仓库产物。",
       "evidence": [
         {
           "resource": "repo://docs/runbook.md#L93-L93",
@@ -271,28 +267,234 @@
           "version": "repo-lines-v1:sha256:262f870216a6fc3a382756b1928973455ae3a1cb4e6f1c357d2b28040e32927e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjYyZjg3MDIxNmE2ZmMzYTM4Mjc1NmIxOTI4OTczNDU1YWUzYTFjYjRlNmYxYzM1N2QyYjI4MDQwZTMyOTI3ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjYyZjg3MDIxNmE2ZmMzYTM4Mjc1NmIxOTI4OTczNDU1YWUzYTFjYjRlNmYxYzM1N2QyYjI4MDQwZTMyOTI3ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjg3NWY5Mjg1NDZhZWU3ODU1Y2IxZGI5YWZjOGFiM2YxYThhMzRkNDNkZTViYmQ2MmY3MDc2ZDdiYTlmMzkxNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzk0Y2NkNGJmMjM1NTQ3OTg3MzBhYzUzNjM5MTU0YmQ3Y2FiMzg1NDc4YzM4N2MxOWMyZjQ2MTIwNmI4MWM4MiJ9"
         },
         {
-          "resource": "repo://scripts/publish.sh#L1-L12",
-          "version": "repo-lines-v1:sha256:0c8eb26c5d1dd150896f108d6d1ea493a9d08a8854da93c72af6f53408ceeea5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NzVmOTI4NTQ2YWVlNzg1NWNiMWRiOWFmYzhhYjNmMWE4YTM0ZDQzZGU1YmJkNjJmNzA3NmQ3YmE5ZjM5MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2YjBjNWExZTJiNzNiMDhmZDU0YzcyN2Y0NDU4NjQ5ZWQ5ZmUzYWQxYjZlOGFjOTQ2MGMwNzAxMTM1MDlhMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://scripts/publish.sh#L1-L25",
+          "version": "repo-lines-v1:sha256:cae55197b2d1f582cf95a80670f4be3091faebed7542a1494dcee677c24cd997:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NzVmOTI4NTQ2YWVlNzg1NWNiMWRiOWFmYzhhYjNmMWE4YTM0ZDQzZGU1YmJkNjJmNzA3NmQ3YmE5ZjM5MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMTYzNTUyMmE5NDU1NGM2ZmI5MjY4MzNmYjA2NDc3NmI1ODJjMWZkMzdmOWZmOTY4N2I4ZjljOTIzMGFmNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4N2IyYWVkM2QwYjBlN2EyNTE1MjZiNDE3YjdlMzk5ZjYyZjU4Y2JhOGI3MzQ1OTY1OTIxOTE3YzY1NTliOTcifQ"
         }
       ]
     },
     {
       "id": "claim_7cd2b1eea8af4eda9bc70f6199487276",
-      "statement": "VAULT_KEY 缺失是服务唯一的致命启动条件（log.Fatal）；SQLite、规则桶共享、文件端口等初始化失败只告警不退出（服务带病可用），问题经 /health 与 /share/health 暴露给 check.sh——这决定了部署失败排查顺序：先看密钥注入，再看体检接口。",
+      "statement": "VAULT_KEY 缺失是服务唯一的致命初始化条件（main 里 log.Fatal，另一处致命路径只有 ListenAndServe 失败）；SQLite、只读文件端口、启动期共享探测、登录配置加载失败都只告警不退出（登录配置损坏走 fail-closed：随机口令，服务不退出），问题经 /health 与 /share/health 暴露给 check.sh——这决定了部署失败排查顺序：先看密钥注入，再看体检接口。",
       "evidence": [
         {
-          "resource": "repo://service/login.go#L53-L54",
-          "version": "repo-lines-v1:sha256:b88ba55bd1fa7a022a70db2a73cb16e5c5e467718f4b4338869ebe72098884ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTliN2ZmMmNjNjM1MTZjOTJjNzUwYzdjNTQ2YTIyZjgwNzRjN2M0N2VhZWIxYjNhYzNkNDc4ZGNmMWQ1Mzk5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTJmNjRjYTVlYzlhMTNhNDIwMDRlZmJiZGQ4ODFjYmM3MDg4MDFhNmJkNjQyYzcxNTkxYTE0MmRlYWE4OWM2MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTQ2NzVhODI3ZGY5ZjBhMGVmOGUzYzk0OTFhOWQwMTFjODM5OTAzY2I4MTFmNjQ1ZTk3ZTI0NjNmZWY4ZjY5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmYzODRmYjQ0YTlkZmVjMGYzNGI4NWM1ZjdhNmFlYWY0NmFkZjlkYmIwZjg5ZGEwMDBhN2I2NTM4NWFjMDJjYiJ9"
+          "resource": "repo://service/login.go#L62-L82",
+          "version": "repo-lines-v1:sha256:17af56e0291131afa20abdcea71f7aed52fb8f4be4e9674c5a4a60a8315ea0d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlODdlOTNhNjUyMWQzOTU1NmIyYWZhYjU2ODVkMGJjYjI5NWQ2ZjA5NTFmZTcwNDYxZGVlNWZmNmRmYzY3NTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxNjk2ODVlMjA2ZjIwNzgzMzcxZjI5MTE0MTMyZTViMWYzNTEwYjFiZDE1NTAxOGI4YTdhN2JjNDUxMTRlYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3NDNlNTJhMDFlZjM5MzkwMjg4Mjc3ZjE3YmMyMmRmYmI0ZmFkNmQ3Mzc3ZGQ4NjQ4YTg1OGE4Yzc4ZTMzNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzYzYwYjk0NTZmMDAxYjYwOGU2ZjY2ODUwNWIyY2VhOGRmNjNiMWQyNjJkMmUwZjg5NTRlNjc3YWJjMDE3NzgifQ"
         },
         {
           "resource": "repo://service/main.go#L53-L76",
-          "version": "repo-lines-v1:sha256:0448600df79419d82b9742b778cb1074f06bbfff912280b80ee00de16b45b82e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjZGJjOGZhYjEwNWZmMmRmZWI0NWIxYTJhZjIwZDEwZmQ3NGExNjNkY2NjNzI1OTFlM2EwOTYwNWNkNmI5MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2OWIzMWEzM2NjODhhZGU3MDEyNTUxODE5ZjgyYThlMDQ3YTc4MWVmYzgyZjdlNjNhYjJhZGZhZDE1YzA2OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2MjU2MDdmMGQ0NDcxNDljZGFjZDAzYjIwNzY4ODlmNzlmMmYwODI2YTRkN2M1OGYzMjA5NzM5MDUyYjkyNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkMThiODg1YWRkNTU5YzEyMjEzZWY2ODg1NmFiY2NiMDVlNzcxYWEwZjIyZjFkOWNmYWZlOTQ1ZDVlNjkwYTQifQ"
+          "version": "repo-lines-v1:sha256:912e7ecc2bf5d2a31516de84c877eeea7f2eabeb82f55f06204ee73bb951f91b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZjkwNzI5ZDM1YTIyN2NkYmI5NWJlNjQwYzcwNmEyOGJmZjdhZmU4ZDViZWE2OTg0N2ZiOTA0OWZlYTZiNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmM2Q0YjdhYjBlMWFlMzc1MjFkYmNiYzBlOGM2ZGFiYzhhMGIwZGM1NzcyOTZkNzg3ZDgwODI0MDAwZTQ4MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1MTJmZmEwOGVjNzM0MzcwYmJlMTE2NTI2YmZmODdlZjJiNzk4MmIxMDFkNGQ0ZjM4MmQzOTg4MmU2NThjOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhYWZlMTFhYWE2NjkzMjg4NGExNjFlMDkwM2Q0NDI3YWQ1YmZjNWU4ZDA5MTIwZGM5NjBiYmJlMTJhNGQ5OTgifQ"
+        },
+        {
+          "resource": "repo://service/main.go#L84-L88",
+          "version": "repo-lines-v1:sha256:a605771aeb74f1cf40f71cb9da5469a454fb355da0467fcfaf73a81d08d71bfd:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzE1ZDY0Zjk3MWIyNGY3MDFkMzRjNzdmMTI1YWQ5M2Q3MGI3YjQwYTAyYzAyMzZiMDQ1MzkzZTI0YmY2YjVmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM3MjgwYWIyZDhiODE0MGQ3MDk3MDViOWRkMWJlMjk3ODljN2Y5NWE3MjRlM2JlZjM1NGUzNDc0ZWNlNDUyMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTBjNDk0NGUzMjAzNzg0YTVlMTNlOTM1ZmQ1OGY0NGZjZjUyNjlhNGVkNzE1NTc1ZGFlNDZhMzExZmIzM2M2ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmYwNjYxN2VlM2M4NDQyMTQzMTUzOTFmODg0YzY5OGY4OWU1MjNjYjU4ZmQyMTQ1ODZkOTc5YzZkYjQyOWYzNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e6f809d93ad479b99f9f3abdd601afd",
+      "statement": "三个部署脚本都不跑仓库测试套件：唯一门禁是构建成功（deploy_service.sh 交叉编译 go build，deploy_console.sh npx ng build 并检查 index.html 存在），既不调用 go test ./... 也不调用 npm run test:ops。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/deploy_console.sh#L24-L29",
+          "version": "repo-lines-v1:sha256:e57441898017317760277ef01d5cc6ad98fc48e95c3fdcf7280912910bac2254:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU4ZjcwZDlmZWM4MDAxYTYxZDNkZmQzZTQzM2JkMmRjNjJkN2JmYjljZGVkZGFhMjM4NTIxNzBjZWM5NjA1ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRmYjhjNTY0MGQ2ZTE5MGUwYWQ1MDkwYjI1NjVlZGMyZTg1NzZmYjViNDMyMjQ0MDkwMjY0OWZiNGRmZmE3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjkzNmQzMmQ2YWZjNDBhNDg4YTRiZThlYmUwYjI5ZDY1ZDViMTVlM2ZhMGYxNWRiODg4MDFiMzJiOGIzZDYzYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDgwYTExOGYwM2EzMzQzYzk1OGQyYzg1M2EwZjYxN2E4ZWM5M2UwYzNkNjkzZmM2YzIzNGMyN2RmMWQ3ZDc4MSJ9"
+        },
+        {
+          "resource": "repo://scripts/deploy_service.sh#L20-L23",
+          "version": "repo-lines-v1:sha256:6fa641dd5cb2f817adb0ae5a3655f165d3a3074729209e5e76a12bb05e25b2b2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZmOTVlYTA5ZjA0ZWYxNDVmZmNkODA3NzYwZTQzZWE2ZTQ5Njc0OTE0YWJlMmQ1NDNmZDJhNjkyMGI4NzJlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE1MDYwYjlhNjllYTUwMDlmZjgzNTZmNTQwNWMwMTNlMDk5YzM5MTg5MGQ0MmFlMTFkNjNjMWY5OTYyNGU3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M3NWQwZDgxY2ZiNzM3MWIyZDRhMzYxZmRjZmUzODJiOTcxYmMwMzRhNjljMTdiMzk1YmY0NDMyYTk0YzViMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDkyZTNmMzUzMjc0ZWI5MmM1ZjgzYTI5OTBhNzgwMThhNTc2MTQ3OGI3NDVkNWQ0YWFkZmZmZjlkNGJiZmM4NCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_eb30cdb7424f427996d86384edacb644",
+      "statement": "deploy_service.sh 生成的 /etc/vault-edit.env 只含 VAULT_KEY 与一份可选白名单（SHARE_MODE、SMB_ADDR/SHARE/PATH/USER/PASS、SFTP_ADDR/SFTP_PATH、PUBLIC_BASE）；LOGIN_FILE、DB_FILE、ROUTERS_FILE、SFTP_USER/SFTP_PASS、SINGBOX_* 等不会从调用环境透传，必须另在管理机上补写。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/deploy_service.sh#L29-L41",
+          "version": "repo-lines-v1:sha256:d203d3889133719dc078f466c1416c3b7d0ec627e25d8f5bf01e1522c06629f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NjdjZTA1NGUwZTcyYzBhMjExOWZmZTJjODJhOGNlM2Q0Nzg5OWZlNGJhMDVjYTcxM2RlNDliNzJhYmFhMWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmYjJjNmVmODk0OWQ5NzU2ZjEzMTVmZTUxYTU5YjllZWM2ODhlOWIxNGFhNTNmODYwMzVlMWNmMDVmNjEwNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmMDZlYjI0NDk3MDQzMjY3MjI3ODgwMTNkZDc5ZGNhNTcxOWQwNzdkMGE4ZjJmYjY3M2E3YTU3ZGM2YTU0NWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_deb914bc25a54f379973236e969c97c7",
+      "statement": "deploy_service.sh 的远端安装：旧二进制先备份为 /usr/local/bin/vault-edit.bak-<ts>，创建 PAGE_DIR 与 STATIC_DIR，装 unit 到 /etc/systemd/system 与 0600 root 属主的 env 文件到 /etc/vault-edit.env，然后 daemon-reload + restart；全部上传物一次 scp 传完（多次连续握手会被 sshd 掐断），sudo 口令经 0600 临时文件喂 sudo -S 而不进 argv。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/deploy_service.sh#L44-L66",
+          "version": "repo-lines-v1:sha256:6ec7af28970cf1f8f0535741b6e0e143c05ce5c6d289ecb48dbf95eded361d0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwZGIyZGI3NDk2YmU0ZGIwMDBkMDhlNzcxOWIyYWMyYTdhOTI2ZmJhNTNjODZkYmE5NDI3ODMxM2U2OWM4YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiY2YyOWFlMjUyMjU1MWRjNjA3Y2MwNmJhNTcyNmYyNzQzNWZmN2ViNjJkOGQ0ZjAwMjVhYmU2NTYwMTcxMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmYjNkZmUyYzA5MDI3MTFjNDVhYjEzOGEwMzUzMTM0ZGQ3YjAyYjM5ZmQ0ZjExZmM2ODQyY2YzNmI0NjMxZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyZmE5OGMwNWZmOGQ4YjUzMzgwYWFjYWJmYjU4Nzg4MmZjMmZkNzQyZmE4ZThiNWNlZTNjOWRiYTZiNjRjYWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a862814bf88a4f7d8eb064b066d44945",
+      "statement": "两个部署脚本都硬编码管理机的 SSH 目标与 9099 探测 URL（无环境变量可改），并对每次 ssh/scp 最多重试 4 次。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/deploy_console.sh#L14-L18",
+          "version": "repo-lines-v1:sha256:4178ca2e11f1f19488d5579bca6308416224317ac9a0789a313485e084aec705:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlhNGI5ZGNkN2I4YzMwOGVhNTU4NWE0MTk2ODBlYzdmMzliNzc3ZjA3NzRiYzQyMWEzYzk4MmY1MDZiYzE3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTlmZDlmZDNhMjdhOWMzMzg4ZTA3MmNhYzNjMDE5YzViNGY0YmYwMDM1M2VhMWJiYjcyY2IwZGFlOGRiZGM3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzBhYmY5Y2YxYTNjZDgzZjU1ZWI4MjY0ZDJhOTUwZDAyNDNkMDY2ZTczYzZiZWZkMDI4NGY4YmRiMGUxMmI2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDlhNjRjNzlkNWE5NTY5MTdlZjNlZTczYjIxOTc0ODU5OWE3MWViYzIxNjVhZThiNDBlNWUyNzVhZTIzNTk1NiJ9"
+        },
+        {
+          "resource": "repo://scripts/deploy_service.sh#L14-L18",
+          "version": "repo-lines-v1:sha256:41545cdb28d94a0c44e55efd8f934d07ee03be21c342dded75fa96cf3bfc391d:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlhNGI5ZGNkN2I4YzMwOGVhNTU4NWE0MTk2ODBlYzdmMzliNzc3ZjA3NzRiYzQyMWEzYzk4MmY1MDZiYzE3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI4NjQ5MmQ4ODZjMDE2OGQwYjYzZWYxZDkwODNhOGEzYWU1MzMzOGUxMTIwZmE3MzFkYTZjOGFmNWE0M2FjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjczN2Q4MDcwODlmNGU2NmY3ZTdiMzdhNDdhZTI1YjUwMzgxYjRhMjMwNTI4MWJkZmFhYjEwZTQ3MWYxYWViZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDZmMTI4ZThjNTU0NTM5MDUyZmJlMzUzMDdlN2RhNjA2Y2RkYjM1ZmQ0YTgxNTg1MjA3MjQxYmU4NjU2ZjU4YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_149bad30c3c94e5082e37439e82690b5",
+      "statement": "docs/deploy.md §3 的通过输出把首次部署前端前 Monaco 返回 404 说成正常，但 deploy_service.sh 实际要求带 key 的 Monaco loader 为 200 才算通过——空白主机上先跑服务脚本会得到失败的检查项。",
+      "evidence": [
+        {
+          "resource": "repo://docs/deploy.md#L133-L140",
+          "version": "repo-lines-v1:sha256:d901592d1f8c41c5002bd5fc3af66cfb52236ea724c4de8cee5051becb9a1665:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZhMTg3ZjI3NjJhZWUwMzUwZjMwOTVlNTc5NzAyNzY5OTBiZWZhMDRkYTM1OTY5MTA4ODNmNGFjNDA4ZjY0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzE2NWM4N2FiNzAxZDI1ODYwYWY2MWE4OGU0N2YyNzU5NzJkOGQyNDdiNzBmNmJhMzc0YWJiMDRlY2JmNzYzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY1MDFhMWQwNWFjZmUwZDZlMDA3YTE5ZDQ3NGFkYjE5NzgzOWE5MmMxM2ZmYjI4NWQ1NTUyNjM1ODdiYTA3NyJ9"
+        },
+        {
+          "resource": "repo://scripts/deploy_service.sh#L83-L83",
+          "version": "repo-lines-v1:sha256:adf68dbc61df4895c852f8939343e9dff16d006d9dcf8f8ed9506a1505f643fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRmNjhkYmM2MWRmNDg5NWM4NTJmODkzOTM0M2U5ZGZmMTZkMDA2ZDlkY2Y4ZjhlZDk1MDZhMTUwNWY2NDNmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRmNjhkYmM2MWRmNDg5NWM4NTJmODkzOTM0M2U5ZGZmMTZkMDA2ZDlkY2Y4ZjhlZDk1MDZhMTUwNWY2NDNmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmFhNWEzMzAyNWY3ZTc3NzJiYWIzMGI0NjA0NDkxMTM1NGEzOWRlNTBkOTJjYTJjODIwMjlkYzc5N2E4YmQ1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmVmNjMxZWNjMDUyNjNlOWU1N2NlNzdiOTNiZmJjZjQ2ZGZkMTgzZjlmZTY3MTdhMTM3NWZlNjg2M2ZjMzc3YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_be9e05effb5948858d0e4ccde8d4aa5a",
+      "statement": "deploy_console.sh 的校验随 VAULT_KEY 分流：不带 key 时断言未登录 Monaco loader 302 并提示已跳过带鉴权检查；带 key 时断言 /edit/ 200、Monaco loader 200、/rule-set/rs-tg.json 200 以及从线上 /edit/ HTML 抓出的 main-*.js 200（抓不到即判失败）。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/deploy_console.sh#L108-L121",
+          "version": "repo-lines-v1:sha256:25832c48484cda5f650c083b6d2166a5e4293c452d001c0ecbea779127e00486:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhMjZhYjc2MDc3ZWYwZGMyMWE5MWFhM2QzZjZkY2FhYTNiYmY2ZDkwNDgwNTQ3Mjc3MzQxODQ4NDliNTEzNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhMjA4ZjVlMTg5MTQ1ZjhhODBkZjY3YzJhY2E0OGVkZGUwMmNiNWExOTQ0NTYyZGFjYmNhZTBjZmFlYzFiNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjZDMwMmMwYWI0OWE1Y2Q3OTAzZjI1OGRiYzUyMGE1NmM0NzhjNmM2ZTgzOTBjYThiYzQ2ZGQ0Y2FmMGNhY2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_db49d6e0c19f4367ab7536b83c429f65",
+      "statement": "deploy_console.sh 用远端 STATIC_DIR/monaco/VERSION 与脚本内 MONACO_VERSION（0.57.0）比对决定是否上传 Monaco：相同则跳过，不同则整份 min/vs 上传并把旧的 vs 改名 vs.bak-<ts>，上传后写入新的 VERSION 文件。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/deploy_console.sh#L31-L55",
+          "version": "repo-lines-v1:sha256:b0876883b7f5eee5a96b9638285339c4012d75750450b018e40e3ae5c6bc050e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZmM2OWVhZmU2MmQ1Nzc3ZDA0OWVhNmU2YWYxYWM4NDdkZGY4YzliMjA2MjM2NTk5YTg5MjUwYTVkY2QwZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1ZjAxMDQ0NjU3ODAyYTIxNGRmODBlZDc4M2Q4Y2VlM2NiNTFiYmEyYTliYjhjMzBhOGU3OTU2OWZiYWQxM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkMmM5YjhkNWE0ZDFhY2EwZGRiYmRiNTNlYzU2ZDgyN2QzODlhOWNhYzBhYTk4ZDY3M2NiYjVjODc2ZDdiZGMifQ"
+        },
+        {
+          "resource": "repo://scripts/deploy_console.sh#L72-L78",
+          "version": "repo-lines-v1:sha256:7d17596b24c8da024ef714f03c71a30e9d981dabc3adbdda1cedbf0072db2348:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQwOTAyMGIxZWNjYTgxMDM2Y2UxZjcxYTFmNzI0ZTg5NmJmM2IyZjA0NGE4MDYyNjA0Zjk1YTIwOTdjODJmYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc2OWQyMzdjZDQyMGI5ZDM4Yjk4MWEwYTRmNjc3MDE5MGE0YTgzZGNhMWZlNTZjNGY1YmExZTJjYmMwZWY3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWMwZTA4OWJmN2NlYjc4MWQzM2RlNGY2MDkxZGY5NmM0ZjZmN2QwZDI5MjMwZTVkYmJiOWFjYmI5N2MyYjJiOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTAyMTFlZWE2Nzg2ZTYzMTI0MWZiNDFmMjcxMDQ5MTY5MjBlZTQyZDA1NmVmODA4YjM2ZjgwZTZlYmJkNTJhYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b11adbcc7e534d739db001a87eb57ca0",
+      "statement": "deploy_console.sh 第 31 行把 $MONACO_VERSION 直接贴在全角括号前且脚本开了 set -u，macOS 自带 bash 3.2 在 UTF-8 locale 下会把全角括号首字节吸进变量名而中止（发生在任何上传之前，线上不受影响）；规避方式是 LC_ALL=C LANG=C 前缀，根治（改成 ${MONACO_VERSION}）仍待改。",
+      "evidence": [
+        {
+          "resource": "repo://docs/runbook.md#L310-L310",
+          "version": "repo-lines-v1:sha256:e061f9c22a76570548d80a4a96b8f4d954836d7e14b28cdc1d0af61d97af56b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA2MWY5YzIyYTc2NTcwNTQ4ZDgwYTRhOTZiOGY0ZDk1NDgzNmQ3ZTE0YjI4Y2RjMWQwYWY2MWQ5N2FmNTZiOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA2MWY5YzIyYTc2NTcwNTQ4ZDgwYTRhOTZiOGY0ZDk1NDgzNmQ3ZTE0YjI4Y2RjMWQwYWY2MWQ5N2FmNTZiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTA1NDE2MGY0NzE4ZTMwZTJmOTE1ZjhkMjNiMWNjZmM5MGE3Y2JiZjI4MzBkNWMyYmUwMzYwMTQzYWRlNmM0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI5ZDAzNTM4YTE1MTY0YTRlNWE1NzIzMDA4ZWVjMWZhNzc5ODllNGEwOTYwZjQxNjY5NDYxZmRmYzYzYzE4ZSJ9"
+        },
+        {
+          "resource": "repo://scripts/deploy_console.sh#L31-L31",
+          "version": "repo-lines-v1:sha256:a9fc69eafe62d5777d049ea6e6af1ac847ddf8c9b206236599a89250a5dcd0e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlmYzY5ZWFmZTYyZDU3NzdkMDQ5ZWE2ZTZhZjFhYzg0N2RkZjhjOWIyMDYyMzY1OTlhODkyNTBhNWRjZDBlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlmYzY5ZWFmZTYyZDU3NzdkMDQ5ZWE2ZTZhZjFhYzg0N2RkZjhjOWIyMDYyMzY1OTlhODkyNTBhNWRjZDBlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjVmMDEwNDQ2NTc4MDJhMjE0ZGY4MGVkNzgzZDhjZWUzY2I1MWJiYTJhOWJiOGMzMGE4ZTc5NTY5ZmJhZDEzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDIzMDc1NTg3ZmZjNzQ5ZGExYWE3YzQ2NDZjMTQxODM0NzU1YTAzNDIxOTljZmQ4YTQ2ZGMxZDBmYjE2NzMwNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_54562e5a0d974c509098ed89c2e76494",
+      "statement": "deploy_web.sh 把 web/index.html 拷到 NAS_DST（默认 /Volumes/HddShare/WebEdit）——即开发机上挂载的 SMB 共享，不经 SSH、无构建与鉴权门；挂载点缺失直接退出，拷完带时间戳参数探测公网首页并提示 NAS nginx 约 1 分钟的句柄缓存。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/deploy_web.sh#L1-L10",
+          "version": "repo-lines-v1:sha256:6c3c0b8e34fcc12509e39b76381b121b1345d15d08c71e6d58121c8adf42dad7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NzVmOTI4NTQ2YWVlNzg1NWNiMWRiOWFmYzhhYjNmMWE4YTM0ZDQzZGU1YmJkNjJmNzA3NmQ3YmE5ZjM5MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNDA2Y2U1YmRhZmE2MWEwMzIxY2RjNGFhNjc3ODE3M2ZmOTczOWRkMGVjY2FiMTZiZGNlYjBlZGFmOGQyN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_68eeaddd648645bd87ccb9322260e69c",
+      "statement": "install_openwrt_singbox.sh 的输入与门禁：ROUTER 必填，ROUTER_PW 可空（走公钥）、ROUTER_USER 默认 root、PORT 默认 22、SINGBOX_VERSION 默认 1.14.4、RULES_BASE 默认占位规则前缀、可选 CONFIG_JSON 与 GH_PROXY；架构只接受映射到 amd64/arm64/armv7 的三种，非 OpenWrt 只告警（init 按 procd 写），/opt 剩余空间必须 ≥60000KB，下载的 -musl 包要能通过 tar tzf 否则删缓存退出。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/install_openwrt_singbox.sh#L19-L26",
+          "version": "repo-lines-v1:sha256:3d55170dd12a5b76a0ebfabaf3e86bacc085096b292b160e1ce5d4d6936ae005:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzNmYWEwNjE4NDJhMDE1MWY3OGFhYTdhYWQ0NDM1ZWZiNmJmZWRhMmFhODBlMmJiZDI2MDgzMTcwNjAxNWQyZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFmOTFjOGYxZWE2MmMyMTQ5NjEwMjgyMjRjNTk5YzU1MTY5OThmMmQ5NjU5MjgxNTVlODdkMmFjZGMzN2E1MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTMyMjU4ZjMxMzk5NmI3YTkxNGM3NDY3NzkwMWM2YWY5OThhYTEzMzRhOTBmNTkzNzAxOGVmZDZiNjNiMmI5OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTUyZGFkOGNmZGY2ODhjMjU2MzIxZGU4NTExMjkxODk1YjcxMmNlMDUzNmE3ZDE5MWFhNGU4Y2VkODE1NjY4OSJ9"
+        },
+        {
+          "resource": "repo://scripts/install_openwrt_singbox.sh#L36-L70",
+          "version": "repo-lines-v1:sha256:dc041e24068557bd243cd8c067538860a3df9ded2273cdd3cb8f32d747771003:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkMjkwN2Q4YjUxZmUwYTJmMmQ1NzVhYTI1YmM0YTg1ZGJmM2IxNjhjZWZhMDMzYzk1NjcyZTc0MjM5ZDY4NDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZWQ2ODI0NWI4YTljNGI2MjM4NTlhNzljODEyODU1NDkxYjQyNmYyYjNlYzk2NGI3ZDY2MWY2NjgyNTMxMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxODNiMzdlMjBlMjRiZGM2OWIxOWUyYmFlNjkyMjY1YWM2NmI4NDBmZmE4YzZlZjJmNWM1MDRjYWQ1NGYwZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzZmIyZjg1NzZiZDk0OGZiMDFhZTBjODdmMDc3ODc4ZTAzZmYyN2U3NGU2ODVhMTc4OTI2OTQyY2Y1YWZhOGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_27fa82f37be1465688b2a231d3fa3c68",
+      "statement": "路由安装布局与服务端 /router/* 默认路径完全一致（/opt/sing-box/sing-box、/etc/init.d/sing-box procd respawn、/etc/sing-box/config.json 0600、clash_api 9090），升级时旧二进制备份为 sing-box.bak-<ts> 且已存在的 config.json 不覆盖（新配置落到 config.json.new）；装完自检进程存活、版本可执行、sing-box check 通过、9090 监听、/etc/rc.d/S99sing-box 已启用；内置模板含 CHANGE_ME secret、占位页面来源 + access_control_allow_private_network 与两个 RULES_BASE 下的远程二进制桶。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/install_openwrt_singbox.sh#L105-L146",
+          "version": "repo-lines-v1:sha256:ba9d0df52f53b892ef5729895844577b4faf48827bbeb6d734fcd113ea88abeb:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkZjQ0ZDA2NTk1YjM1YTZhMjYzMTk1NjAzNzE2ZDdkMTMxMDdjYzM2NTdjOTRiMzVkMGJmMDAwMDgwMjUzNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyMTRhZjljMjk4MGJkYTQyNzdjY2IzMjIxN2I3NjZiYWRiMWQyZmJjZmE0YWQ5MjExYTRhNTFlYjMyMDMxM2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4OGQyZDFjMzM3OTQyZDQyMTE0N2E0OWRlNGExM2ZhNDEzNDk0MWMyNDQ4MmYzM2MxNjZkNzZhODA5M2UwMmIifQ"
+        },
+        {
+          "resource": "repo://scripts/install_openwrt_singbox.sh#L151-L188",
+          "version": "repo-lines-v1:sha256:adfc4e1224c52f39c45bd368d29cb47df8343b31ef895f1027e393da4c54dde6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5OThkZTRkZjIxNzY2NmM5MmM4YTI3NTQ4ZjIwMDRlMzY5YzI5NDlhOTM5NzI5MjhiOWNjMGY3ZDEyODNjNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2NjczZGQyZTY0YWQ3Y2JjZjVmMzk0YzEyMjBjYjg2M2I2MTVkZmY2YjNlY2ZiNjA2MjhjMjViM2JiNmQ1MTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3ZWQ4OThkNzYxNDMyMTc0NjE0MmRiYWYxZDkzYTJkOTU0NzI3OTg4NzZlOTA2NjI1YmM4ZTAxMmM0YzczMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MmJhYjZlZDExNGNkNDA0NjQ2Y2JjYWMyYWM2NGFjMGU3M2Q1NjNhMjA4Mjk1OTIyZmYyNTBhZjUwZjIyOWMifQ"
+        },
+        {
+          "resource": "repo://scripts/install_openwrt_singbox.sh#L193-L204",
+          "version": "repo-lines-v1:sha256:c4bf2907ae09167976bf52c7e3fe4eb02ab853f874d9578c536ab4c45cf5adcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlYjJkZDlkOTlmNWYyOTg0ZWRhZDljNThhYTMwNDhiNWJhZWE4YmEwNjg5MjBhNTE1MDIxMDQ5ZDFmMDk4MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjN2M5NTNmZTVlZTNkMDFjOTFhYmQwZmU1NDMyN2RiZmRiOTc4MTBkNTE5YTJlZjc3ZWY2ZmVhYTA3ZjYwOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkZmMwMTZhZGJkMjVkZjBjMmEzY2U0YjA5YjA3MGY4NDU4YWIxNjAwMzJjMGM5Y2Q5MWM3ODI3YmI2NDYxNzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9505949aa0464b36a475474cbc33f239",
+      "statement": "Dockerfile 用多阶段构建把 Go 服务、Angular 管理台（ng build --base-href=/edit/）、Monaco min/vs 与按 SINGBOX_VERSION（默认 1.14.4，必须 ≤ 路由侧版本）下载的 sing-box 打成一个 Alpine 镜像，sing-box 必须取 -musl 变体（glibc 构建在 musl 上无法运行）；运行时非 root 用户 vault，声明 /var/lib/vault-edit 与 rule-set 两个卷，暴露 9099/9098，HEALTHCHECK 每 30s 请求 127.0.0.1:9099/health。",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L76-L94",
+          "version": "repo-lines-v1:sha256:6efef116c38a46b98319338b31213d3492ad5252bbb0e54c56f1999b46f82147:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NjEzZGNjNzYwNjJmODViNzY3ZWI0YzJiYTRiNGYxZjRiNDVkMGI3MDZmYzhkNTNmOTRhZTZhNzBlZDVkOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMzAwMzNkYmQzNjIwZWYwMGEzNDdlZThkMjI1Y2ZkMjY1MzJkYzM5YTMxNzk4ODBlZjBlMGQ5ZTE5OWVkNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3YTU2ZmY5MzBmYjVkYzllOGNlMjRhOTY1OTI2NTZmYzA0NTBjMDgyMmM4MmNkMjFhYzYyZWFhOTA2MjExOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://Dockerfile#L8-L70",
+          "version": "repo-lines-v1:sha256:f58665a79011eb82f52a625ca0a32af1822299921adfc71cb10b031aaae6a198:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwOTk3MGViMDBmOGE2ZjZiYjFjYWY5ZjQ3NTlmNDkyMjc4ZTZiOTE4ZTg1OGU5YzliMTNiNTAzYzIyZDdjMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTgwNjBkMjUyZWM4NDM3ZjJhYTY2MjBkZjZjNjcxZTRiZjYxMDAzNmFiOWMyY2QyNGNiMzg5NmY1MzJlYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2Nzk1ZTdkMzBiOTFlYTRmY2I5OTA0ZGM4NzI0YmE0OTJiY2U5N2RjODg5ZGFhYWIxMzVmMGUzMTMxM2ZmMDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViM2Y3YTc3NDY0ZTIyMTJkMWZjZjBhZmVhYjA5NmRmOWViOGY5YjVhMTEzNTRkMjk3YzhjOGM1ZTQxNDk1YTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5f1ce60d17ef44e48fb4f570d1ec3b69",
+      "statement": "容器里 /etc 不可写，因此 .env 必须把 LOGIN_FILE（以及 DB_FILE、ROUTERS_FILE）指到 /var/lib/vault-edit 卷；否则服务照常启动但 loadLogin() 退回内存默认口令 + 随机会话密钥，每次容器重启都会踢掉所有已登录浏览器且口令恒为默认值。容器路径未被生产验证，现网是裸机部署。",
+      "evidence": [
+        {
+          "resource": "repo://.env.example#L12-L14",
+          "version": "repo-lines-v1:sha256:12c19a6b26e5953fa51b9278b698f43bc05c93ee52871cdc3c636a93c72bb3ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY2Njc2YzliZGFiYmMzZTRmMjE0NjVlNWI1MDE1N2Q5NTkxYjI3OTI2YTNkMWJlZWRlZjQ5ZTU3NmZmYzQ3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTRmODZhNjcyNWY1ZThmNzE3MjY3MWY2ZDhlYzZjYjBmYTZjZjdjNTZhYWZjNDgwNjc4ODY0ZDVmZTNiMWFkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzg1YzBhNmU0ZGUxZTQ0NzNlODAyOTY4ODM3ZjM5OGRhMTM5ZDQyNTBiNmRjMmQwYThkZDk1MzU2ZGY2MTBiNCJ9"
+        },
+        {
+          "resource": "repo://docs/deploy.md#L358-L373",
+          "version": "repo-lines-v1:sha256:835cb43c88a621466e0c4187e66a33cf629cd92068ab36e2e02ecdfe3ae14d9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmMjdlYTY4YjAwZTg1ZDYwZTcxNWFkMjBhNDhmN2FjZjZjNWY3ZDBiMjFmYmRiOWY0ODYzNTdhN2I0MDAzYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiZTdjZGY3NzAxNTg0ODVkOTRjNTM0NjU3YzhkOWE3MDg2M2ZiZDI2ZDMxMGI2ZjgxMjY2MTA3NTZiN2QxNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwNzA5ZjhhY2EyOWVkNjkxNGY2M2FkNTZkZDhmYzI0ZWY5Y2FlNzg1MWRhZmQyZGJhODk4Mzg1YWM1YjM2YWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1YmNkYTcwMGZlMDYzNzI4ZDE5ZTFmZTcxYTBhOWE5MzRmOTU3Y2Y2M2U4MjFjMDQzZDQ5ODY4YTZjY2MwNDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7395e647ab9948d6b49dc63437af31b2",
+      "statement": "服务状态默认落在管理机本地：login.json（首次启动按默认口令自动创建，损坏则 fail-closed）、/etc/vault-edit/sbm.db（0600 WAL，DB_FILE 可覆盖）、/var/lib/vault-edit/singbox 版本包缓存（SINGBOX_CACHE 可覆盖），均可由环境变量改路径。",
+      "evidence": [
+        {
+          "resource": "repo://service/db.go#L36-L37",
+          "version": "repo-lines-v1:sha256:ef2b222ef4263f747e7b6bcaa8991814278c462346934263436b7515f4904141:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODc0NzA2YTVlNDJmMGEwNTMzYTEwMmNmN2U0YjhiNjVjZWEyMDRhMjY4YmUxZmZjY2E4YmEyNGE4MDczMmE0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTc2MjFiZTVlNGUzMjRmOWRiNDczY2E2YTExZTYwNDk5OWRiZTYyMTFmN2U5ZTlmMWVjYjk2NjI3OWE3YmE4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWI3YThiNjc2OWI5OGE3NjI3NzAzYjk0OWNlMTRkODhlOGE2YmEwNDM5NzkzYTY1ZTZlZTE1YzQ3YmU1MTliYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjJhMDI5YTdmY2YwMjU1NmFhYTk2OThkYzk2MmE4NDhlYWQ1OWI3Y2IyM2U1NmMyNDQyMTZlYjEyZTJmY2M1OCJ9"
+        },
+        {
+          "resource": "repo://service/login.go#L49-L84",
+          "version": "repo-lines-v1:sha256:b037c0325bd672c646f6d91a9da382f9c5b4004f5873a0084122f9fdb720bc16:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlM2VhNThiNWUxMzkwMzVlODU4OGY3YjVjZWFlM2U4YjIyOGZkMDUxMjM5MDZlMzBlMmM0ZWE1MzM2NmFhOWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlOTVjZWMxZjUyZDcwZmVhZGE5NDIwZTA5NTdmN2JiZTZlMTQ1ZjQ0OTY3OWM1ZDg1ZTQ4M2JmMjQxZTJhNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0OTUwNTA3YTg4NWM3NGZhZGJmMjAwNDg2ZmQ0ZmM4ODBkMDRmYzUyOTk2YTBkZDNkNjUyYWZiNDhkZWNjMTUifQ"
+        },
+        {
+          "resource": "repo://service/version_cache.go#L85-L85",
+          "version": "repo-lines-v1:sha256:7bc49a7cc1c89c2bb32927dc2f5744b295d120e8034c6d2af20e800ce5f25233:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JjNDlhN2NjMWM4OWMyYmIzMjkyN2RjMmY1NzQ0YjI5NWQxMjBlODAzNGM2ZDJhZjIwZTgwMGNlNWYyNTIzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2JjNDlhN2NjMWM4OWMyYmIzMjkyN2RjMmY1NzQ0YjI5NWQxMjBlODAzNGM2ZDJhZjIwZTgwMGNlNWYyNTIzMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzFiZjgzNDM1Nzg1YTFlOTU1ZWEzYTZlM2Q5MzNkMDYwNTU1YTkwZGQ5MmYzOThmMTA0M2VjOWExM2JmOGI5MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTcyNTgyMjI4NjI3ZmI4NDk5M2Y4MDExODU4ZDU5MzUzYjY2ZjM1MjU2NDE4ODhmN2UyMTNiOTNlMWI3ZjkyMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d3567660b7d14b8e9ecb274a61684b1d",
+      "statement": "管理台页面来源白名单 allowOrigins 写死在 service/config.go 而非环境变量，换管理台域名或端口必须改源码并重建服务（容器部署时还得重建镜像）。",
+      "evidence": [
+        {
+          "resource": "repo://.env.example#L52-L56",
+          "version": "repo-lines-v1:sha256:fb22105f947a310dcda8419147a1fd7503d71fa8465847be030e690d51d08e9c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUwOGM4NzY4YmMxODM0Mzk4YjYwN2JhMTMyODA2YmE5ZDY1ODY0NTc5NTIyMTFjMDZlMzI5YmY4NWQ4ZjIyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM4ZDhmZjk3Y2EzMjVlOTVkMmU3OTg1N2Q5NTY3NzgxYmVjM2YxZWYzMWIzZGVmNzBhYWRmMmFmZmJkYWQyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjRkYTAwYzIzM2Q0ODIxMzY0M2ExMDk5NTM1YWFmM2Y3ZWIxMGY4YTM2ZDAzZTBjZDlmNDFhMzc0YmRiMDdmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://service/config.go#L20-L27",
+          "version": "repo-lines-v1:sha256:e6e57a7ae034bacf0d4b8ace43688c8d1a72e35a2a8f12394e45f4d587bf0abe:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjliMWJjZTQ0YjY5N2Y0M2QyYTJhMTJiYTBlY2RiY2Y1ODc3Zjg4OGZkMTc0YjgzNDI5M2U5NTY2MTNlNWNiMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDk3MmFmMWY3YjQ2NGViMGFmZGY1NTBkZjU1NjEwZWIwM2RlZWVjZTI5MjdiZmZhNDY1NDQ4NTNkYjk3MDJlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmJiMWE3MjQ0YjViODA0MmYxYWFkMzkzMDNhZTY5NWQ2ZDAxZGFiNjNiYTllMjFiOGVjZmE2ZjNlYzg3MTExNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDE0NGYyZTUwMTliZWRiODAyM2JmMmY4ZjY4ZjkxM2YzYzg5ZmMxY2E4NWMzOTg5ZWFiMmYwNTg2ZDYwNDhjOCJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-28T02:27:04.334Z"
+    "at": "2027-01-01T21:09:02.460Z"
   }
 }

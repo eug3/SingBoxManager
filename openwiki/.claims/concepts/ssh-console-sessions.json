@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:daab4b20fe386b727833c571e4b8d11e3492420c5b3ea1d3626bd8dfce5cf888",
+  "claims": [
+    {
+      "id": "claim_df4fea14987d435599efe6b86ca95cf3",
+      "statement": "The browser SSH console only connects to targets built by sshTargets() from the routers credential table (router:<host>) and the VPS ledger (vps:<host>); POST /ssh/open resolves the target id through findSshTarget and rejects anything else with 400 before any SSH connection, so the admin host cannot be turned into an SSH jump box.",
+      "evidence": [
+        {
+          "resource": "repo://service/ssh_console.go#L306-L332",
+          "version": "repo-lines-v1:sha256:fdb2214105d6ce5dcc6efe1656ee474151a3b65f6f86c7cbac400f1c94b72fee:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzMjQzOWQzODZmNGI4NWFjZTVkNjRhYzczNGUxODRmYWU1ZDk1Mzc0NjZjMzQzYWE1OWZlNjRhNDczMjA5NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlNzc3NWVkOTk2NDZjYjdjMTY5NDM5MDQzZWQ2ZWRlYjE5YjljMTBkMDlmOTJhMmRlYWRkYTM1NDdhZDk3YzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjZTFiMDJlNWQxNmJmNjc3ZWE1MzIyZjliY2VlM2EwNWZmMmY5Yjg0ZjNjYzkzOTQzOTExYzhmMmE4NDEwOGQifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L46-L80",
+          "version": "repo-lines-v1:sha256:11fc1b4ef664039cf8b37be9cecb58be3af4cee054636991042298446237ad95:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3NDUwZDMwN2VjOWUwZTI4NjBlY2UzOWNkZTdhMGQ3NDYzZjI3ZjBmZDEyNGRkZjc2Y2Q5N2Q4Mzk3NDM5NDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmODIxNTVkYTAyOTNkOWMxMWNkODM3ZWZiNzA1ODljN2YzYzRkZDY3YjRmMDRmMTZkMWUzZWNhZTM1N2ZjZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxMTAwMjA5ODllYTA1ODQ1ZTVkMjk1NDcyOGRiYThlM2VlYmM2ZjMwMGJkZWY0ZjVhYTI2YmM2Yzk5MjljNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1OGY3YWYyM2Y1Yzk3MzMxYTdlNDE2YmM3NDE5Y2EwZTQ5Yzg5ODg5YThkNzc5MjI4NzNjODYwN2JkMjdjNDUifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console_test.go#L15-L24",
+          "version": "repo-lines-v1:sha256:6c3d363d66e9c6b25f6a2d82419a0232bb1a36ead625c4db5e46592cd5574c1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhOTBlNWU3NWY5MjU1MWZiYTA2NGJhZWVhZmE5NmI3NWZlMDVjY2FmNzk2NmE1NDg1OTZjZDNjNjA5N2MwZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0MDNkNGQwOWY3ZTM1ZmJlMzZkOWU5MmJkMzkzYWU3OTNjNzU5Y2UwMTViNDVkNTY5MDYxYmI3MTNhMGVhZDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjZGUzNWJiYWQ5ZmQ5MTA3MjA0YTZkNmFhN2Y4M2RjMTQ4MTYzOGUyODBkOGMxYWUzNjk2ODQ4Y2ExZjhkOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5YTQ0OGZjMGMzNzk2MzE1MjUwZDhiNDE2ZWVlNmQyMjk1NDMwNDI4MTM5OGUxYWZiYTQxNWE1MTVjODczY2UifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console_test.go#L57-L74",
+          "version": "repo-lines-v1:sha256:bbb9c915ac31853c6cd25479ce1f76eeb6bb8054e21fddbea791abc436a94400:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkY2M5NzVhOGRhYWUzZTRiODg0N2U5MzEzMzA0ZDc0ZjgwOWFiZDQ4ODE0ODMwNmY3NmNiMjQ4NjkyNzk0NmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlMGVlZDNjMzVhYmMxYzdkYWRlMzViY2UyOTkyYjQ4MTUwYTRmNDNkMDQ5MzM4OTVmMjU4OWRiZjZjZTA1ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNGNhNTU4MjM0MWVjZjlkNThmZTk1YjM2MGJhZDYwMmQ5NWU2MmVjZTU2NmE2YjI3OGMwYzMxNTE0NmVkMmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e20f8f3ae0e443fb8a33bd15ec29f176",
+      "statement": "Router credentials can only be written for hosts on the ROUTER_HOSTS whitelist, closing the same arbitrary-target hole from the storage side.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_store.go",
+          "version": "repo-file-v1:sha256:300eac68aba7d4f184c2f482bac4bd91c2a4c134d12c2a671051820e0a72a411"
+        },
+        {
+          "resource": "repo://service/ssh_console_test.go#L57-L74",
+          "version": "repo-lines-v1:sha256:bbb9c915ac31853c6cd25479ce1f76eeb6bb8054e21fddbea791abc436a94400:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkY2M5NzVhOGRhYWUzZTRiODg0N2U5MzEzMzA0ZDc0ZjgwOWFiZDQ4ODE0ODMwNmY3NmNiMjQ4NjkyNzk0NmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlMGVlZDNjMzVhYmMxYzdkYWRlMzViY2UyOTkyYjQ4MTUwYTRmNDNkMDQ5MzM4OTVmMjU4OWRiZjZjZTA1ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNGNhNTU4MjM0MWVjZjlkNThmZTk1YjM2MGJhZDYwMmQ5NWU2MmVjZTU2NmE2YjI3OGMwYzMxNTE0NmVkMmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_390425b6149546438c756498da8d295d",
+      "statement": "Every /ssh/* handler requires sessionOrKeyAuth (login session cookie or X-Vault-Key == VAULT_KEY); because EventSource cannot set headers, GET /ssh/stream is authenticated by the login cookie while the POST calls carry X-Vault-Key.",
+      "evidence": [
+        {
+          "resource": "repo://service/httpx.go#L101-L108",
+          "version": "repo-lines-v1:sha256:72d064415e13eb859b6f6569934f7ffc79bc36705ec93055d2e9242a0d4bacd9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmY0Y2IwZTAwMzRjNmU1NTVhODkwODY0ZjU0ZWQ1NjFhYTAyM2Y2ZDY0ZTIxYjBlNmQ2ZDhjOGJmOWY4MzE1YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTM1YzE2YTRiZTliOWI4MWYyZGRmOTk0N2Q2ZDQ5MTc2ZmRjYTI2ODViZTY5ZjBiNGY0YzgzMDFhNTYwYWYyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjBlOTYzZWMxOWZlMWQ0NWNhZmNlNmI1NTBjYWNlZjJkMmE4NzI1YWEzNzM5NDljMzYxMjQ0NTFmZTM0ZTIwNyJ9"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L295-L345",
+          "version": "repo-lines-v1:sha256:75df5cd5829e15d709d35c11be32f408b3514dad9402865c05e2ebd27ec412bf:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlNjJiZGM4ZWY2ZTZiZmY5NTIwYjYzMDc2NjQ1Y2ZhZjA0MmFkNjA4YjkwNGZlMzNiMjM1MDUxYzViZjBjZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwODA0ODdhYmMxMmExMDg1NmE2NTA0MDE2M2MwNDE0M2M2OWEwNTg1M2E1ZjIxMGE3NjJiZGFhYzM5YjQ4YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyNDk2YmM0NDliYTU0NTRiNTM1ZjQzNGVhNWZjYzQyNTQ5YjlkYWNjZWM2MTE0ZDA2MDZhMWZlNDM5YWI4YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0ZWNjYWE3ZmFjOTliOTZlYTI5ODk0ZWVkZjY5YzU3NzFiZWJlNjkyMjkyMDEzYjFmYTkxYWJjYzIzYTMxNmEifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console_test.go#L37-L55",
+          "version": "repo-lines-v1:sha256:c364e73f4acace505b741102785cd4f564381a264d39bc3cacf211f937e062f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2ZmZiM2E3NjZkZTY4N2E1MTA1NzViYmU0ODliNTFhYmQ3ODg5ODM3MGJiYzJjMDA2NTk3YzE2ZmU2ZjYzNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmM0MzFlN2E1YmYwNTU4NWU3N2U3ZDhjYzFlZjZkZGE3ZTExMzE5Yzk0YzI5MDZkOTFmNGE0ZGZiN2Y0MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlNGM4NTliZDk3OGRjYmQ0ZGRjOWM3MzNhNDYzZTNkY2NlZGQ1MjcxMjIxYzIxZWEyNjdkNDBjOWY4ZDc1YmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliMTNkMTFjZjgzMDM1ZTExOWYyNmFkMDc2MTE3MGE3NmU4ZDFlZWQ0ODg5ODk1ZjFkZGM0NWI3ODdjY2UwNzkifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/ssh.service.ts",
+          "version": "repo-file-v1:sha256:f6abd5e739a0ca5d032f76927dbdefdfb79e7439a0a916f1e32b94a9a4394a1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_618d3aba10f94afb97785f68e1783d92",
+      "statement": "Terminal output is transported as an SSE stream of base64-encoded PTY chunks with a 15-second ping comment and an 'event: end' terminator, while input, resize and close are POST requests; input must be valid base64 and is rejected before any write to the remote.",
+      "evidence": [
+        {
+          "resource": "repo://service/ssh_console.go#L335-L425",
+          "version": "repo-lines-v1:sha256:5ea810d0fa1da4b16ba8f52b072e76c05c71680d6a807fe52199c9b00c9ede0a:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyY2RhMDFkMTkwMTBmZjAwMzAxNjEwZjQ3NDEwNzE3YWM3NWVjNDllYTk4YzRmZDEzMDJkZWNiMWY5YmQ4NTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxZTY4ZWJiZTAyYWQ1NTNiODlkNmFmMjRiZWU5NWMyOTM3MmUzMTRlYmUzY2JjOTM5ZDUyMTdjZTMwOGU0ZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5MDIwNTI4MDlmMjY4NzQ5NWY1Y2RlMTZlZGI0ZWUxMDhkMmFkMjAyMTY1NzAyNWEwMjEzOTg2MzZlYzkwNzYifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console_test.go#L77-L99",
+          "version": "repo-lines-v1:sha256:f4e7a7d41e4ded1d447430a2ef16c3c604e3a2d62ef0d8974b5ae11846d59c39:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ZjUzZjRjZDU4NzhhZjQyMzNkMDQxMWVmZTAxNmEwMmI0YTlkY2E4M2M2NGMyNTcxYTEwZGIyNmJjNWYwZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3NzUwNGMxZGZiOWVjZWFkYzcwZDg4ZTBlYjNlZTRiOWZjY2I5ZTc2ZTIxMDYyNTNhMGQ0N2JkM2ViOTIyOWMifQ"
+        },
+        {
+          "resource": "repo://web/console/src/app/ssh-console.ts",
+          "version": "repo-file-v1:sha256:fa4a7a1b5b5f9d9bab19c56c1db94f48641650b809fd726236c1cbdc3f73bc62"
+        }
+      ]
+    },
+    {
+      "id": "claim_619e2ba0802847a0a10646cefc4b57a1",
+      "statement": "The console frontend keeps a pending queue that sends keystrokes one POST at a time so rapid typing cannot be reordered, and the component embeds xterm with a fit addon plus a resize observer.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/ssh-console.ts",
+          "version": "repo-file-v1:sha256:fa4a7a1b5b5f9d9bab19c56c1db94f48641650b809fd726236c1cbdc3f73bc62"
+        }
+      ]
+    },
+    {
+      "id": "claim_f12f117b43da40a4acd2e22f140f54a8",
+      "statement": "Sessions are held only in an in-memory map guarded by sshSessMu with no persistence or shutdown hook, so a service restart drops all open terminals.",
+      "evidence": [
+        {
+          "resource": "repo://service/ssh_console.go#L148-L152",
+          "version": "repo-lines-v1:sha256:ec81474c12582dbd16218387c929f67d117f549ac4e24fcdb9e296e3a0f856a4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTE0NTZkMzlmNmZhYTEyOGZkZDk3NTc1ZjRkMTAyOTYxYTFkNjI1NjY2NzNkYTRlM2JlOTgwYzAzYTdlOWQzMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTNjOGM4N2U1Nzg0ZjdiYzZkNGE1MmQ1NDlhN2RmNDcwZjkyYTE0Y2JhN2Q3OTE1YjllYWNlYzkzZjY2NTE3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWZmNmY1ZGE2MmI2MzUzMzMzNjFjZGJmZjk0ZTUzNWNlNzM3ODRkZTkyNDg2YmVjMzZhZjcwNGVhYzlmZTIzYSJ9"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L254-L267",
+          "version": "repo-lines-v1:sha256:18cd3faea5b3a8241b6142bf9a32b5614266cc6128867e01c80a0cf0675e98d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkNGI3MzQ1NzdhYzY5ODY3NGFjNGQ0NWU3MDk4NWM1N2Q4ODI0NGQ4ZmEzMmJkZWVjMjA5MWYwMzM5MWJkYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjMDNjOGM5ZjQxNTdlNzcyZDdkNTAzM2E5M2Y0YjU5OGQwZjQ3YmI3Y2ExNzZiZWIwYWNiYWUxYjE0NmQ0ZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4MDJiMWExOTk5MjNhZGYwZDVlODJjNDA3OGUxZjg2MmZkNTRkYzQxZDE2Y2E1OGQ0YjBmMGEwZDlhZTA3MDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_aff48af05d9742d2bd5faf84fcd34874",
+      "statement": "Session limits are 8 concurrent sessions, a 15-minute idle timeout and an 8-hour maximum lifetime; the cap is checked before dialling and re-checked under the lock after the PTY is established, and sshJanitor (started as a goroutine in main) reaps sessions every minute.",
+      "evidence": [
+        {
+          "resource": "repo://service/main.go#L99-L99",
+          "version": "repo-lines-v1:sha256:e0fbee11d8758b4c28d8104a664c59b28540ef92777397151e51c78cf311ed5e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBmYmVlMTFkODc1OGI0YzI4ZDgxMDRhNjY0YzU5YjI4NTQwZWY5Mjc3NzM5NzE1MWU1MWM3OGNmMzExZWQ1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBmYmVlMTFkODc1OGI0YzI4ZDgxMDRhNjY0YzU5YjI4NTQwZWY5Mjc3NzM5NzE1MWU1MWM3OGNmMzExZWQ1ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGMzMDJlZTUyMGU0ZTRjYmRkOTc3NjllYjllMTljNTRkNjY0NjA5MGRmYzY5MzU5ZGY3ZjBmZGMzYTZlZDM5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTk3OGQ2OGU3YjQwMDE2ZGM0NjM1ZTViYzkyOTk2NTgxZjBlNmY2ZTgzNzE3MjNmN2YzMjVjN2NhYWYzOTNlMiJ9"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L156-L245",
+          "version": "repo-lines-v1:sha256:ecd87b34922be3d36f21889ddb74860132784278f820b440cef7f4dec73b8646:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhNjc3ZTkwN2MwMjdjOTRjZTRjOWE1NzUzMmVmMDk1ZDJiYTcyMDQ2NmIwZjE1YjJkYWM3MGRhMWE0ZjdlZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZGQ0ZDUyMTE4MzA4OTY5YjIyZjM5NDFhNzI2Zjk2Mjg0ZDJiNDFkYjEwYjUwYTQ1ZTA2NjM5Njk2ZmM5YmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmZjZmNWRhNjJiNjM1MzMzMzYxY2RiZmY5NGU1MzVjZTczNzg0ZGU5MjQ4NmJlYzM2YWY3MDRlYWM5ZmUyM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2ODNmZWQ3YjJiZjk1ZjExMDJjNTM3ZjhiZmVlODAyZjc3MTAzY2IzNzAyMWRjMTcwM2IyNzY1NGRkZWVmMzIifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L269-L290",
+          "version": "repo-lines-v1:sha256:b515f07a748cc8878fb346192ec964735caeceb3d0a0be37f5436b6f2c7d5078:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNTFjZTMyZjY5MzkwYWYwYTgxMGFmYjMwMjRhZDkxYTlkYzFiMzUzNTJlOWQ4MjYxZmY2MGU3MmVmZjU0NDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhOThhM2M0ZjUxNzY3M2EzMTg1ZTY4Nzg4OWJjMmU0Y2U3NmU3YTI1NzVkZDI4ZjU3YmY4Y2M2OWQxZjBhY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjZTE5ZTg0YWFiMDI2NmM4NmRkZmE0YWZmYTFhMzA2OWI4ZGQ2NzZlZTVjNDA5NDFjMDMyY2MyZWE1NGVhOWUifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L29-L33",
+          "version": "repo-lines-v1:sha256:f579fdcd7a05e00762cc18a32b99cb24481a71dcd7dff05c67477781f29f786c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDBkOTg2YjBkZjdlOWM0N2FhNzgyYjA2NjA5NDY5YmM4ZWVjYTQ3NjEyYjgzOGNmODI5ZGRhNGJjZGRkMzMyOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2M2NzAxYzAyZDhhNGUxODk5YTA5YmZmY2EyZDQyN2ViNjY2Njc3OWFlMjUxZTU0NmY4YTRjYTRiODk0YjlhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWNmYjdiMWJhNGZiMWI3MjY0ZmM0NDk0OGZmOWI1YzY2OTA0NGVkMGVhNzA5MWM4YTg3YjUxOGZhYmU5ODNlYiJ9"
+        },
+        {
+          "resource": "repo://service/ssh_console_test.go#L101-L152",
+          "version": "repo-lines-v1:sha256:a580f0aed0fec7b54889b9dfbcfab0133e67b8645bd4477c9df2b0adfb7f5c2c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliOTk4NzQ5ZDA1OWY3MTAxNTQzOTc1NDNhMjk5OTY5YjE4ODczMjA1MTgzMWM2NGJhZDYzZmJmOGZjNjIxMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczMDJhMWE2MGZlNGI3NWU3ZDVmNTUxOWRlNjRlYjA4YTBhZjYyMGVkZmMzZThiNzU0MmNjNTY2MDhhMjY4OTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8761559984f849da8d9a75533e4157bc",
+      "statement": "Idle tracking is touched on output chunk delivery, input write and resize, so the idle timeout measures absence of traffic in both directions rather than absence of keystrokes.",
+      "evidence": [
+        {
+          "resource": "repo://service/ssh_console.go#L120-L130",
+          "version": "repo-lines-v1:sha256:9f3d7348160a58ebfd5259ac2606a87a7ed51f9452d7b9d401a6007736595eca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlMzA5Mjg4N2FhNDIwZDU1YWZiYjNlYzViYmExNTM4ZGJjNWRmNmI5OGIyNDhkZGU4M2E3NjdlNDI0NmYzMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzYTM4OWJkZTI3MDllODM4ZGRmMzRkOWQ5M2UxODA1MTYwNWYwN2MzMjE2NjgxYTlhZmRmN2E5ODIzOGM0YWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5NWE4OWI0ZTk3YzEwM2UyYmJmYTQ0NzJlNzQzYWM5NTM4OTExYjVmNjZjYjZmMzU1ZmRjYjU0ZDNmZWQ1OWUifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L352-L372",
+          "version": "repo-lines-v1:sha256:cbb8e24a242ca092fa04f21fb130c4df75535f4e85feb54f16e84c9880ef9336:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTU3MGYwYzM4M2IyY2U2MDIyZmUxNWViMzMyNGZhZDUxNmQyYjQxYzk0YmU4ZTY0YjNmNmU5YWFlYTY1MDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3MzhiYmQxMDExMDNjNDc1NzdhMGZiYTk0N2FjNTFiYjk1Y2YzODI5YjE1NTgwZjNiYTliMmEwYjYzMTEzY2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwMjk4YWZkOWZhOTQ1MGUwNzY3ZjVkOTE3ZmExNzBiOTFhMTlmNzkxYjcyYzIyMThjZTljNjViM2IwMTliYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzODJhNmRkZDY3OGVjZWRjOWEwNDBhNzZlYzc0NGMyYmViNWE2YWIwZmVlMzExMjE4NTY0ODZkYjEzZjk3YjMifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L386-L458",
+          "version": "repo-lines-v1:sha256:078e76bb1501f8af9768f680630689aa9429c7b18b05af4e2cee5d3f0420bb36:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlNTlhZTlhNmJjMDg1N2E4MTc4OGRjODhiOWFkNGRmNjRjMjNhNzFiNDM0MzAwOGM5YWU5NDUxM2RhMTgwYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5YmRiNGVmYTUxMzQzMDYyMmZiZWExMDk0ZjE2NjE5OGZiYTk5YmU1N2Y4OGMwMThkZDhiNGFlNjZlZDRhNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhYzYzOTkyZWM3ZDMzMTNmMGRmMDY5OTg4NTEwNjcxZjhhNjgwNTA5MmYwNGJiZjVlNDJiMzdmMmZmYTFjMzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_038c5265a2294999a654f83e0a7e9c4a",
+      "statement": "dropping a session is idempotent and closes the done channel, stdin, the SSH session and the client in that order; a dropped browser SSE connection leaves the session in place for the janitor to reap instead of closing it immediately.",
+      "evidence": [
+        {
+          "resource": "repo://service/ssh_console.go#L133-L147",
+          "version": "repo-lines-v1:sha256:a5cbc235020102f8d2f6538f9aae9d769e6a61d9cafe01f9b713552807be4000:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MTg3NDUwNzRmMGI4MDVkYWQ1NzRhYWQ0ZWFmNmYxOWZjMDA1MTNiNDNjMjZlNzM0Mjk1MjJmZWZiYzM1YjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzOWIzYmM4YjUwZTBmNWQ1MjliNzllYzQ0MmZiNDcxZmUzOWZiMDE0NDMzYTY1NGUyOTljOWEwZWY5MGJlOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2OGFjYWZiNDBjNjQ3NWNhNzU3MjRkZGZhMDMwMjViZDc2YzY5MzhkZTRlYzFkYzcyNjkwODcwNzIzNjFkYzcifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L259-L267",
+          "version": "repo-lines-v1:sha256:499004ef5aeba7730efba0659478ae1169f12c050872bc519d968199080fadf6:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmU1MjYxOGU3ZTcwMTc3NTFlZGY4OWQ4MzcyZGFmYmFkYzZlM2E0YTRmZjg2MDgxMzAzZGU2NTRiZWUyZTNiMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmVmZDRkZWQ2MmIwMTlkMGI4ZDI3MDI4NTgyNmE4NTQxNWM5ZTY4NDRiNTQ1M2RmNDEzYTljZjk3MDI0N2FlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODgwMmIxYTE5OTkyM2FkZjBkNWU4MmM0MDc4ZTFmODYyZmQ1NGRjNDFkMTZjYTU4ZDRiMGYwYTBkOWFlMDcwMiJ9"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L375-L385",
+          "version": "repo-lines-v1:sha256:3dc9ff76a59fe5122d0593fc696b6e3ed757ba1664c7ca6ca137b0e4cdaa7d4b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwNGY3NmFkOTFlYjBkMjcxOGI5ZTQ4YTE4ZWY2MTNlNmJkMzZkYjQyN2I3ZDczMTJlMGViZTdmMmJhZTJmZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlMGZiMDUwMjIxNzc2OWM2MzUyMGIyM2Y0YzlmYWQ3ZDRhYzg1NDk3MzMzMTExN2NhY2I4N2UyY2YxNDUyM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkMzYzMWMzZWRmNjY4N2JjNmY3NzkyN2VkYjY0MTkxODQ4ZjUwYmJiMDFhZjY5OGI1MTlhMDQ2NTU2NjMxZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhZTk1OWEwNDVhYWVjOTJjMDcyNzBiNmQwZjM4MGNjNWFlZmVkYjllNTQ3MTk3MGE1NTVlOGMyYzljZDY3ZTUifQ"
+        },
+        {
+          "resource": "repo://service/ssh_console_test.go#L124-L152",
+          "version": "repo-lines-v1:sha256:942b3d995857db039270d7d2cd62c3c1b57c9aa38b4b189a3ce2fe6b56b5aae2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4MGU3ZTYyM2EwM2E0ZWFhMWJjZDAyYjk4YTBhM2Q4OGRiNTNhZGIwYmQ5N2Q5YWNiMmY2MjFjNGM5MDJlZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_01d92f3a33dc4037af331191b5c29876",
+      "statement": "SSH passwords never reach the browser: sshTarget carries only id/kind/name/host/user/port, targetCred re-reads the secret server-side from the routers table or the VPS ledger when a session opens, and a vps:* target with an empty password is refused as an unverified row.",
+      "evidence": [
+        {
+          "resource": "repo://service/ssh_console.go#L170-L178",
+          "version": "repo-lines-v1:sha256:2caecb01c0329e82273ffa5395f6fd08c6bf6a4b67984fc7028fff116d71d30f:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA4MDQ4N2FiYzEyYTEwODU2YTY1MDQwMTYzYzA0MTQzYzY5YTA1ODUzYTVmMjEwYTc2MmJkYWFjMzliNDhjNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUxYjQ5ZGM3MmY2MzI2M2RjNGY4MWRkMjFkZjNlZGJmZTY1ZTk2NWU3YWYyOGM0Mzg4YWYyNzQ1OGVlNjBjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmEyMzg0MTVlNWYwZDY3MWU2ZjE0NjQzYzA4MjlmOTFhNmYxYjdhODcyNzYzZmViYWFmNGQ3NmQ4MjgzNGQ1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzQ2NjM1MmY1MWY5NTdlMjUzYWUyYzFkNzk0OTA2OTExODRjOTlmODBiNzJiOGJmYTY3NDFjZTRiZDI3ZDIwZSJ9"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L36-L43",
+          "version": "repo-lines-v1:sha256:4bbf7fd12c0d83494441e682e06e59078b957589b353d9236ef0aa507205fbd8:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjhmN2M3MTNmNWIyOWRmMzI4MDk2NTljOTQ2MjEyNTkxODliMmEwNTg5ZWI2ODRiYzM4Y2IyMmE2YmVlZWZiZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTZiNzAxM2UwMDU3MzAyNmY3MmE5NWZjMDQyMjllMjUxNmU0MzI2YTE1NTM2NTc5YjVkZjM1MjU5YTRhM2U4MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTlmOWM5NDEyZjc1MDQwOWNhMTkzNjA3MmY1OWQ1OGFjMjBhZjI4NDUzYmZiZTRjOWE5OTZkOGYxMjU2MjYwMSJ9"
+        },
+        {
+          "resource": "repo://service/ssh_console.go#L84-L97",
+          "version": "repo-lines-v1:sha256:a07cc04623e54a1a4e739f3141ffc0b4830c48dce07728524ca18beda5d243bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwZGJhZjNkZjU1NjkzM2IwMTE5NTA3NmVkNmMyMjlhYzMzMTIzYjVjZGIwZmEwYWM1MGRlYWU4MDAyOGU1YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1OGY3YWYyM2Y1Yzk3MzMxYTdlNDE2YmM3NDE5Y2EwZTQ5Yzg5ODg5YThkNzc5MjI4NzNjODYwN2JkMjdjNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0OTU3N2Q0NTk1YWMzZDI2ZDkzNGZjNDlmNTI1ZTM5MmNmY2JhMTA4OTE4NWVjOGFjNWRmNmE3ZTc1ZTAxMmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a848bad382cd4c468f45e38c5bf99201",
+      "statement": "The console credential dialog never echoes a stored password, pre-fills only user and port, and clears the password from page memory as soon as the credentials save request resolves.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/ssh-cred-dialog.ts",
+          "version": "repo-file-v1:sha256:aa1049e6967b18bb41e9a98e8bafd1ae2dc8a34c2c2a306874b99536af81df8e"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e26cb1e606244999dea93462129b50d",
+      "statement": "sshDialPreferIPv4 dials tcp4 first and falls back to tcp6 only on a non-auth failure, because on the admin host IPv6 traffic can be routed into the router's sing-box TUN and get an immediate RST; an auth error aborts immediately without replaying the password over the other address family, and both-family failures keep both reasons.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L44-L49",
+          "version": "repo-lines-v1:sha256:c7ab1a603f96cf613267c5e2a5f4df068b65e6ca78c1b6851c6e327032653531:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjcyZjI2ZDIwNmE3YzlmOGYxODkxOGRkNjIzNDdkZjI0MmQ4NDQzZWFjMzA2ZDgwOWJlNjcxZWZkN2Q3ZTdmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzEyNWVkNmFiNzZmYWNmMzRmNTA5OWFhNzEzMGFiZGJjZTJiYjYzODdiYThjZmY3MjE4M2YyZjdkNzFkMDg3YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzk1ZWJiZjk5ZjA4MDQwZWE3ZjE2OTRlYjBlZjI1MTU2NTY1ZmU4NzZiM2I3NzU2N2YwNWJmOTU2NjM1Yzc4MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjRkZTEzYTUyODAwYzk1MTBmNTM1MzExNjA3YmRjYTdiYTlkNjI2N2YwNDQ5YTQxNzJjNmQ0NmZiZDQ4NjNmYiJ9"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L55-L75",
+          "version": "repo-lines-v1:sha256:ae1389a6232985374dfe091fae85fcc37cacc19c11006edfb79698c8eafc3e45:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlNzU0MTllNTAyMTY0Yjg4MzZlYmZlZGY5YzZhNWYzMTkwOTg4NjE1ZjBiZjU3NDM0YTY5ODc5NDk5ZDM4YWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3NjhhM2Q2OTYzMjcyOTU2Yjg4OWM4NWRkZTE0YjUzYWIwNDg1MTk4MDU2MWYxYzU4Y2JlZWQ4MGViMDE2NTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkZDBkN2UwOTY0OTUxZWQwMGQwN2E1OTIxM2FmNmE5Yzk5OGI2OThhZjA1N2RkZGE2MzI0ZDFmZDNmYWZmZTgifQ"
+        },
+        {
+          "resource": "repo://service/router_ssh_dial_test.go#L12-L82",
+          "version": "repo-lines-v1:sha256:a00eb7e2ae0abfce0b4ba897d79b929a5ad2a924b0b6f7e24f2181941d7114cb:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlODkwMjhkOTlmOTZjMmM2ODNkNmU0ZDAyZTUyZDNhMjc4N2U4YzI5MjljMDdjZWE1ZjM3M2ZmMWQzYzFkMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZWZjNDk0MThkMjZkY2YxMjliMjJhNmFhMjExMDhjZWVjMzc2NzdhMzJkMDhlOWQ1ZmVlMzVkZGE2NmJiOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViMjVmZjAxZTZkZGQwYjA2ODFiYTE0NzZlYzY2ZjI3MjQyYzFjYTczM2VhYjJhNDc5OGRlYjllM2NjY2ViMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwMzk5NDVmNzEzY2VjY2MyYTJiZTk4MWFiNWM1ZWVhMzdmOTVmOTc2OWU1NzVjZDhlZDlhOWZjYmFmZGYwNmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cec36c9737a5436382a4e085d375879d",
+      "statement": "sshDial authenticates with password only, ignores host keys (InsecureIgnoreHostKey) with an 8-second timeout, and retries only the dial plus session creation up to 3 times with 400/800/1200 ms backoff, returning immediately on a Permission denied/unable to authenticate error.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L77-L108",
+          "version": "repo-lines-v1:sha256:d19ea6210e9b6ee3fa815eaee866c4e658577bfdf2e6c39b49eb68df12967974:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NzA1N2E0YjM1MTVhMzQ3YzE1MmMwNmQ5NDM5YTNmZTZjODZmMGNkNmI4MGQ4YWQwZmYzNzM1Zjk5ZTBhMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyYzU1MmYzZDBiYmMyYjNhODE4N2E5NjI5M2Q0ODFiNGQzMTk2MzIyODQxNjdkMWMxYjkzMTFjNDZkMWJhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwZjFjOGE2Y2E4ZGQwYmM0MzNlMjcxNDA0NDJiOWIyOGJhNzRmMTUzZGViNGQzZmNlYmUwOWNjMmY0YjQ5MzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2YmQwOGVlYmY4MjkxZDUyNGExZDdlNDkyN2NhY2UwNjAzNDJiNGYxN2M4ODllYmQyMDVjODI3MTU2ZTQ0ZGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f0aec2da8e943f6990038786d110d94",
+      "statement": "Remote commands are never retried: non-zero exit codes are the orchestration's result channel and the scripts delete temp files or swap binaries, so a rerun would both lose the real output and repeat side effects; only the dial is retried.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L111-L120",
+          "version": "repo-lines-v1:sha256:ddc80a36945f0fae42c3f66927956fd68e50af33920ad28aa950eda46a9532cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxZTc0MzZiYWE2N2ZhMDNkMWY3YTdlMTg1MjRhNWE1OTg3NmFlNmJjOGRlYzMwZTcxYWQ0MmIzMGM3OTc3MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkY2I1YjBjNDgwODIwZGM4MTM4NGMyYjY2NDU5NDdjNzYxM2U5NTg0N2VlZmM0OGNjZGZkMDg0NWNiNzFhYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyZGU0M2FkNTFmZThkYjkwOTE5NmIxNjIyMDUzMjNkOGFjMTE0NGYzYTk1YTQyYTNhMzg3MjFlZjk4OTE2MmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_57563abe4d4f4b3594d262e9f3ada2bf",
+      "statement": "sshExecStreamHooks is the single execution path under sshExec, sshExecOnLine, sshExecStream and sshUploadFileProgress: it uses two separate mutex-guarded buffers for stdout and stderr (sharing one writer silently drops output in x/crypto/ssh), merges stdout then stderr, supports a per-line stdout hook, and on timeout sends SIGKILL, waits briefly for residual output, then returns the partial output with a timeout error.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L131-L181",
+          "version": "repo-lines-v1:sha256:087c7b2a05ef379e95ae16423c72574365a9d0e0cd798ee02ecd319d9441a843:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiNmQ1MGE1NGY4ODkxMTRjMGJiNDJjN2ExYjA0ZWVjOGNkZTRkYjRiNWViMzM1ZDk2YjUzZmNkMzA5Y2Y2YjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA2MWQ0ODc0NzhlZTZlYzRhNmI5NjNjYjYzYmNmYjQ0MWQ5YjhkYzkyNDJlMDQzNmJlZDAwODJiYzhkZjFiN2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmMTZjMmI0YzI1YzA4ZGVkYjdjMjQyOWNlNzMzNDM0NmNhMmE2MWQ2YTM2YTg1MGRmMWI5NTY0ZDJmZWIwMzQifQ"
+        },
+        {
+          "resource": "repo://service/router_ssh.go#L203-L225",
+          "version": "repo-lines-v1:sha256:bf77787b3f9faaf1af9d6abc5492b86f0e7e7e78c74e0fba5e0f46c0a246beb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYWI0MTg3ZTI3Njg5Zjc5YjRkZWQ0NGVmNWY2NzkzOTczZjEzMTYxYThiODk4NThmMTY4ZWMxZDlkODNjZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMGQ4MjEzYmUxYzRkMTQ5Nzg3YWQ2ZTI1NzA3M2ZkZTBjZmI1YTg0NGIzYjY2NzAzYzg4OGVlYmViM2U1YjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0NDlhNTRlZDBiYWZlYzlmM2YxMGVhM2NiY2Y4OTFmNTY1NzlkNzE1M2Y3MjExZTgxNDdiNzFhNWZjMTVkZTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_669fb796c5bd4614812ff1212ec920e8",
+      "statement": "sshUploadFileProgress streams a local file to the remote with 'umask <mode>; cat > <quoted path>' and an optional byte/throughput callback, which is how VPS sing-box binaries are uploaded without buffering the file in memory.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go#L183-L201",
+          "version": "repo-lines-v1:sha256:d197556d7559165e94cee0f94aa89401b768819a93b128de16deb75cd4a21346:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjYWE1MDc3Mjk2YjRiOTE4NzJjZmM1MWE4MWIwNWZjMWVkZjYwNmY0OGFkODViMmQ2ZTIwYmExNzA3MWE3M2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMWI0OWRjNzJmNjMyNjNkYzRmODFkZDIxZGYzZWRiZmU2NWU5NjVlN2FmMjhjNDM4OGFmMjc0NThlZTYwY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmNGJiZGU4ZWY5Y2I1MjI3ODVjYmRkNDMwMTQ5ODhmNTEzYzE4N2M5ZTk3MjE3NmJkOTk0MjNlOTU4MjlkOGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzNTE1YWMzZTZhYjU4YjA3MDY4MzQ3Y2Q5ZTViNjU0NDQ0NGNiYmVlNzRhMjBjMjg0ZGYyNWIwNDE1NzhhYWIifQ"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L886-L886",
+          "version": "repo-lines-v1:sha256:ee0a778e7eaba99cc604ab3a0c2ec62908dcb09bd93548206393dcf707350335:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWUwYTc3OGU3ZWFiYTk5Y2M2MDRhYjNhMGMyZWM2MjkwOGRjYjA5YmQ5MzU0ODIwNjM5M2RjZjcwNzM1MDMzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWUwYTc3OGU3ZWFiYTk5Y2M2MDRhYjNhMGMyZWM2MjkwOGRjYjA5YmQ5MzU0ODIwNjM5M2RjZjcwNzM1MDMzNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmJjNzQ5MWE3NWRiNzhhYjM4MmRhMzk0N2YwMmYxNjM1MzA0NGM1NGNlNTQwY2NhZWUwYjcwMTRhZjUxY2E0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjMxN2NkMzE3YWJjOTMxZWRjMWE4NzQ5ZjI1YzA3ZWZmNDlmODBlM2I4MjFjYWFlOWQ2NWFhNmZlZGZjMzZmZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f44858af28d3414dbdb090e87539ce98",
+      "statement": "The router_ssh.go exec/dial layer is shared by both router and VPS orchestration, including config apply/check/restart, DNS takeover, version deploy, VPS probe/deploy/inbound edits and version upgrade, in addition to the browser console.",
+      "evidence": [
+        {
+          "resource": "repo://service/router_ssh.go",
+          "version": "repo-file-v1:sha256:00c7812ff4a76cde26ff4867c0a42385de416b5a6059a30cb9b692b422362e1f"
+        },
+        {
+          "resource": "repo://service/version.go",
+          "version": "repo-file-v1:sha256:16f50fcd8bdbeda19f14b5685a7d50f52c607742a372b750ad7459b088b02615"
+        },
+        {
+          "resource": "repo://service/vps_http.go",
+          "version": "repo-file-v1:sha256:9dc7665a7e500234c3eab24c80fbe0d76ee26a919551ee182a50ea6c25b77e95"
+        },
+        {
+          "resource": "repo://service/vps_version.go#L939-L939",
+          "version": "repo-lines-v1:sha256:c944db518d8e369ca140bd662fed0756a7059a1c28ced5ffe1075bf8f51b9ab4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk0NGRiNTE4ZDhlMzY5Y2ExNDBiZDY2MmZlZDA3NTZhNzA1OWExYzI4Y2VkNWZmZTEwNzViZjhmNTFiOWFiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk0NGRiNTE4ZDhlMzY5Y2ExNDBiZDY2MmZlZDA3NTZhNzA1OWExYzI4Y2VkNWZmZTEwNzViZjhmNTFiOWFiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWFmNjY1NWRiNmQ4OTk3YmJkODM1ZmFkMmMyZDkzOGVjMGM0MzNhNDFiMWFhMjEwYjE4OGNkMThjN2VjZTRiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjE0NmY4MDEzYmMwMzY2MmUzYTQ4NmY1N2RiMjRiNTE1YzY0OGNlZmYxODE5OTBjOWIwNTViOTFhMzRlNGMzYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_756f97dd0a93463b932cd11c9283ea26",
+      "statement": "The SshConsole component is embedded with a fixed target by config-pane (router:<host>) and vps-pane (vps:<host>), auto-connecting and hiding the target dropdown when a fixed target is supplied.",
+      "evidence": [
+        {
+          "resource": "repo://web/console/src/app/config-pane.html#L364-L364",
+          "version": "repo-lines-v1:sha256:0cab3577b065f7e46c6123a338938b2182e1b6dcc263c46b63fa63ef87c5a49b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNhYjM1NzdiMDY1ZjdlNDZjNjEyM2EzMzg5MzhiMjE4MmUxYjZkY2MyNjNjNDZiNjNmYTYzZWY4N2M1YTQ5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNhYjM1NzdiMDY1ZjdlNDZjNjEyM2EzMzg5MzhiMjE4MmUxYjZkY2MyNjNjNDZiNjNmYTYzZWY4N2M1YTQ5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmJmMjRkZGUzM2Q5OTAyOTg4MzE4MDFiZmQ5YjdjNmE2Mjk5ZmU2MDAxYjkxZWE3M2I0MmI4MTJlYWQ2MTliMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzYxMTcxMjNlODBhODk4NTZjZjhjYjEyNDM2ZmJhZTM3ZDYwMzUxNjYyMmQ3ZTYyZTMxNmM1ZTdhYTY0MGE4NyJ9"
+        },
+        {
+          "resource": "repo://web/console/src/app/ssh-console.ts",
+          "version": "repo-file-v1:sha256:fa4a7a1b5b5f9d9bab19c56c1db94f48641650b809fd726236c1cbdc3f73bc62"
+        },
+        {
+          "resource": "repo://web/console/src/app/vps-pane.html#L1107-L1107",
+          "version": "repo-lines-v1:sha256:ad99611783645a4e6c18bf8d0e2708dac2dcd8e072f2245fe37352908d5aa757:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ5OTYxMTc4MzY0NWE0ZTZjMThiZjhkMGUyNzA4ZGFjMmRjZDhlMDcyZjIyNDVmZTM3MzUyOTA4ZDVhYTc1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQ5OTYxMTc4MzY0NWE0ZTZjMThiZjhkMGUyNzA4ZGFjMmRjZDhlMDcyZjIyNDVmZTM3MzUyOTA4ZDVhYTc1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTUxMWJkZWM3NDAwMWQxMjgxZGEwODI2NTY4NWQ4YTA5NWRlNzAzMjc0YmZhZGYxYWZkYzFlMGQzYzE5OGVmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjkyZDlhY2RhNTRiZTNlYjFiNzMzMWU5MDkzNTk1Mjk4MDU2ODYxNmM2NmZlNjk0YjM5NmI0NWM3ZTA3MzQ3MCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2027-01-01T21:09:02.460Z"
+  }
+}
